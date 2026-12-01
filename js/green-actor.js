@@ -189,6 +189,9 @@ class GreenActor {
   return this;
  }
  // Coordenadas del SVG principal, calculadas a partir del objeto real de la escena.
+ // Velocidad de lado (px de pantalla por segundo) cuando OTRO código mueve el dibujo completo (p. ej. la escena
+ // del escondite traslada el contenedor): así las piernas dan pasos a ese ritmo en vez de patinar.
+ moveHint(pxPorSeg){const k=this.svg.getScreenCTM?.()?.a||1;this._vxExt=Number.isFinite(pxPorSeg)?pxPorSeg/k:0;return this;}
  reachFor(point){this._reachTarget=point&&Number.isFinite(point.x)&&Number.isFinite(point.y)?point:null;return this;}
  lookAt(point,seconds=2.8){this._lookTarget=point&&Number.isFinite(point.x)&&Number.isFinite(point.y)?{...point,until:this.motionTime+seconds}:null;return this;}
  tap(){this.tapCount=this.tapCount%3+1;this.play('tap'+this.tapCount);return this.tapCount}
@@ -239,6 +242,8 @@ class GreenActor {
     if(['eyeL','eyeR'].includes(key)){this._pose[key]=target[key];continue;}
     let frequency=14,damping=.94;
     if(['pupilX','pupilY','lidL','lidR','grump','sly','surprise','cover'].includes(key)){frequency=26;damping=1;}
+    // Desplazamiento de lado: al cambiar de gesto regresa caminando (~0.8 s), no se desliza en un cuarto de segundo
+    else if(key==='dx'){frequency=6;damping=1;}
     else if(['scarf','tail','knot','hair','earL','earR'].includes(key)){frequency=9;damping=.78;}
     else if(['leftArm','rightArm','reach'].includes(key)){frequency=13;damping=.86;}
     else if(['forearmL','forearmR'].includes(key)){frequency=10.5;damping=.9;}
@@ -289,7 +294,9 @@ class GreenActor {
         // Mirada primero, cabeza después: una pausa de sospecha dentro del reposo.
         const watch=clock%17.3,glance=bump(watch,1.2,1.37,4.1,4.32),check=bump(watch,10.7,10.9,13.5,13.7);
         v.pupilX=-10*glance+8*check;
-        v.head=3.5*bump(watch,1.5,2.15,4.3,5.1)-2.5*bump(watch,11.1,11.8,13.7,14.4);
+        v.head=3.5*bump(watch,1.5,2.15,4.3,5.1)-2.5*bump(watch,11.1,11.8,13.7,14.4)
+          +(frozen?0:1.4*wave(clock,.13)+.6*wave(clock+.7,.29));   // libre: nunca del todo quieta, un vaivén lento como quien respira
+        if(!frozen)v.headY=.8*wave(clock-.4,.23);   // en el hielo se pausa en la pose exacta de reposo
         v.dy=-1.5*breath;v.scarf=2*wave(clock,.25);v.tail=3*wave(clock,.21);
         v.grump=.48+.2*glance;v.lidL=.43+.19*glance;v.lidR=.5+.12*glance;
       }
@@ -636,8 +643,22 @@ class GreenActor {
     else if(speech.tone==='startled'){v.grump=.3;v.sly=0;v.lidL=.2;v.lidR=.2;v.pupilY=0;}
     else{v.sly=.45;v.lidL=.5;v.lidR=.5;}
   }
+  // Un vaivén leve de la cabeza también durante los gestos (el reposo ya trae el suyo): nunca queda de estatua
+  if(personality&&!frozen&&mode!=='idle'&&mode!=='privacy')v.head+=.9*wave(clock,.13)+.4*wave(clock+.7,.29);
   v.forearmL=v.leftArm;v.forearmR=v.rightArm;
   this.settlePose(v,dt);v={...this._pose};
+  // Si el cuerpo se desplaza de lado (al regresar a su sitio entre gestos, o al acercarse a algo) y la escena no
+  // trae su propia caminata, da pasos: piernas alternadas y un pequeño rebote, proporcionales a la velocidad.
+  let pasos=false;
+  if(this.options.embedded&&dt&&!['sneak','run','climb'].includes(mode)){
+    const vx=Math.abs(this._velocity?.dx||0)+Math.abs(this._vxExt||0),andar=clamp((vx-18)/70);
+    if(andar>0){
+      this._paso=(this._paso||0)+vx*dt/46;
+      const s=Math.sin(this._paso*PI);
+      v.leftLeg+=15*s*andar;v.rightLeg-=15*s*andar;v.dy-=3.5*Math.abs(s)*andar;
+      v.leftArm+=6*s*andar;v.rightArm-=6*s*andar;pasos=andar>.15;
+    }else this._paso=0;
+  }
   handGoal=v.worldReach>.0001?{x:v.worldHandX,y:v.worldHandY,amount:clamp(v.worldReach)}:null;
   // Las capas auxiliares también se relevan sin aparecer de golpe.
   for(const id of ['reach-arm','hands-eyes','smile','sweat','blush']){
@@ -664,7 +685,7 @@ class GreenActor {
   this.transform('head',`translate(0 ${v.headY.toFixed(2)}) rotate(${v.head.toFixed(2)} 399 474)`);this.bodyScale(v.body);
   if(this.n('leg-left-curve')){
     // Compensar la respiración en el apoyo, pero conservar los saltos y carreras.
-    const stride=['sneak','run','climb'].includes(mode)||mode==='mischief'&&t<.85;
+    const stride=['sneak','run','climb'].includes(mode)||mode==='mischief'&&t<.85||pasos;
     const planted=stride||['idle','grump','plot','privacy','tug','offer','lights','tap2','tap3','ack','mischief','trapped','blow','hat','scoff','shoo','doze'].includes(mode);
     const ground=side=>planted?v.dy+Math.sin(v.angle*PI/180)*((side==='left'?365:445)-400):0;
     this.poseLeg('left',v.leftLeg,ground('left'),stride);this.poseLeg('right',v.rightLeg,ground('right'),stride);

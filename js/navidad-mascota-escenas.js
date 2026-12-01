@@ -13,7 +13,10 @@ var cl=function(v,a,b){return Math.max(a===undefined?0:a,Math.min(b===undefined?
 var seg=function(t,a,b){return cl((t-a)/(b-a));};
 var eIO=function(t){t=cl(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
 var lerp=function(a,b,t){return a+(b-a)*t;};
-var DUR={esfera:9.6,escondite:8.4,trineo:7.4,nieve:7.4};
+// Para caminar: acelera el primer cuarto, va a paso constante y frena el último cuarto (sin el arrancón a la mitad
+// que tiene eIO; su velocidad máxima es 1.33× la media en vez de 1.5×).
+var ePaso=function(t){t=cl(t);var a=.25,v=1/(1-a);return t<a?.5*v*t*t/a:t<1-a?.5*v*a+v*(t-a):1-.5*v*(1-t)*(1-t)/a;};
+var DUR={esfera:9.6,escondite:9.7,trineo:7.4,nieve:7.4};
 function create(o){
   var login=o.login,mount=o.mount,actor=o.actor,flow=null,piezas=[];
   function escena(){return login.__nvEscena||null;}
@@ -21,7 +24,12 @@ function create(o){
   function nodo(id){return mount.querySelector('#'+id);}
   function centro(id){var n=nodo(id),r=n?.getBoundingClientRect?.();return r&&r.width?{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height}:null;}
   function mano(lado){var m=nodo('hand-'+lado)?.getScreenCTM?.();return m?{x:m.e,y:m.f}:null;}
-  function correr(px){mount.style.translate=px?px.toFixed(1)+'px 0':'';}
+  var antes=null;
+  function correr(px,dt){
+    // avisa al motor a qué velocidad se mueve el dibujo completo, para que las piernas den pasos y no patine
+    if(dt>0&&antes!==null)actor.moveHint?.((px-antes)/dt);else actor.moveHint?.(0);
+    antes=px?px:null;if(!px)actor.moveHint?.(0);
+    mount.style.translate=px?px.toFixed(1)+'px 0':'';}
   function corrido(){return parseFloat(mount.style.translate)||0;}
   function una(k,fn){if(!flow.hecho[k]){flow.hecho[k]=1;try{fn();}catch(e){}}}
   function decir(r){o.say?.(r);}
@@ -72,10 +80,11 @@ function create(o){
       var x=0;
       if(t<1.4)x=lerp(0,dentro,eIO(seg(t,.55,1.3)));
       else if(t<2.4){x=dentro;una('quieta',function(){actor.play('idle');});}
-      else if(t<4.9){x=lerp(dentro,asoma,eIO(seg(t,2.4,3.0)));una('asoma',function(){actor.play('lookaround');});if(t>3.1)una('dice',function(){decir('escondite');});}
-      else if(t<6.4){x=lerp(asoma,fuera,eIO(seg(t,4.9,5.9)));una('sale',function(){actor.play('sneak');});if(t>5.9)una('destapa',function(){e.arbol(false);});}
-      else{x=lerp(fuera,0,eIO(seg(t,6.4,8.0)));if(t>8.05)una('vuelve',function(){actor.play('idle');});}
-      correr(x);
+      // se asoma despacio (primero la cabeza) y sale y vuelve caminando: el motor pone los pasos según la velocidad
+      else if(t<5.4){x=lerp(dentro,asoma,ePaso(seg(t,2.4,3.8)));una('asoma',function(){actor.play('lookaround');});if(t>3.8)una('dice',function(){decir('escondite');});}
+      else if(t<7.0){x=lerp(asoma,fuera,ePaso(seg(t,5.4,7.0)));una('sale',function(){actor.play('idle');});if(t>6.8)una('destapa',function(){e.arbol(false);});}
+      else{x=lerp(fuera,0,ePaso(seg(t,7.1,9.4)));}
+      correr(x,dt);
     }
     else if(k==='trineo'){
       // mete la mano al trineo, toma el regalo de arriba (a los dos tirones), lo sacude junto a la oreja y lo regresa

@@ -382,6 +382,23 @@ espejo, unos pocos MB. Medición y comparación de pantallas antes/después en l
 
 ## Temas de temporada
 
+> **Movimiento de la mascota (dic 2026, revisión «no se ve natural»).** Medido cuadro a cuadro (posición de cabeza,
+> cuerpo, piernas), no a ojo. Hallazgos y arreglos en `js/green-actor.js` y `js/navidad-mascota-escenas.js`:
+> - Las escenas del login se arman con pedazos de otras (puntillas → tirar → devolver → registro) y varias desplazan
+>   el cuerpo de lado (`dx` hasta ±88). Al cortar un pedazo, el resorte regresaba el cuerpo en ~0.25 s sin pasos
+>   («patinaba»). Ahora `dx` tiene su propio resorte (frecuencia 6, sin rebote: ~0.8 s) y, si el cuerpo se desplaza
+>   y la escena no trae caminata propia, el motor pone **pasos** (piernas alternadas, brazos y rebote) según la velocidad.
+> - Si otro código mueve el contenedor completo (el escondite usa `mount.style.translate`), avisa la velocidad con
+>   `actor.moveHint(px/s)` para que también camine. El escondite se alargó (asomarse 1.4 s, salir 1.6 s, volver 2.3 s)
+>   con una curva de caminar (`ePaso`: acelera, paso constante, frena).
+> - En reposo la cabeza quedaba fija varios segundos: ahora tiene un vaivén lento continuo (y uno más leve durante
+>   los gestos). **No en el hielo**: ahí cada gesto debe terminar en la pose exacta de reposo para pausar (prueba).
+> - Resultado (misma secuencia, azar fijo): cuerpo a >150 px/s 10 → 0; velocidad máx. 391 → 51 px/s; cuadros
+>   patinando 34 → 2; cabeza totalmente quieta 40 % → ~30 %. Escondite: 369 → 95 px/s.
+> - Para grabar con el reloj simulado de Playwright: cada captura adelanta la animación (~1.6×); medir velocidades con
+>   `actor.motionTime`, no con el número de cuadro.
+
+
 - **Tema para todos** (Perfil del admin → Administración → "Tema para todos"): Por fecha → Encendido →
   Apagado. Se guarda en `config/tema` (`{modo:'on'|'off', tema, por, en}`; sin nodo = por fecha) y cada
   teléfono lo escucha en vivo, también en el login, y lo copia en `localStorage.innova_tema_global` para
