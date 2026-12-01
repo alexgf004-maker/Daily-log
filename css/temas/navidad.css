@@ -1112,11 +1112,11 @@ html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .lg-rec{color:#2a1a10}
 html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .login-form>.login-footer{margin-left:-22px}
 html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .lg-rec-sw{background:#e6dcc8}
 html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .lg-rec input:checked+.lg-rec-sw{background:#1d3f8a}
-.nvt-sobre{position:absolute;z-index:-1;left:-14px;right:-14px;bottom:-46px;height:62px;border-radius:8px 8px 20px 20px;
+.nvt-sobre{position:absolute;z-index:-1;left:-6px;right:-6px;bottom:-22px;height:40px;border-radius:8px 8px 18px 18px;
   background:linear-gradient(160deg,transparent 49.6%,rgba(0,0,0,.18) 50%,transparent 50.6%) 0 0/50% 100% no-repeat,linear-gradient(200deg,transparent 49.6%,rgba(0,0,0,.18) 50%,transparent 50.6%) 100% 0/50% 100% no-repeat,repeating-linear-gradient(-45deg,#c41a32 0 10px,#fff 10px 16px,#1d3f8a 16px 26px,#fff 26px 32px);
   box-shadow:0 20px 40px -14px rgba(20,0,0,.7)}
-.nvt-sobre::before{content:'';position:absolute;inset:6px;border-radius:7px 7px 16px 16px;background:linear-gradient(180deg,#d9283f,#a8132b)}
-.nvt-sello{position:absolute;z-index:4;left:50%;bottom:-50px;width:58px;height:58px;margin-left:-29px;filter:drop-shadow(0 4px 4px rgba(60,0,10,.45));transform:rotate(-8deg)}
+.nvt-sobre::before{content:'';position:absolute;inset:4px;border-radius:6px 6px 14px 14px;background:linear-gradient(180deg,#d9283f,#a8132b)}
+.nvt-sello{position:absolute;z-index:4;left:50%;bottom:-30px;width:44px;height:44px;margin-left:-22px;filter:drop-shadow(0 4px 4px rgba(60,0,10,.45));transform:rotate(-8deg)}
 .nvt-sello svg{width:100%;height:100%}
 .nvt-aplasta{animation:nvtAplasta .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes nvtAplasta{0%{transform:rotate(-8deg) scale(1)}35%{transform:rotate(-8deg) scale(.82,.78)}100%{transform:rotate(-8deg) scale(1)}}
