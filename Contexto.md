@@ -382,6 +382,14 @@ espejo, unos pocos MB. Medición y comparación de pantallas antes/después en l
 
 ## Temas de temporada
 
+> **Login de Navidad en casa: tarjeta «Carta a Santa» (dic 2026).** Reemplaza a la de galleta de jengibre (que queda
+> como respaldo si falta el atributo). `<html data-nv-tarjeta="carta">` en `index.html` (fijo, para que no parpadee la
+> anterior); estilos al final de `css/temas/navidad.css` (solo con `html.nav-casa`); piezas en `js/navidad-tarjeta.js`:
+> «Querido Santa:», el sobre rojo de correo aéreo que asoma ~22 px bajo la hoja y el sello de lacre (se aplasta al
+> tocar «Ingresar»). Hoja de cuaderno con renglones y margen rojo; lo escrito en letra manuscrita Caveat 600
+> (`assets/fuentes/caveat-600.woff2`, 52 KB, solo se descarga en esta etapa). Se descartaron: postal, regalo, suéter,
+> calendario de Adviento y ventana empañada. El sobre se achicó porque tapaba la casita.
+
 > **Movimiento de la mascota (dic 2026, revisión «no se ve natural»).** Medido cuadro a cuadro (posición de cabeza,
 > cuerpo, piernas), no a ojo. Hallazgos y arreglos en `js/green-actor.js` y `js/navidad-mascota-escenas.js`:
 > - Las escenas del login se arman con pedazos de otras (puntillas → tirar → devolver → registro) y varias desplazan
