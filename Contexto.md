@@ -1052,6 +1052,11 @@ puede tumbar. Por eso:
    `<script type="module">`, quitar/stubear los imports y correr `node --check`.
 5. **CSS**: si cambias `css/styles.css`, sube el número de cache-bust (`?v=N`) en el link
    del `index.html`, o el cambio no se verá.
+   **Barras de desplazamiento**: la barra delgada personalizada (`::-webkit-scrollbar`, 5 px) es solo para
+   computadora. En pantallas táctiles (`pointer:coarse`) se oculta: en Chrome de Android una barra personalizada
+   deja de flotar y ocupa 5 px fijos, y todo lo que se desplaza (el login, las pantallas de adentro) quedaba
+   corrido a la izquierda (dic 2026). Las pruebas con Playwright esconden las barras: para verlas, lanzar con
+   `ignoreDefaultArgs:['--hide-scrollbars']`.
 6. **Cuida el rendimiento** (sección 6): usa los cachés, no leas Firebase en bucle por
    empleado.
 7. **Respeta meses cerrados** al escribir en `registros`.
