@@ -1007,85 +1007,116 @@ html.nav-ano #loginScreen .login-footer.nv-pie-dentro{color:#6a4a7a;border-top-c
 /* En el teléfono el moño de la tarjeta de Pre-Navidad queda dentro de la pantalla (antes salía 7 px y el login se corría) */
 @media(max-width:480px){.nav-pre .login-form>.nv-mono{right:-12px}}
 
-
-/* ═ Navidad en casa · login: opciones de tarjeta (html[data-nv-tarjeta]) ═
-   Mismo tamaño que la de galleta (campo 50 px = 40 + borde de 5): Santa, la mascota y los avisos no se mueven. */
+/* ═ Navidad en casa · login: tarjeta con idea navideña (html[data-nv-tarjeta], js/navidad-tarjeta.js) ═ */
+@font-face{font-family:'NvManuscrita';src:url('../../assets/fuentes/caveat-600.woff2') format('woff2');font-weight:600;font-display:swap}
 html.nav-casa[data-nv-tarjeta] #loginScreen .lg-wrap{padding:0;background:none;box-shadow:none;border-radius:13px}
 html.nav-casa[data-nv-tarjeta] #loginScreen .lg-wrap::after{content:none}
 html.nav-casa[data-nv-tarjeta] #loginScreen .login-form input{height:50px;border-radius:13px}
-@media (min-width:901px) and (max-height:760px){html.nav-casa[data-nv-tarjeta] #loginScreen .login-form input{height:44px}}
-@media (min-width:901px) and (max-height:640px){html.nav-casa[data-nv-tarjeta] #loginScreen .login-form input{height:42px}}
 html.nav-casa[data-nv-tarjeta] #loginScreen .lg-ico{left:15px}
 html.nav-casa[data-nv-tarjeta] #loginScreen .lg-ver{right:9px}
 html.nav-casa[data-nv-tarjeta] #loginScreen .btn-login::before,html.nav-casa[data-nv-tarjeta] #loginScreen .btn-login::after{content:none}
+html.nav-casa[data-nv-tarjeta] #loginScreen .login-form .fl::after{content:none}
+.nvt{pointer-events:none}
+/* los adornos sueltos van fuera del flujo (la regla «.login-form>:not(.nv-extra){position:relative}» los metería en él) */
+html.nav-casa #loginScreen .login-form>.nvt:not(.nvt-cal):not(.nvt-querido){position:absolute}
+html.nav-casa #loginScreen .login-form>.nvt.nvt-sobre{z-index:-1}
+html.nav-casa #loginScreen .login-form>.nvt:is(.nvt-carambanos,.nvt-alfeizar,.nvt-sello){z-index:4}
+html.nav-casa #loginScreen .login-form>.nvt:is(.nvt-escarcha,.nvt-gota){z-index:0}
 
-/* A · Postal navideña: papel crema dentro de un borde de correo aéreo, timbre con arbolito y la fecha como matasellos */
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .login-form{background:repeating-linear-gradient(-45deg,#c41a32 0 9px,#fffaf0 9px 15px,#1d6b40 15px 24px,#fffaf0 24px 30px);box-shadow:0 30px 60px -20px rgba(20,5,0,.6)}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .login-form::before{content:'';position:absolute;inset:7px;height:auto;border-radius:16px;background:radial-gradient(120% 80% at 50% 0,#fffdf6,#fbf3e2);box-shadow:inset 0 0 0 1px rgba(150,110,60,.18)}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .login-form::after{content:'';position:absolute;z-index:2;top:-12px;right:20px;width:44px;height:52px;transform:rotate(5deg);filter:drop-shadow(0 3px 4px rgba(60,20,0,.35));
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 44'%3E%3Crect width='36' height='44' fill='%231d6b40'/%3E%3Cpath d='M18 7l9 13h-5l7 10h-6l6 7H7l6-7H7l7-10H9z' fill='%23e9f5e4'/%3E%3Crect x='16' y='37' width='4' height='4' fill='%23e9f5e4'/%3E%3Ccircle cx='18' cy='7' r='2.4' fill='%23f2c45a'/%3E%3Ccircle cx='14' cy='22' r='1.3' fill='%23ff6b7d'/%3E%3Ccircle cx='22' cy='28' r='1.3' fill='%23f2c45a'/%3E%3Ccircle cx='13' cy='31' r='1.3' fill='%23ff6b7d'/%3E%3C/svg%3E") center/32px 40px no-repeat,
-  radial-gradient(circle at 3px 3px,transparent 2.1px,#fffaf0 2.4px) -3px -3px/6px 6px}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .login-form>.lg-hd{margin-top:2px;padding-right:50px}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .lg-chip{background:transparent;border:1.5px solid rgba(196,26,50,.75);color:#a3142a;transform:rotate(-4deg);box-shadow:none}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .login-hola{color:#2b140c}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .login-form .fl{color:#a3142a;font-weight:800;letter-spacing:.08em}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .login-form .fl::after{content:none}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .login-form input{background:#fff;border:1.5px solid #eadcc6;color:#2b140c;box-shadow:0 1px 0 rgba(255,255,255,.9),inset 0 1px 3px rgba(120,80,40,.08)}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .login-form input::placeholder{color:#c4ad90}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .login-form input:focus{border-color:#c41a32;box-shadow:0 0 0 4px rgba(196,26,50,.12)}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .lg-ico,html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .lg-ver{color:#b8936a}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .lg-wrap:focus-within .lg-ico{color:#c41a32}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .btn-login{background:linear-gradient(180deg,#d4203a,#a5132a);color:#fff;border-radius:14px;box-shadow:0 12px 24px -10px rgba(140,10,30,.75),inset 0 0 0 1.5px rgba(255,255,255,.25)}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .btn-login::before{content:'';position:absolute;inset:5px;border:1.5px dashed rgba(255,255,255,.55);border-radius:10px;background:none;height:auto;transform:none}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .lg-rec{color:#4a2a14}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .lg-rec-sw{background:#eadcc6}
-html.nav-casa[data-nv-tarjeta="postal"] #loginScreen .lg-rec input:checked+.lg-rec-sw{background:#c41a32}
+/* A · Calendario de Adviento */
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .login-form{background:radial-gradient(120% 70% at 50% 0,#14603f,#0c4430 60%,#082f21);box-shadow:0 30px 60px -20px rgba(0,15,8,.75),inset 0 0 0 1px rgba(242,196,90,.55),inset 0 0 0 6px #0b3a29,inset 0 0 0 7px rgba(242,196,90,.35)}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .login-form::before{content:none}
+.nvt-cal{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:0 0 14px;perspective:400px}
+.nvt-p{position:relative;aspect-ratio:1/1.1;border-radius:5px;background:#06251a;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
+.nvt-p i{position:absolute;inset:2px;display:flex;align-items:center;justify-content:center}
+.nvt-p i svg{width:86%;height:86%}
+.nvt-p b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:5px;font:800 10.5px var(--sans,sans-serif);color:#5a3a12;
+  background:linear-gradient(160deg,#fff3d6,#f1d9a8);box-shadow:inset 0 0 0 1px rgba(160,110,40,.35),0 1px 0 rgba(0,0,0,.25);transform-origin:0 50%;backface-visibility:hidden;transition:transform .9s cubic-bezier(.3,1.5,.5,1)}
+.nvt-p:nth-child(3n+2) b{background:linear-gradient(160deg,#e9475b,#b3192d);color:#fff4e0}
+.nvt-p:nth-child(5n+4) b{background:linear-gradient(160deg,#3aa86c,#1d6b40);color:#f1ffe9}
+.nvt-p.abierta b{transform:rotateY(-112deg);opacity:.0}
+.nvt-p.abierta i{opacity:.75}
+.nvt-p.hoy{box-shadow:0 0 0 2px #f2c45a,0 0 14px 2px rgba(242,196,90,.75)}
+.nvt-p.hoy b{animation:nvtAbre 1.3s .6s cubic-bezier(.3,1.4,.5,1) forwards}
+.nvt-p.hoy i{animation:nvtDestello 1.6s 1.1s ease-out both}
+@keyframes nvtAbre{0%{transform:rotateY(0)}12%{transform:rotateY(14deg)}100%{transform:rotateY(-118deg);opacity:.15}}
+@keyframes nvtDestello{0%{transform:scale(.4);filter:brightness(2)}40%{transform:scale(1.25);filter:brightness(1.6) drop-shadow(0 0 6px #ffe7a0)}100%{transform:scale(1);filter:none}}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .login-hola{color:#fff6e3}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .login-hola em{color:#f2c45a}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .login-hola-sub{color:rgba(240,255,240,.72)}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .lg-chip{background:rgba(242,196,90,.14);color:#ffe7a3;border:1px solid rgba(242,196,90,.45)}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .login-form .fl{color:#f2c45a;font-weight:800}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .login-form input{background:#fff8ea;border:0;color:#1f2a20;box-shadow:inset 0 2px 4px rgba(0,30,15,.25),0 0 0 1px rgba(242,196,90,.4)}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .login-form input:focus{box-shadow:inset 0 2px 4px rgba(0,30,15,.25),0 0 0 3px #f2c45a}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .lg-ico,html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .lg-ver{color:#8a7a52}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .btn-login{position:relative;background:linear-gradient(180deg,#e0283f,#a8132b);color:#fff;border-radius:14px;box-shadow:0 12px 24px -10px rgba(120,0,20,.8),inset 0 1px 0 rgba(255,255,255,.25)}
+.nvt-dia{position:absolute;right:12px;top:50%;transform:translateY(-50%);min-width:30px;height:30px;padding:0 6px;border-radius:9px;display:flex;align-items:center;justify-content:center;font:800 14px var(--sans,sans-serif);color:#5a3a12;background:linear-gradient(160deg,#fff3d6,#f1d9a8);box-shadow:0 0 0 2px #f2c45a}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .lg-rec{color:#e9f5ec}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .lg-rec-sw{background:rgba(255,255,255,.2)}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .lg-rec input:checked+.lg-rec-sw{background:#d4203a}
+html.nav-casa[data-nv-tarjeta="adviento"] #loginScreen .login-form .login-footer{color:rgba(240,255,240,.8);border-top-color:rgba(242,196,90,.3)}
 
-/* B · Regalo con listón: rojo aterciopelado con listón dorado a un lado y moño en la esquina */
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-form{background:radial-gradient(130% 90% at 30% 0,#d42a40 0,#a8132b 55%,#7c0b1e 100%);box-shadow:0 30px 60px -20px rgba(30,0,5,.7),inset 0 0 0 1px rgba(255,210,150,.25)}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-form::before{content:'';position:absolute;top:0;bottom:var(--nv-cinta-fin,64px);right:26px;left:auto;width:18px;height:auto;border-radius:0;background:linear-gradient(90deg,#b9851f,#f7d77d 35%,#e2b443 60%,#a8741c);box-shadow:0 0 0 1px rgba(90,50,0,.15);
-  clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 8px),0 100%)}   /* termina en punta de listón antes del pie */
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-form::after{content:'';position:absolute;z-index:2;top:-22px;right:4px;width:64px;height:46px;filter:drop-shadow(0 4px 5px rgba(60,20,0,.4));
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 46'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fbe39a'/%3E%3Cstop offset='1' stop-color='%23c48d25'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M32 24C22 6 4 6 6 18s20 10 26 6z' fill='url(%23g)' stroke='%239a6a14' stroke-width='1.2'/%3E%3Cpath d='M32 24c10-18 28-18 26-6s-20 10-26 6z' fill='url(%23g)' stroke='%239a6a14' stroke-width='1.2'/%3E%3Cpath d='M29 25l-5 19 7-5M35 25l5 19-7-5' fill='%23e2b443' stroke='%239a6a14' stroke-width='1.2'/%3E%3Cellipse cx='32' cy='24' rx='6' ry='5.5' fill='url(%23g)' stroke='%239a6a14' stroke-width='1.2'/%3E%3C/svg%3E") center/contain no-repeat}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-form>:not(.nv-extra):not(.login-footer):not(.nv-pie-dentro){margin-right:34px}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-form>.btn-login{width:calc(100% - 34px)}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-form>.lg-hd{margin-top:2px}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-hola{color:#fff}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-hola em{color:#ffe1a0}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-hola-sub{color:rgba(255,230,220,.8)}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .lg-chip{background:rgba(255,255,255,.14);color:#ffe7a3;border:1px solid rgba(255,225,160,.35)}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-form .fl{color:#ffe1a0;font-weight:800}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-form .fl::after{content:none}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-form input{background:#fffaf3;border:0;color:#3a0d12;box-shadow:inset 0 2px 4px rgba(80,0,10,.18),0 0 0 1px rgba(255,225,160,.35)}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-form input::placeholder{color:#c79e9e}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-form input:focus{background:#fff;box-shadow:inset 0 2px 4px rgba(80,0,10,.18),0 0 0 3px #f2c45a}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .lg-ico,html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .lg-ver{color:#b06a6a}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .lg-wrap:focus-within .lg-ico{color:#a8132b}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .btn-login{background:linear-gradient(180deg,#fbe39a,#e2b443 55%,#c48d25);color:#5a0d16;border-radius:14px;box-shadow:0 12px 24px -10px rgba(60,20,0,.8),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(120,70,0,.3)}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .lg-rec{color:#ffe7d6}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .lg-rec-sw{background:rgba(255,255,255,.25)}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .lg-rec input:checked+.lg-rec-sw{background:#e2b443}
-html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-form>.nv-pie-dentro,html.nav-casa[data-nv-tarjeta="regalo"] #loginScreen .login-form .login-footer{color:rgba(255,230,210,.85);border-color:rgba(255,225,160,.3)}
+/* B · Ventana empañada de la casita */
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .login-form{border-radius:20px;
+  background:radial-gradient(circle at 18% 30%,rgba(255,190,90,.55),transparent 22%),radial-gradient(circle at 80% 22%,rgba(255,120,80,.45),transparent 18%),radial-gradient(circle at 70% 75%,rgba(120,220,140,.35),transparent 20%),radial-gradient(circle at 28% 82%,rgba(255,215,120,.45),transparent 24%),linear-gradient(180deg,#5a2c14,#3a1a0b);
+  box-shadow:0 30px 60px -20px rgba(20,5,0,.7),0 0 0 11px #7a4521,0 0 0 13px #4e2a12,inset 0 0 0 2px rgba(255,220,180,.2)}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .login-form::before{content:'';position:absolute;inset:0;height:auto;border-radius:20px;background:linear-gradient(180deg,rgba(246,240,232,.62),rgba(238,232,224,.55));box-shadow:inset 0 0 40px rgba(255,255,255,.55)}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .login-hola{font-family:'NvManuscrita',cursive;font-weight:600;font-size:34px;line-height:1.05;color:rgba(95,40,15,.82);text-shadow:0 0 2px rgba(255,190,120,.6)}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .login-hola em{color:rgba(150,20,30,.85)}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .login-hola-sub{color:#4d5a68}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .lg-chip{background:rgba(255,255,255,.5);color:#4a2412;border:1px solid rgba(255,255,255,.7)}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .login-form .fl{color:#3e4a57;font-weight:800}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .lg-wrap{position:relative;overflow:hidden}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .login-form input{position:relative;z-index:1;background:transparent;border:0;color:#fff6e8;font-weight:700;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .login-form input::placeholder{color:rgba(80,90,100,.75);text-shadow:none}
+/* el vidrio del campo: empañado hasta que el dedo lo limpia (de izquierda a derecha) */
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .lg-wrap::before{content:'';position:absolute;inset:0;border-radius:13px;background:radial-gradient(circle at 15% 40%,rgba(255,200,100,.75),transparent 18%),radial-gradient(circle at 62% 70%,rgba(255,110,90,.55),transparent 14%),radial-gradient(circle at 88% 30%,rgba(140,230,150,.45),transparent 14%),linear-gradient(90deg,#4a2210,#6a3216);box-shadow:0 0 10px 4px rgba(246,240,232,.6);clip-path:inset(0 100% 0 0 round 13px);transition:clip-path .7s cubic-bezier(.4,.1,.2,1)}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .lg-wrap.nvt-limpio::before,html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .lg-wrap:has(input:not(:placeholder-shown))::before{clip-path:inset(0 0 0 0 round 13px)}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .lg-wrap.nvt-limpio input::placeholder{color:rgba(255,230,200,.55)}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .lg-ico,html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .lg-ver{z-index:2;color:#6b7785}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .lg-wrap.nvt-limpio :is(.lg-ico,.lg-ver){color:#ffd9a0}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .btn-login{background:radial-gradient(120% 140% at 50% 0,#ffd27a,#f0a23a 55%,#c86a17);color:#4a1d06;border-radius:14px;box-shadow:0 0 22px rgba(255,170,60,.55),0 10px 20px -10px rgba(90,40,0,.8),inset 0 1px 0 rgba(255,255,255,.55)}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .lg-rec{color:#33414f}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .lg-rec-sw{background:rgba(255,255,255,.6)}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .lg-rec input:checked+.lg-rec-sw{background:#c86a17}
+html.nav-casa[data-nv-tarjeta="ventana"] #loginScreen .login-form .login-footer{color:#3e4a57;border-top-color:rgba(255,255,255,.6)}
+.nvt-carambanos{position:absolute;z-index:3;left:-6px;right:-6px;top:-13px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cpath d='M0 0h120v5c-3 0-3 6-5 12-1-7-2-12-5-12s-3 9-4 19c-1-10-2-19-5-19s-3 5-4 9c-1-4-2-9-5-9s-3 7-4 14c-1-7-2-14-5-14s-3 4-4 7c-1-3-2-7-5-7s-3 10-4 18c-1-8-2-18-5-18s-3 6-4 11c-1-5-2-11-5-11s-3 8-4 16c-1-8-2-16-5-16s-3 4-4 8c-1-4-2-8-5-8s-3 9-4 17c-1-8-2-17-5-17s-3 5-4 10c-1-5-2-10-5-10s-3 7-4 13C3 12 2 5 0 5z' fill='%23eaf7ff'/%3E%3Cpath d='M0 0h120v4H0z' fill='%23fff'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;filter:drop-shadow(0 2px 2px rgba(0,30,60,.25))}
+.nvt-alfeizar{position:absolute;z-index:3;left:-16px;right:-16px;bottom:-22px;height:30px;border-radius:6px;background:linear-gradient(180deg,#8a5028,#5e3417);box-shadow:0 6px 10px -4px rgba(0,0,0,.5)}
+.nvt-alfeizar::before{content:'';position:absolute;left:4px;right:4px;top:-12px;height:18px;border-radius:50% 50% 30% 30%/90% 90% 20% 20%;background:radial-gradient(60% 120% at 30% 100%,#fff,#f1f8ff 70%),#fff;box-shadow:inset 0 -3px 4px rgba(150,190,220,.35)}
+.nvt-escarcha{position:absolute;z-index:0;width:96px;height:96px;opacity:.85;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' opacity='.85'%3E%3Cpath d='M0 0l60 60M10 10l14-2M10 10l-2 14M24 24l16-3M24 24l-3 16M38 38l14-2M38 38l-2 14M0 30l26 6M30 0l6 26M0 55l18-4M55 0l-4 18'/%3E%3C/g%3E%3C/svg%3E") 0 0/contain no-repeat}
+.nvt-e1{left:4px;top:4px}
+.nvt-e2{right:4px;bottom:4px;transform:rotate(180deg)}
+.nvt-gota{position:absolute;z-index:2;right:22%;top:30%;width:4px;height:9px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:rgba(255,255,255,.75);box-shadow:inset -1px -1px 1px rgba(0,30,60,.25);animation:nvtGota 9s 2s ease-in infinite}
+@keyframes nvtGota{0%,60%{transform:translateY(0);opacity:0}64%{opacity:1}100%{transform:translateY(140px);opacity:0}}
 
-/* C · Suéter navideño: franja tejida roja con copos y zigzag arriba, lana crema, campos con costura y botón verde tejido */
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .login-form{background:#fbf6ec;box-shadow:0 30px 60px -20px rgba(20,5,0,.6),0 0 0 1px rgba(120,80,40,.12);padding-top:52px}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .login-form::before{content:'';position:absolute;left:0;right:0;top:0;height:40px;border-radius:22px 22px 0 0;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 40'%3E%3Crect width='24' height='40' fill='%23b3122b'/%3E%3Cpath d='M0 7l3-3 3 3 3-3 3 3 3-3 3 3 3-3 3 3' stroke='%23fff' stroke-width='1.8' fill='none'/%3E%3Cpath d='M0 33l3 3 3-3 3 3 3-3 3 3 3-3 3 3 3-3' stroke='%23fff' stroke-width='1.8' fill='none'/%3E%3Cg stroke='%23fff' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M12 13v14M6 16.5l12 7M18 16.5l-12 7'/%3E%3C/g%3E%3Crect x='0' y='19' width='2.4' height='2.4' fill='%23f2c45a'/%3E%3Crect x='21.6' y='19' width='2.4' height='2.4' fill='%23f2c45a'/%3E%3C/svg%3E") 0 0/24px 40px repeat-x}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .login-form::after{content:'';position:absolute;left:0;right:0;top:40px;height:5px;background:repeating-linear-gradient(90deg,#1d6b40 0 6px,#fbf6ec 6px 9px)}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .login-form>.lg-hd{margin-top:0}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .login-hola{color:#2a1a10}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .login-hola em{color:#b3122b}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .lg-chip{background:#fff;color:#1d6b40;border:1.5px dashed rgba(29,107,64,.5)}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .login-form .fl{color:#1d6b40;font-weight:800}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .login-form .fl::after{content:none}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .login-form input{background:#fff;border:0;color:#2a1a10;box-shadow:0 0 0 1.5px #e7d9c3;outline:1.5px dashed rgba(179,18,43,.35);outline-offset:-6px}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .login-form input::placeholder{color:#c7b49b}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .login-form input:focus{outline-color:rgba(179,18,43,.75);box-shadow:0 0 0 1.5px #b3122b,0 0 0 5px rgba(179,18,43,.1)}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .lg-ico,html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .lg-ver{color:#9b8468}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .lg-ico{left:17px}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .lg-wrap:focus-within .lg-ico{color:#b3122b}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .btn-login{color:#fff;border-radius:14px;box-shadow:0 12px 24px -10px rgba(10,50,25,.8),inset 0 -2px 0 rgba(0,0,0,.18);
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M0 0l3 5 3-5M6 0l3 5 3-5M0 5l3 5 3-5M6 5l3 5 3-5' stroke='rgba(255,255,255,.09)' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") 0 0/12px 10px,linear-gradient(180deg,#2b8a56,#1d6b40)}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .lg-rec{color:#3c2a1a}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .lg-rec-sw{background:#e7d9c3}
-html.nav-casa[data-nv-tarjeta="sueter"] #loginScreen .lg-rec input:checked+.lg-rec-sw{background:#b3122b}
+/* C · Carta a Santa */
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .login-form{border-radius:6px 6px 18px 18px;padding-left:40px;
+  background:radial-gradient(circle at 20px 18px,#2a3a52 0 4.5px,transparent 5.5px) 0 0/100% 100% no-repeat,
+    linear-gradient(90deg,transparent 30px,rgba(220,60,70,.55) 30px 31.5px,transparent 31.5px),
+    repeating-linear-gradient(180deg,transparent 0 31px,rgba(80,130,200,.22) 31px 32px),#fffdf6;
+  box-shadow:0 30px 60px -20px rgba(20,5,0,.6),0 0 0 1px rgba(120,90,50,.18)}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .login-form::before{content:none}
+.nvt-querido{font-family:'NvManuscrita',cursive;font-weight:600;font-size:24px;color:#1d3f8a;transform:rotate(-2deg);transform-origin:0 50%;margin:-4px 0 2px}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .login-hola{color:#2a1a10}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .login-hola em{color:#b3122b}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .lg-chip{background:transparent;color:#1d3f8a;font-family:'NvManuscrita',cursive;font-weight:600;font-size:19px;border:0;box-shadow:none;padding:0}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .login-form .fl{color:#b3122b;font-weight:800;letter-spacing:.06em}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .login-form input{background:transparent;border:0;border-radius:0;color:#1d3f8a;font-family:'NvManuscrita',cursive;font-weight:600;font-size:26px;letter-spacing:.02em;box-shadow:inset 0 -2px 0 rgba(29,63,138,.35);padding-top:8px}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .login-form input::placeholder{color:rgba(29,63,138,.3)}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .login-form input:focus{box-shadow:inset 0 -2.5px 0 #1d3f8a;background:rgba(255,240,200,.25)}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .lg-ico,html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .lg-ver{color:rgba(29,63,138,.55)}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .lg-ico{left:4px}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .login-form input{padding-left:38px}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .btn-login{background:radial-gradient(130% 160% at 35% 20%,#e8394e,#b3122b 55%,#7a0716);color:#fff;border-radius:14px;box-shadow:0 12px 24px -10px rgba(120,0,20,.8),inset 0 1px 0 rgba(255,255,255,.3)}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .lg-rec{color:#2a1a10}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .login-form>.login-footer{margin-left:-22px}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .lg-rec-sw{background:#e6dcc8}
+html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .lg-rec input:checked+.lg-rec-sw{background:#1d3f8a}
+.nvt-sobre{position:absolute;z-index:-1;left:-14px;right:-14px;bottom:-46px;height:62px;border-radius:8px 8px 20px 20px;
+  background:linear-gradient(160deg,transparent 49.6%,rgba(0,0,0,.18) 50%,transparent 50.6%) 0 0/50% 100% no-repeat,linear-gradient(200deg,transparent 49.6%,rgba(0,0,0,.18) 50%,transparent 50.6%) 100% 0/50% 100% no-repeat,repeating-linear-gradient(-45deg,#c41a32 0 10px,#fff 10px 16px,#1d3f8a 16px 26px,#fff 26px 32px);
+  box-shadow:0 20px 40px -14px rgba(20,0,0,.7)}
+.nvt-sobre::before{content:'';position:absolute;inset:6px;border-radius:7px 7px 16px 16px;background:linear-gradient(180deg,#d9283f,#a8132b)}
+.nvt-sello{position:absolute;z-index:4;left:50%;bottom:-50px;width:58px;height:58px;margin-left:-29px;filter:drop-shadow(0 4px 4px rgba(60,0,10,.45));transform:rotate(-8deg)}
+.nvt-sello svg{width:100%;height:100%}
+.nvt-aplasta{animation:nvtAplasta .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes nvtAplasta{0%{transform:rotate(-8deg) scale(1)}35%{transform:rotate(-8deg) scale(.82,.78)}100%{transform:rotate(-8deg) scale(1)}}
