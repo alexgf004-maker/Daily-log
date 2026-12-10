@@ -6,13 +6,16 @@ const PROYECTO = 'daily-e4f86';
 admin.initializeApp({ projectId: PROYECTO, databaseURL: `https://${PROYECTO}-default-rtdb.firebaseio.com` });
 const db = admin.database();
 const sha = t => crypto.createHash('sha256').update(t).digest('hex');
+const { pinDebil } = require('./pin');
 const URL = `https://us-central1-${PROYECTO}.cloudfunctions.net/login`;
 const API_KEY = 'AIzaSyCOSdaBxZzAJTio8JDbamR8AP0SDFW1SZE'; // la misma que usa la app (es pública)
 const llamar = data => fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) }).then(r => r.json());
 
 (async () => {
   const uid = 'prueba-despliegue-uid', username = 'prueba-despliegue-github';
-  const pin = String(1000 + crypto.randomInt(9000)), salt = crypto.randomBytes(8).toString('hex');
+  // un PIN al azar que no sea de los fáciles (esos piden cambiarlo antes de dar el token)
+  let pin; do { pin = String(1000 + crypto.randomInt(9000)); } while (pinDebil(pin));
+  const salt = crypto.randomBytes(8).toString('hex');
   let fallo = false;
   try {
     const malo = await llamar({ username: 'usuario-que-no-existe-xyz', pin: '0000' });
@@ -33,6 +36,19 @@ const llamar = data => fetch(URL, { method: 'POST', headers: { 'Content-Type': '
     // Con la app en mantenimiento el servidor revisa el PIN y luego frena al empleado: también vale
     if (!r?.result?.token && r?.error?.status !== 'FAILED_PRECONDITION') throw new Error('El login correcto no entregó el token: ' + JSON.stringify(r));
     console.log('Login correcto: el servidor entregó el token de acceso.');
+    // PIN fácil: sin token hasta elegir uno nuevo; con el nuevo, entra y queda guardado
+    if (r?.result?.token) {
+      await db.ref(`pins/${uid}`).set({ hash: sha(salt + '1234'), salt });
+      const pide = await llamar({ username, pin: '1234' });
+      if (!pide?.result?.cambiarPin || pide?.result?.token) throw new Error('Con PIN 1234 debió pedir cambiarlo: ' + JSON.stringify(pide));
+      const rechaza = await llamar({ username, pin: '1234', nuevoPin: '1111' });
+      if (rechaza?.error?.status !== 'INVALID_ARGUMENT') throw new Error('Debió rechazar 1111 como PIN nuevo: ' + JSON.stringify(rechaza));
+      const cambia = await llamar({ username, pin: '1234', nuevoPin: pin });
+      if (!cambia?.result?.token) throw new Error('Con un PIN nuevo válido debió entrar: ' + JSON.stringify(cambia));
+      const despues = await llamar({ username, pin });
+      if (!despues?.result?.token) throw new Error('El PIN nuevo no quedó guardado: ' + JSON.stringify(despues));
+      console.log('PIN fácil: pide cambiarlo, rechaza otro fácil y entra con el nuevo: bien.');
+    }
     // Canjear el token como lo hace la app (sin esto nadie podría entrar): prueba que Auth está activo
     if (r?.result?.token) {
       const canje = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${API_KEY}`, {

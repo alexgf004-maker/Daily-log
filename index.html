@@ -61,7 +61,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=86" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=87" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -85,7 +85,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=86&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=87&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -904,6 +904,7 @@ import { getAuth, signInWithCustomToken, signOut, onAuthStateChanged } from "htt
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
 import { getMessaging, getToken, deleteToken, isSupported } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
 import { today, ago, fmt, fmtLong, mesCerrado, horarioBase, toMins, fromMins, calcularHE, calcSemSanta, primerLunesAgosto, asuetosFijos } from "./js/utils.js";
+import { pinDebil } from "./js/pin.js?v=1";
 import { SEDES, NOMBRE_SEDES, sedeEfectiva, horarioOficial, marcarAsistencia, obtenerMarcajeDia, obtenerMarcajesMes, ESTADO_LABELS, chipEstado, fmtMin, mensajeMarcaje, prefetchUbicacion, alUbicar, ubicarSede, justificarMarcaje } from "./js/marcaje.js?v=3";
 import { obtenerSabadosLaborales, guardarSabadoLaboral, quitarSabadoLaboral, empleadoTrabajaSabado, resumenMesTodos, resumenMesEmpleado, asistenciaHoy, asistenciaDia, diasHabilesAnteriores, diasHabilesEmpleado } from "./js/asistencia.js?v=3";
 import { calcularDescuentos } from "./js/calculadora.js";
@@ -2001,6 +2002,12 @@ async function entrarConServidor(u,p,al){
       :i>0?avisoLogin(m.slice(0,i),m.slice(i+2).replace(/\.$/,'')):avisoLogin(m,'');
     return null;
   }
+  // PIN demasiado fácil (1234, 1111…): el servidor no da acceso hasta elegir uno nuevo
+  if(r&&r.cambiarPin){
+    r=await pedirPinNuevo(r.motivo,async nuevo=>llamar('login',{username:u,pin:p,nuevoPin:nuevo}));
+    if(!r){ al.innerHTML=avisoLogin('Necesitas un PIN más seguro','Para entrar, elige un PIN nuevo'); return null; }
+    $('loginPin').value='';
+  }
   try{
     const cred=await signInWithCustomToken(auth,r.token);
     const snap=await getFirebase(refFirebase(db,`users/${cred.user.uid}`));
@@ -2012,6 +2019,50 @@ async function entrarConServidor(u,p,al){
     al.innerHTML=avisoLogin('Sin conexión','Revisa tu internet e intenta de nuevo');
     return null;
   }
+}
+// ── PIN más seguro: ventana obligatoria cuando el PIN actual es demasiado fácil ──
+// enviar(nuevo) llama al servidor; si lo rechaza (otro PIN fácil), el mensaje se muestra aquí mismo.
+// Devuelve la respuesta del servidor (con el token) o null si la persona vuelve al login.
+const PN_MOTIVO={'repite el mismo número':'repite el mismo número (como 1111)','son números seguidos':'son números seguidos (como 1234)',
+  'repite el mismo grupo de números':'repite un mismo grupo (como 1212)','son dos parejas de números':'son dos parejas (como 1122)',
+  'parece un año':'parece un año (como 1990)','es de los PIN más usados':'es de los PIN más usados'};
+function pedirPinNuevo(motivo,enviar){
+  return new Promise(res=>{
+    document.getElementById('pnCapa')?.remove();
+    const ojo=`<button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19M1 1l22 22"/></svg></button>`;
+    const candado='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>';
+    const capa=document.createElement('div'); capa.id='pnCapa'; capa.className='pn-capa';
+    capa.innerHTML=`<div class="pn-card" role="dialog" aria-modal="true" aria-labelledby="pnT">
+      <div class="pn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <div class="pn-t" id="pnT">Elige un PIN más seguro</div>
+      <p class="pn-p">Tu PIN actual es muy fácil de adivinar${PN_MOTIVO[motivo]?' porque '+escHtml(PN_MOTIVO[motivo]):''}. Para proteger tu cuenta, cámbialo antes de entrar; solo toma un momento.</p>
+      <div class="pf-inp">${candado}<input type="password" id="pnNuevo" placeholder="PIN nuevo" maxlength="8" inputmode="numeric" autocomplete="new-password">${ojo}</div>
+      <div class="pf-inp">${candado}<input type="password" id="pnConf" placeholder="Repite el PIN nuevo" maxlength="8" inputmode="numeric" autocomplete="new-password">${ojo}</div>
+      <ul class="pn-reglas"><li data-r="largo">De 4 a 8 números</li><li data-r="facil">Que no sea fácil: nada de 1234, 1111, 1212 ni un año</li><li data-r="igual">Los dos iguales</li></ul>
+      <div class="pn-err" id="pnErr" role="alert"></div>
+      <button type="button" class="btn btn-p btn-full pf-btn" id="pnOk" disabled>Guardar y entrar</button>
+      <button type="button" class="pn-volver" id="pnVolver">Volver</button>
+    </div>`;
+    document.body.appendChild(capa);
+    const nu=capa.querySelector('#pnNuevo'), co=capa.querySelector('#pnConf'), ok=capa.querySelector('#pnOk'), err=capa.querySelector('#pnErr');
+    const revisar=()=>{
+      for(const i of [nu,co]) i.value=i.value.replace(/\D/g,'').slice(0,8);
+      const n=nu.value, largo=/^\d{4,8}$/.test(n), facil=largo?pinDebil(n):null, igual=largo&&n===co.value;
+      const marca=(r,estado)=>capa.querySelector(`[data-r="${r}"]`).className=estado;
+      marca('largo',n?(largo?'si':'no'):''); marca('facil',largo?(facil?'no':'si'):''); marca('igual',co.value?(igual?'si':'no'):'');
+      err.textContent=facil?`Muy fácil de adivinar: ${facil}.`:'';
+      ok.disabled=!(largo&&!facil&&igual);
+    };
+    nu.addEventListener('input',revisar); co.addEventListener('input',revisar);
+    const cerrar=v=>{ capa.remove(); res(v); };
+    capa.querySelector('#pnVolver').onclick=()=>cerrar(null);
+    ok.onclick=async()=>{
+      ok.disabled=true; ok.textContent='Guardando…'; err.textContent='';
+      try{ cerrar(await enviar(nu.value)); }
+      catch(e){ err.textContent=e.message; ok.textContent='Guardar y entrar'; revisar(); }
+    };
+    setTimeout(()=>nu.focus(),60);
+  });
 }
 // Una vez por teléfono de admin: saca los PIN que aún estén en las fichas de usuario
 function migrarPinesUnaVez(){
@@ -3663,6 +3714,7 @@ window.cambiarPin=async()=>{
   if(nuevo.length<4){al.innerHTML='<div class="alert ae">PIN nuevo mínimo 4 dígitos.</div>';return;}
   if(nuevo!==conf){al.innerHTML='<div class="alert ae">Los PINs nuevos no coinciden.</div>';return;}
   if(nuevo===actual){al.innerHTML='<div class="alert ae">El PIN nuevo debe ser diferente al actual.</div>';return;}
+  const facil=pinDebil(nuevo); if(facil){al.innerHTML=`<div class="alert ae">Ese PIN es muy fácil de adivinar (${facil}). Elige otro.</div>`;return;}
   try{ await llamar('cambiarPin',{actual,nuevo}); }
   catch(e){ al.innerHTML='<div class="alert ae"></div>'; al.firstChild.textContent=e.message; return; }
   al.innerHTML='<div class="alert as">✓ PIN actualizado correctamente.</div>';
@@ -4883,6 +4935,7 @@ window.cambiarPinAdmin=async()=>{
   if(nuevo.length<4){al.innerHTML='<div class="alert ae">PIN nuevo mínimo 4 dígitos.</div>';return;}
   if(nuevo!==conf){al.innerHTML='<div class="alert ae">Los PINs nuevos no coinciden.</div>';return;}
   if(nuevo===actual){al.innerHTML='<div class="alert ae">El PIN nuevo debe ser diferente al actual.</div>';return;}
+  const facil=pinDebil(nuevo); if(facil){al.innerHTML=`<div class="alert ae">Ese PIN es muy fácil de adivinar (${facil}). Elige otro.</div>`;return;}
   try{ await llamar('cambiarPin',{actual,nuevo}); }
   catch(e){ al.innerHTML='<div class="alert ae"></div>'; al.firstChild.textContent=e.message; return; }
   al.innerHTML='<div class="alert as">✓ PIN actualizado correctamente.</div>';

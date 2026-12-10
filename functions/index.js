@@ -44,6 +44,7 @@ const sha256 = t => crypto.createHash('sha256').update(String(t), 'utf8').digest
 const nuevaSal = () => crypto.randomBytes(16).toString('hex');
 const normUsuario = u => String(u || '').trim().toLowerCase();
 const pinValido = p => /^\d{4,8}$/.test(String(p || ''));
+const { pinDebil } = require('./pin');
 const activo = u => u && (u.activo === true || u.activo === 'true');
 // Claves de la base: sin . # $ [ ] / ni vacías
 const claveSegura = t => sha256(t);
@@ -154,11 +155,23 @@ exports.login = onCall(async req => {
   if (!ROLES.includes(u.role)) throw new HttpsError('permission-denied', 'Usuario sin rol asignado.');
   if (mantSnap.val() === true && u.role !== 'admin') throw new HttpsError('failed-precondition', 'App en mantenimiento. Por ahora solo puede entrar el administrador.');
 
+  // PIN demasiado fácil (1234, 1111, 1990…): no entra hasta elegir uno nuevo. La app vuelve a llamar con
+  // { username, pin, nuevoPin }; el PIN actual se revisa igual que siempre (mismos límites de intentos).
+  const debil = pinDebil(pin);
+  const nuevoPin = req.data?.nuevoPin != null ? String(req.data.nuevoPin) : null;
+  if (debil && nuevoPin === null) { await limpiarFallos(claveU); return { cambiarPin: true, motivo: debil }; }
+  if (nuevoPin !== null) {
+    if (!pinValido(nuevoPin)) throw new HttpsError('invalid-argument', 'El PIN nuevo debe tener de 4 a 8 números.');
+    if (nuevoPin === pin) throw new HttpsError('invalid-argument', 'El PIN nuevo debe ser diferente al actual.');
+    const otroDebil = pinDebil(nuevoPin);
+    if (otroDebil) throw new HttpsError('invalid-argument', `Ese PIN es muy fácil de adivinar (${otroDebil}). Elige otro.`);
+  }
+
   try {
     const [token] = await Promise.all([
       admin.auth().createCustomToken(u.uid, { role: u.role }),
       limpiarFallos(claveU),
-      guardado.viejo ? guardarPin(u.uid, pin) : null,
+      nuevoPin !== null ? guardarPin(u.uid, nuevoPin) : guardado.viejo ? guardarPin(u.uid, pin) : null,
     ]);
     return { token };
   } catch (e) {
@@ -173,6 +186,8 @@ exports.cambiarPin = onCall(async req => {
   const actual = String(req.data?.actual || ''), nuevo = String(req.data?.nuevo || '');
   if (!pinValido(nuevo)) throw new HttpsError('invalid-argument', 'El PIN nuevo debe tener de 4 a 8 números.');
   if (nuevo === actual) throw new HttpsError('invalid-argument', 'El PIN nuevo debe ser diferente al actual.');
+  const debil = pinDebil(nuevo);
+  if (debil) throw new HttpsError('invalid-argument', `Ese PIN es muy fácil de adivinar (${debil}). Elige otro.`);
   const clave = 'c_' + claveSegura(yo.uid);
   await revisarBloqueo(clave);
   const guardado = await pinGuardado(yo.uid, yo);

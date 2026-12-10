@@ -50,6 +50,14 @@ técnicos y comerciales de INNOVA.
   - Los PIN viven en `pins/{uid}` = `{hash, salt}` (sha256(salt+pin)). Los del formato viejo
     (`users/{uid}/pin` con salt `INNOVA_SALT_2025_`, o `pins_viejos/{uid}`) se convierten al
     primer login correcto. `pins`, `pins_viejos` y `seguridad_intentos` no los debe leer la app.
+  - **PIN demasiado fáciles (dic 2026)**: `functions/pin.js` (`pinDebil`) los reconoce: mismo número (1111), seguidos
+    (1234/4321), grupo repetido (1212, 123123), dos parejas (1122), años 1940–2035 y los más usados (2580, 1004…). Son
+    309 de los 10 000 de 4 dígitos. Al entrar con uno, `login` **no da token**: responde `{cambiarPin, motivo}` y la app
+    muestra «Elige un PIN más seguro» (`pedirPinNuevo`); vuelve a llamar con `nuevoPin` (se revisa el PIN actual con los
+    mismos límites, el nuevo no puede ser fácil) y ahí sí entra. `cambiarPin` también los rechaza. El admin sí puede
+    poner uno fácil (temporal): la persona lo cambia al entrar. La app tiene la misma regla en `js/pin.js` solo para
+    avisar mientras se escribe; `tests/pin.test.mjs` revisa que las dos coincidan. La prueba de despliegue
+    (`functions/prueba-despliegue.test.js`) prueba este flujo con 1234.
   - **Usuarios repetidos**: un doble toque en "Guardar" llegó a crear dos fichas con el mismo
     usuario. Ahora el botón se bloquea ("Guardando…", un solo guardado a la vez) y `guardarUsuario`
     aparta el nombre con una transacción en `creando_usuario/{sha256(usuario)}` mientras guarda (si
