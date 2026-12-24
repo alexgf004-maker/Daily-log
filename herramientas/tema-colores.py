@@ -1,4 +1,4 @@
-# Genera los colores de los temas (Halloween, Día de los Muertos y Pre-Navidad) a partir de css/styles.css.
+# Genera los colores de los temas (Halloween, Día de los Muertos, Pre-Navidad y Año Nuevo) a partir de css/styles.css.
 # Día de los Muertos es más sencillo: solo cambia los azules (a rosa mexicano, y los degradados de
 # ciruela a cempasúchil); no toca los colores de estado.
 # Busca cada regla que usa los azules de la app (y los colores de estado: verde, rojo, ámbar y
@@ -11,6 +11,10 @@
 # Se usa :where(.tema-halloween) para no subir la especificidad: así las reglas más
 # específicas de la app (p. ej. .pd-av.v morado) y las hechas a mano del tema siguen ganando.
 import re,sys,os
+# SOLO=ano (u otro: halloween, muertos, pre) escribe solo ese bloque. OJO: el bloque AUTO-COLORES-NAVIDAD (Pre)
+# tiene reglas hechas a mano adentro (marcaje «Bola de nieve», ventana empañada…); correrlo completo las borra.
+SOLO=os.environ.get('SOLO','')
+def toca_escribir(k): return not SOLO or SOLO==k
 RAIZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 css=open(os.path.join(RAIZ,'css/styles.css')).read()
 css=re.sub(r'/\*.*?\*/','',css,flags=re.S)
@@ -111,7 +115,7 @@ def escribir(t,A,B,reglas):
     return t[:t.index(A)]+bloque+t[t.index(B)+len(B):] if A in t else t.rstrip('\n')+'\n\n'+bloque+'\n'
 reglas=emit(tree)
 t=escribir(t,'/* AUTO-COLORES:INICIO (no editar a mano: herramientas/tema-colores.py) */','/* AUTO-COLORES:FIN */',reglas)
-open(ruta,'w').write(t)
+if toca_escribir('halloween'): open(ruta,'w').write(t)
 ruta=os.path.join(RAIZ,'css/temas/muertos.css'); t=open(ruta).read()
 # Día de los Muertos: azul → rosa mexicano; degradados de ciruela a cempasúchil
 TEMA='tema-muertos'; CON_ESTADOS=False; RGBA='rgba(219,39,119'; DATO_COLOR=('#4a044e','rgba(74,4,78')
@@ -119,7 +123,7 @@ PLANO={'2563eb':'#db2777','1d4ed8':'#be185d','3b82f6':'#ec4899','60a5fa':'#f472b
 GRAD={'1e3a5f':'#4a044e','2563eb':'#ea580c','1d4ed8':'#c2410c','3b82f6':'#f97316','1e40af':'#701a75','1e3a8a':'#4a044e','60a5fa':'#fb923c','081428':'#2e0530','12284a':'#4a044e'}
 reglas_m=emit(tree)
 t=escribir(t,'/* AUTO-COLORES-MUERTOS:INICIO (no editar a mano: herramientas/tema-colores.py) */','/* AUTO-COLORES-MUERTOS:FIN */',reglas_m)
-open(ruta,'w').write(t)
+if toca_escribir('muertos'): open(ruta,'w').write(t)
 # Navidad · Pre-Navidad (1–21 dic): noche de invierno y cinta roja. Los encabezados (degradados) van de
 # azul noche a azul hielo; los acentos (botones, chips, pestañas) en rojo navideño. Los datos del calendario
 # en azul noche, para no confundirlos con "tarde". No toca los colores de estado.
@@ -129,5 +133,16 @@ GRAD={'1e3a5f':'#031428','2563eb':'#0b3a6a','1d4ed8':'#0a2d55','3b82f6':'#155f96
 reglas_n=emit(tree)
 ruta=os.path.join(RAIZ,'css/temas/navidad.css'); t=open(ruta).read()
 t=escribir(t,'/* AUTO-COLORES-NAVIDAD:INICIO (no editar a mano: herramientas/tema-colores.py) */','/* AUTO-COLORES-NAVIDAD:FIN */',reglas_n)
-open(ruta,'w').write(t)
-print(f'{len(reglas)} reglas de Halloween (css/temas/halloween.css), {len(reglas_m)} del Día de los Muertos (css/temas/muertos.css) y {len(reglas_n)} de la Pre-Navidad (css/temas/navidad.css)')
+if toca_escribir('pre'): open(ruta,'w').write(t)
+# Navidad · Año Nuevo (27 dic–4 ene): sigue el login «Pólvora en la terraza». Los degradados (encabezados,
+# bloques de color) van de la noche del login (azul tinta a morado); los acentos (botones, chips, pestañas,
+# enlaces) en el naranja-rojo de «Ingresar». Los datos del calendario en azul tinta (no morado: ese es
+# «Ausencia»). No toca los colores de estado.
+TEMA='nav-ano'; CON_ESTADOS=False; RGBA='rgba(232,67,58'; DATO_COLOR=('#24305e','rgba(36,48,94')
+PLANO={'2563eb':'#dc4a26','1d4ed8':'#c2410c','3b82f6':'#f0642e','60a5fa':'#ff9a5c','93c5fd':'#ffc29a','bfdbfe':'#ffd9c0','dbeafe':'#ffe9da','eff6ff':'#fff5ee','1e3a5f':'#2b1a55','1e40af':'#9a3412','1e3a8a':'#2b1a55','081428':'#07061c','12284a':'#14113a'}
+GRAD={'1e3a5f':'#07061c','2563eb':'#3a1f6b','1d4ed8':'#2b1a55','3b82f6':'#5a2a7a','1e40af':'#14113a','1e3a8a':'#07061c','60a5fa':'#7a3a8a','081428':'#07061c','12284a':'#14113a'}
+reglas_a=emit(tree)
+t=open(ruta).read()
+t=escribir(t,'/* AUTO-COLORES-ANO:INICIO (no editar a mano: herramientas/tema-colores.py) */','/* AUTO-COLORES-ANO:FIN */',reglas_a)
+if toca_escribir('ano'): open(ruta,'w').write(t)
+print(f'{len(reglas)} reglas de Halloween (css/temas/halloween.css), {len(reglas_m)} del Día de los Muertos (css/temas/muertos.css), {len(reglas_n)} de la Pre-Navidad y {len(reglas_a)} de Año Nuevo (css/temas/navidad.css)')

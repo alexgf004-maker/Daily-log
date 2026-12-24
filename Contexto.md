@@ -717,6 +717,21 @@ espejo, unos pocos MB. Medición y comparación de pantallas antes/después en l
   (`visibilitychange`), cada 30 min y al cerrar la sesión a todos. Antes se calculaba solo al abrir, y un
   teléfono con la app abierta desde octubre seguía con Halloween en noviembre.
 
+- **Año Nuevo en todas las pantallas** (pedido: «que todo quede acorde al nuevo tema»). Además de los encabezados
+  «Terraza arriba», toda la app sigue al login «Pólvora en la terraza»:
+  - `herramientas/tema-colores.py` tiene una paleta `nav-ano` que escribe el bloque **AUTO-COLORES-ANO** en
+    `css/temas/navidad.css`: los degradados azules (mosaicos de números, «Sin marcar», encabezado de campañas, número de
+    Registros, avatares…) pasan a la noche del login (#07061c→#3a1f6b) y los acentos (pestañas, chips, enlaces, días
+    elegidos, placas de vehículos, «Personal libre») al naranja de «Ingresar». Los colores de estado no cambian.
+    Correrlo con `SOLO=ano python3 herramientas/tema-colores.py`: correrlo completo reescribe el bloque de la
+    Pre-Navidad y borra las reglas hechas a mano que tiene adentro (marcaje «Bola de nieve», ventana empañada).
+  - Variables `--top/--blue…` de la app en tonos de Año Nuevo bajo `.nav-ano`.
+  - Calendario «Cordón de luces» sobre el cielo del login con borde dorado; el cable del historial dorado.
+  - «Revisión de ayer» con cinta de cohetillo (rojo-naranja y dorado; verde y dorado si no hubo incidencias).
+  - «¡Listo, guardado!» con el cielo del login y cohetes que revientan arriba del mensaje (`js/navidad-ano-dentro.js`,
+    canvas `.nvad-ok`; con movimiento reducido solo tres estallidos quietos).
+  - Mi Marcaje: el círculo de «falta marcar» en durazno (se perdía sobre la tarjeta crema).
+
 `css/temas/<tema>.css` (uno por tema; solo se descarga el del tema activo) + `css/temas/comun.css` (lo que va siempre: pantalla de carga, "Probar animaciones" y reglas compartidas) + un script corto en el `<head>` de `index.html` (lista `TEMAS`, cada tema con `css:`; `TEMAS_V` es el número de versión de esos archivos). Cada tema
 tiene fechas `desde`/`hasta` en formato mes-día y se aplica solo cada año poniendo clases en
 `<html>` (Halloween: 26 – 31 oct, clases `tema-halloween fuerte`; versión "terror": negro y rojo sangre, luna roja, cementerio, cuervos, sangre en los encabezados.

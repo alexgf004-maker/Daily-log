@@ -500,11 +500,150 @@ html.nav-casa .nvc-hero>.nvc-bota{position:absolute;right:28px;top:calc(100% - 1
 .nav-ano .login-footer{display:table;padding:6px 13px;border-radius:99px;max-width:none;background:rgba(20,8,36,.65);color:rgba(255,230,210,.85)}
 @media (prefers-reduced-motion:reduce){ .nav-ano .btn-login::after,.nav-ano .lg-rec input:checked+.lg-rec-sw i::after{animation:none} .nav-ano .btn-login::after{display:none} }
 
+/* Año Nuevo: los azules de la app pasan a la noche del login (degradados) y al naranja de «Ingresar» (acentos).
+   Lo genera herramientas/tema-colores.py (SOLO=ano); las reglas hechas a mano de abajo ganan (más específicas). */
+/* AUTO-COLORES-ANO:INICIO (no editar a mano: herramientas/tema-colores.py) */
+:where(.nav-ano) #loginScreen{background:linear-gradient(160deg,#07061c 0%,#14113a 45%,#2b1a55 100%)}
+:where(.nav-ano) .login-form input:focus{box-shadow:0 0 0 4px rgba(232,67,58,.12)}
+:where(.nav-ano) .btn-login{background:linear-gradient(135deg,#14113a 0%,#3a1f6b 55%,#5a2a7a 100%);box-shadow:0 12px 24px -10px rgba(232,67,58,.7)}
+:where(.nav-ano) .btn-login:hover{box-shadow:0 14px 28px -10px rgba(232,67,58,.85)}
+:where(.nav-ano) .topbar{background:linear-gradient(110deg,#07061c 0%,#07061c 30%,#3a1f6b 100%)}
+:where(.nav-ano) .tb-bar{background:#ff9a5c}
+:where(.nav-ano) .tb-name .inn{color:#ff9a5c}
+:where(.nav-ano) .role-a{color:#ff9a5c}
+:where(.nav-ano) .page-header{background:linear-gradient(120deg,#07061c 0%,#3a1f6b 100%);box-shadow:0 10px 24px -10px rgba(232,67,58,.5)}
+:where(.nav-ano) .stat-card{box-shadow:0 6px 16px -8px rgba(232,67,58,.5)}
+:where(.nav-ano) input:focus,:where(.nav-ano) textarea:focus,:where(.nav-ano) select:focus{box-shadow:0 0 0 3px rgba(232,67,58,.1)}
+:where(.nav-ano) .btn-p:hover{box-shadow:0 3px 10px rgba(232,67,58,.3)}
+:where(.nav-ano) .btn-personal-flot{box-shadow:0 6px 20px -4px rgba(232,67,58,.55)}
+:where(.nav-ano) .dash-hero{background:linear-gradient(120deg,#07061c 0%,#3a1f6b 100%);box-shadow:0 10px 24px -10px rgba(232,67,58,.5)}
+:where(.nav-ano) .mk3-btn{background:linear-gradient(135deg,#07061c,#3a1f6b);box-shadow:0 8px 16px -8px rgba(232,67,58,.7)}
+:where(.nav-ano) .dtile.t-b{background:linear-gradient(135deg,#07061c,#3a1f6b);color:#dc4a26}
+:where(.nav-ano) .pe{background:linear-gradient(120deg,#07061c 0%,#3a1f6b 100%)}
+:where(.nav-ano) #maintenanceScreen{background:linear-gradient(160deg,#07061c 0%,#14113a 45%,#2b1a55 100%)}
+:where(.nav-ano) .mt-doc i:nth-child(1){background:#dc4a26}
+:where(.nav-ano) .mt-g1{color:#ff9a5c}
+:where(.nav-ano) .mt-bar b{background:linear-gradient(90deg,transparent,#7a3a8a,transparent)}
+:where(.nav-ano) .mt-av{color:#2b1a55}
+:where(.nav-ano) .rg-hero{background:linear-gradient(120deg,#07061c 0%,#3a1f6b 100%);box-shadow:0 10px 24px -12px rgba(232,67,58,.5)}
+:where(.nav-ano) .rg-st.b{background:linear-gradient(135deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .rg-emp-n{background:linear-gradient(160deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .rg-pill.b{color:#c2410c;background:#fff5ee;border-color:#ffd9c0}
+:where(.nav-ano) .rg-av{background:linear-gradient(135deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .rg-cd.ok{background:#24305e}
+:where(.nav-ano) .rg-cd.hoy{box-shadow:0 0 0 2px #fff,0 0 0 4px #2b1a55}
+:where(.nav-ano) .rg-cal-ley i.ok{background:#24305e}
+:where(.nav-ano) .fx-chip.on{border-color:#dc4a26;background:#fff5ee;color:#c2410c}
+:where(.nav-ano) .fx-chip.on small{color:#dc4a26}
+:where(.nav-ano) .fx-tipo .tipo-btn.active{color:#c2410c}
+:where(.nav-ano) .fx-vo.no.on{border-color:#dc4a26;background:#fff5ee}
+:where(.nav-ano) .fx-vo.no.on b{color:#c2410c}
+:where(.nav-ano) .fx-save{box-shadow:0 10px 20px -10px rgba(232,67,58,.8)}
+:where(.nav-ano) .fx-ok{background:linear-gradient(135deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .mk-av.info{background:#fff5ee;border-color:#ffd9c0}
+:where(.nav-ano) .mk-av.info .mk-av-ic{background:#dc4a26}
+:where(.nav-ano) .mk-av.info b{color:#2b1a55}
+:where(.nav-ano) .mk-av-spin{border:2.5px solid #ffd9c0;border-top-color:#dc4a26}
+:where(.nav-ano) .cl-mon:focus-within{box-shadow:0 0 0 3px rgba(232,67,58,.15)}
+:where(.nav-ano) .cl-bol-tot b{color:#2b1a55}
+:where(.nav-ano) .cl-formula{color:#2b1a55}
+:where(.nav-ano) .pf-gafete-top{background:linear-gradient(120deg,#07061c 0%,#3a1f6b 100%)}
+:where(.nav-ano) .pf-av{background:linear-gradient(135deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .pf-marca{color:#dc4a26}
+:where(.nav-ano) .pf-ic.b{background:#fff5ee;color:#dc4a26}
+:where(.nav-ano) .pf-inp:focus-within{box-shadow:0 0 0 3px rgba(232,67,58,.15)}
+:where(.nav-ano) .us-nuevo{color:#c2410c}
+:where(.nav-ano) .us-fil button.on{border-color:#dc4a26;background:#fff5ee;color:#c2410c}
+:where(.nav-ano) .us-av{background:linear-gradient(135deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .us-t.b{color:#c2410c;background:#fff5ee;border-color:#ffd9c0}
+:where(.nav-ano) .us-aic.b{background:#fff5ee;color:#dc4a26}
+:where(.nav-ano) .lg-rec input:focus-visible+.lg-rec-sw{box-shadow:0 0 0 3px rgba(232,67,58,.25)}
+:where(.nav-ano) .rm-hd{background:linear-gradient(120deg,#07061c 0%,#3a1f6b 100%)}
+:where(.nav-ano) .prog-subtab.active{color:#c2410c}
+:where(.nav-ano) .pg-hero{background:linear-gradient(120deg,#07061c 0%,#3a1f6b 100%);box-shadow:0 10px 24px -12px rgba(232,67,58,.5)}
+:where(.nav-ano) .pg-acts button.w{color:#c2410c}
+:where(.nav-ano) .pg-sel{background:#fff5ee;border:1px solid #ffd9c0;color:#2b1a55}
+:where(.nav-ano) .pg-sel button{color:#c2410c}
+:where(.nav-ano) .pg-c-add{color:#dc4a26}
+:where(.nav-ano) .pg-g.destino{border-color:#ffc29a;box-shadow:0 0 0 3px rgba(232,67,58,.12)}
+:where(.nav-ano) .pg-placa{border:1.5px solid #2b1a55;box-shadow:inset 0 2px 0 #dc4a26}
+:where(.nav-ano) .pg-vadd{color:#dc4a26;border:1.5px dashed #ffc29a}
+:where(.nav-ano) .pg-p{background:#fff5ee;border:1px solid #ffd9c0;color:#2b1a55}
+:where(.nav-ano) .pg-p i{background:#2b1a55}
+:where(.nav-ano) .pg-add{border:1.5px dashed #ffc29a;color:#dc4a26}
+:where(.nav-ano) .hl-it:before{background:#dc4a26}
+:where(.nav-ano) .hl-f{color:#2b1a55}
+:where(.nav-ano) .ds-emp{color:#dc4a26}
+:where(.nav-ano) .tb-bell i{border:2px solid #2b1a55}
+:where(.nav-ano) .pd-seg button.on{color:#2b1a55}
+:where(.nav-ano) .pd-av{background:linear-gradient(135deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .pd-dia b{color:#2b1a55}
+@media(max-width:899px){:where(.nav-ano) #adminScreen .tab.active{background:linear-gradient(120deg,#07061c,#3a1f6b);box-shadow:0 4px 10px rgba(232,67,58,.28)}}
+@media(min-width:900px){:where(.nav-ano) #adminScreen .tabs{background:linear-gradient(180deg,#07061c 0%,#07061c 60%,#3a1f6b 140%)}:where(.nav-ano) #adminScreen .tab.active{color:#2b1a55}}
+:where(.nav-ano) .tc-k{color:#dc4a26}
+:where(.nav-ano) .tc-ej i.b{background:#dc4a26}
+:where(.nav-ano) .tc-ley i.ok{background:#dc4a26}
+:where(.nav-ano) .tc-dots i.on{background:#dc4a26}
+:where(.nav-ano) .ps-hero{background:linear-gradient(120deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .ps-hero-btn{color:#2b1a55}
+:where(.nav-ano) .ps-sec.campo{color:#dc4a26}
+:where(.nav-ano) .ps-sec.campo:after{background:#ffd9c0}
+:where(.nav-ano) .au-tiles .b{background:linear-gradient(135deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .ph-it.on{background:#fff5ee;box-shadow:inset 3px 0 0 #dc4a26}
+:where(.nav-ano) .ph-it.on .ph-dd{background:linear-gradient(135deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .ph-it.on .ph-dd span{color:#ffd9c0}
+:where(.nav-ano) .ph-det-hd{background:linear-gradient(120deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .ph-g-bar{background:#dc4a26}
+:where(.nav-ano) .ph-zona{color:#c2410c;background:#fff5ee}
+:where(.nav-ano) .ph-placa{border:1.5px solid #2b1a55;border-top:3px solid #dc4a26}
+:where(.nav-ano) .ct-placa{border:2px solid #2b1a55;border-top:5px solid #dc4a26}
+:where(.nav-ano) .ct-add{color:#dc4a26}
+:where(.nav-ano) .ct-col-hd.campo{background:linear-gradient(120deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .ct-camp-add{color:#dc4a26}
+:where(.nav-ano) .cp-k{color:#dc4a26}
+:where(.nav-ano) .cp-it.on{background:#fff5ee;box-shadow:inset 3px 0 0 #dc4a26}
+:where(.nav-ano) .cp-it.on .ph-dd{background:linear-gradient(135deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .cp-it.on .ph-dd span{color:#ffd9c0}
+:where(.nav-ano) .on>.cp-ck{border-color:#dc4a26;background:#dc4a26 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L19 7'/%3E%3C/svg%3E") center/13px no-repeat}
+:where(.nav-ano) .cp-otra.on{border-color:#dc4a26;background:#fff5ee}
+:where(.nav-ano) .cp-otra-ic{color:#dc4a26}
+:where(.nav-ano) .he-k{color:#dc4a26}
+:where(.nav-ano) .he-bt{color:#2b1a55}
+:where(.nav-ano) .he-val{background:linear-gradient(120deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .he-chips button.on{background:#fff5ee;border-color:#ffc29a;color:#c2410c}
+:where(.nav-ano) .ag-c:not(.off):hover{outline:2px solid #2b1a55}
+:where(.nav-ano) .ag-mini button.on{color:#2b1a55}
+:where(.nav-ano) .ag-chip:hover{border-color:#ffc29a}
+:where(.nav-ano) .ag-av{color:#2b1a55}
+:where(.nav-ano) .ag-chip.on{background:linear-gradient(120deg,#07061c,#3a1f6b);box-shadow:0 4px 10px rgba(232,67,58,.25)}
+:where(.nav-ano) .ag-yl.cero{border-top:2px dashed #2b1a55}
+:where(.nav-ano) .ag-yl.cero span{color:#2b1a55}
+:where(.nav-ano) .he-b1.b{background:#dc4a26}
+:where(.nav-ano) .sx-op:hover{border-color:#ffc29a}
+:where(.nav-ano) .sx-op.on,:where(.nav-ano) .sx-op.active{border-color:#dc4a26;background:#fff5ee;color:#2b1a55}
+:where(.nav-ano) .sx-op.on i,:where(.nav-ano) .sx-op.active i{background:linear-gradient(120deg,#07061c,#3a1f6b)}
+:where(.nav-ano) .sx-op i.dot.b,:where(.nav-ano) .sx-op.on i.dot.b{background:#24305e}
+:where(.nav-ano) .sx-res{background:#fff5ee;color:#2b1a55}
+:where(.nav-ano) .sx-res svg,:where(.nav-ano) .sx-aviso svg{stroke:#dc4a26}
+:where(.nav-ano) .sx-mini button{color:#2b1a55}
+:where(.nav-ano) .sx-mini:focus-within{box-shadow:0 0 0 3px rgba(232,67,58,.1)}
+:where(.nav-ano) .sx-chk input:checked{background:#dc4a26;border-color:#dc4a26}
+:where(.nav-ano) .sx-chk:has(input:checked){background:#fff5ee}
+:where(.nav-ano) .sx-k2r .he-k2 span{color:#dc4a26}
+:where(.nav-ano) .sx-sw input:checked~i{background:#dc4a26}
+:where(.nav-ano) .mus-espera-ic{background:var(--blue,#dc4a26)}
+:where(.nav-ano) .mus-espera-bar i{background:var(--blue,#dc4a26)}
+:where(.nav-ano) .mus-espera-c button{color:var(--blue,#dc4a26)}
+:where(.nav-ano) .av-an-ayuda.info{color:#2b1a55}
+:where(.nav-ano) .pn-ic{background:var(--bluelt,#fff5ee)}
+/* AUTO-COLORES-ANO:FIN */
+
 /* ═ Año Nuevo dentro de la app: «Terraza arriba» (js/navidad-ano-dentro.js) ═
    Sigue el login: la app clara como su tarjeta (crema), la barra de noche, botones naranja como «Ingresar» y lo
    elegido en naranja. Cada encabezado con título es una ventanita a la terraza de noche (cielo, volcán, ciudad,
    pólvora, bombillos, baranda y la mesa con las uvas); los de herramientas del admin, solo el cielo con pólvora.
    Las capas van con z-index:-1 dentro del encabezado (isolation), así el texto y la mascota quedan encima sin tocarlos. */
+.nav-ano{--top:#14113a;--top2:#2b1a55;--blue:#dc4a26;--blue2:#f0642e;--bluedk:#c2410c;--bluelt:#fff5ee;--bluemid:#ffd9c0}
 .nav-ano :is(#employeeScreen,#adminScreen){background:linear-gradient(180deg,#fff4ea 0%,#fffaf5 420px)}
 .nav-ano .topbar{background:linear-gradient(180deg,#07061c,#14113a);border-bottom:1px solid rgba(255,190,110,.3)}
 .nav-ano .tb-name .inn{background:linear-gradient(90deg,#ffd27a,#ff9a6a,#ffd27a);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -985,6 +1124,8 @@ html.nav-ano .pf-ic.b{background:#fff1eb;color:#e8433a} html.nav-ano .pf-ic.g{ba
    para que se vea igual en Chrome viejo. ═ */
 html.tema-navidad{--nl-ok:#3b82f6;--nl-vi:#22c55e;--nl-he:#f59e0b;--nl-aus:#a855f7;--nl-asu:#94a3b8;--nl-mal:#ef4444;--nl-panel1:#0f2a4a;--nl-panel2:#081a33;--nl-borde:#d9b45a}
 html.tema-navidad.nav-pre{--nl-panel1:#0d2c4f;--nl-panel2:#061a33;--nl-borde:#a9cfe6}
+/* Año Nuevo: el tablero es el cielo del login (tinta a morado) con borde dorado */
+html.tema-navidad.nav-ano{--nl-panel1:#2b1a55;--nl-panel2:#100d2e;--nl-borde:#ffb35c}
 html.tema-navidad .rg-cal{position:relative;background:radial-gradient(120% 80% at 50% 0,var(--nl-panel1),var(--nl-panel2));border:1.5px solid var(--nl-borde);box-shadow:0 10px 26px -14px #000c,inset 0 0 0 3px #ffffff0d;padding:30px 14px 14px;overflow:hidden}
 html.tema-navidad .rg-cal::before{content:'';position:absolute;left:-6px;right:-6px;top:-4px;height:30px;pointer-events:none;
   background:radial-gradient(4px 6px at 50% 21px,#ff4d5e 98%,#0000) 0 0/52px 30px repeat-x,radial-gradient(4px 6px at 50% 21px,#ffd23f 98%,#0000) 13px 0/52px 30px repeat-x,radial-gradient(4px 6px at 50% 21px,#3ee08f 98%,#0000) 26px 0/52px 30px repeat-x,radial-gradient(4px 6px at 50% 21px,#4cc3ff 98%,#0000) 39px 0/52px 30px repeat-x,
@@ -1101,3 +1242,26 @@ html.nav-casa[data-nv-tarjeta="carta"] #loginScreen .lg-rec input:checked+.lg-re
 .nvt-sello svg{width:100%;height:100%}
 .nvt-aplasta{animation:nvtAplasta .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes nvtAplasta{0%{transform:rotate(-8deg) scale(1)}35%{transform:rotate(-8deg) scale(.82,.78)}100%{transform:rotate(-8deg) scale(1)}}
+
+/* ═ Año Nuevo: el resto de las pantallas, acorde al login «Pólvora en la terraza» ═
+   Los azules ya los cambia el bloque AUTO-COLORES-ANO (de arriba); esto completa lo que trae cada etapa navideña. */
+/* «Revisión de ayer»: cinta de cohetillo (rojo-naranja y dorado); con todo bien, verde con dorado */
+html.nav-ano .rban::before{background:repeating-linear-gradient(-45deg,#e8433a 0 8px,#ffb02e 8px 16px)}
+html.nav-ano .rban .rban-t{color:#b4321c!important} html.nav-ano .rban .chev{border-color:#e8433a!important}
+html.nav-ano .rban.ok::before{background:repeating-linear-gradient(-45deg,#1f8a4c 0 8px,#ffd27a 8px 16px)}
+html.nav-ano .rban.ok .rban-t{color:#1f6b3a!important}
+/* el historial: la fecha de cada día en la noche del login */
+html.nav-ano .hist-cal-tip{background:#14113ae6}
+/* «¡Listo, guardado!»: el cielo del login, con pólvora (js/navidad-ano-dentro.js, .nvad-ok) */
+html.nav-ano .fx-ok{background:linear-gradient(180deg,#07061c 0%,#14113a 38%,#2b1a55 66%,#5a2a62 86%,#7e3a5e 100%)}
+html.nav-ano .fx-ok>*{position:relative;z-index:1}
+html.nav-ano .fx-ok canvas.nvad-ok{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+html.nav-ano .fx-ok .fx-ok-t{color:#fff;text-shadow:0 2px 12px rgba(255,122,46,.45)}
+html.nav-ano .fx-ok .fx-ok-s{color:rgba(255,236,220,.85)}
+html.nav-ano .fx-ok .fx-ok-pills span{background:rgba(255,179,92,.16);border-color:rgba(255,179,92,.4);color:#ffe3b8}
+html.nav-ano .hl::before{background:linear-gradient(90deg,#7a3a12,#ffb02e,#7a3a12);box-shadow:0 0 6px rgba(255,176,46,.35)}
+html.nav-ano .hl-f span{color:#ffd9b0}
+html.nav-ano :is(.hl-c,.rg-emp,.rg-det){border-color:#f1d9c4}
+html.nav-ano .hl-c{background:linear-gradient(180deg,#fffaf3,#fff)}
+/* Mi Marcaje: el círculo de «falta marcar» se perdía sobre la tarjeta crema */
+html.nav-ano .mk3-dot.pend{background:#ffe3cf;color:#e8433a;box-shadow:0 0 0 1px #f6c9a8}
