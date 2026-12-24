@@ -726,10 +726,21 @@ espejo, unos pocos MB. Medición y comparación de pantallas antes/después en l
     Correrlo con `SOLO=ano python3 herramientas/tema-colores.py`: correrlo completo reescribe el bloque de la
     Pre-Navidad y borra las reglas hechas a mano que tiene adentro (marcaje «Bola de nieve», ventana empañada).
   - Variables `--top/--blue…` de la app en tonos de Año Nuevo bajo `.nav-ano`.
-  - Calendario «Cordón de luces» sobre el cielo del login con borde dorado; el cable del historial dorado.
+  - Calendario «Cielo de pólvora» (elegido entre 3 opciones con video): el cielo del login con la ciudad abajo; cada día
+    registrado es un cohete reventado del color de su tipo (los foquitos eran de Navidad). El cable del historial, dorado.
   - «Revisión de ayer» con cinta de cohetillo (rojo-naranja y dorado; verde y dorado si no hubo incidencias).
-  - «¡Listo, guardado!» con el cielo del login y cohetes que revientan arriba del mensaje (`js/navidad-ano-dentro.js`,
-    canvas `.nvad-ok`; con movimiento reducido solo tres estallidos quietos).
+  - **Motor de pólvora** `js/navidad-ano-polvora.js` (`window.AnoPolvora`), hecho porque la primera pólvora se veía
+    «chafa»: cada estrella deja cola de luz, brillo prerenderizado (núcleo blanco y halo de color) en modo «lighter»,
+    esfera proyectada desde 3D, destello que ilumina el cielo, humo tenue y chisporroteo al final. Tipos: peonia,
+    crisantemo, sauce (dorado), anillo, doble y fallido. Física por tiempo; tope de 1100 partículas. Lo usan los
+    encabezados «Terraza arriba», Mi Marcaje y el guardado.
+  - **Mi Marcaje** (`window.__anoMarcaje` en `js/navidad-ano-dentro.js`; en index.html `anoTema()`): la marca es un
+    estallido (verde con palomita / rojo con «!»). Al marcar, la tarjeta se vuelve noche (cielo, volcán y ciudad) unos
+    2.6 s: a tiempo, un cohete sube y revienta justo donde aparece la marca y siguen un sauce, un anillo y un crisantemo;
+    tarde, un solo cohete «fallido» con humo. También en «Probar animaciones» del perfil (antes no hacía nada en Año
+    Nuevo).
+  - **«¡Listo, guardado!»**: el cielo del login con el volcán y la ciudad abajo y un show de 12 cohetes; dura 3.8 s en
+    Año Nuevo (antes 3.2). Con movimiento reducido: estallidos quietos y sin la noche en la tarjeta.
   - Mi Marcaje: el círculo de «falta marcar» en durazno (se perdía sobre la tarjeta crema).
 
 `css/temas/<tema>.css` (uno por tema; solo se descarga el del tema activo) + `css/temas/comun.css` (lo que va siempre: pantalla de carga, "Probar animaciones" y reglas compartidas) + un script corto en el `<head>` de `index.html` (lista `TEMAS`, cada tema con `css:`; `TEMAS_V` es el número de versión de esos archivos). Cada tema

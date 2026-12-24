@@ -1265,3 +1265,46 @@ html.nav-ano :is(.hl-c,.rg-emp,.rg-det){border-color:#f1d9c4}
 html.nav-ano .hl-c{background:linear-gradient(180deg,#fffaf3,#fff)}
 /* Mi Marcaje: el círculo de «falta marcar» se perdía sobre la tarjeta crema */
 html.nav-ano .mk3-dot.pend{background:#ffe3cf;color:#e8433a;box-shadow:0 0 0 1px #f6c9a8}
+
+/* ═ Año Nuevo «Cielo de pólvora»: calendario, Mi Marcaje y «¡Listo, guardado!» ═
+   Calendario: el cielo del login con la ciudad abajo; cada día registrado es un cohete reventado del color de su tipo
+   (registro azul, viático verde, horas extra ámbar, ausencia morada, asueto gris); los que faltan, aro rojo punteado.
+   Mi Marcaje y el guardado: la pólvora la pinta js/navidad-ano-polvora.js (desde js/navidad-ano-dentro.js). */
+html.nav-ano .rg-cd.ok{--c:#3b82f6}html.nav-ano .rg-cd.vi{--c:#22c55e}html.nav-ano .rg-cd.he{--c:#f59e0b}html.nav-ano .rg-cd.aus{--c:#a855f7}html.nav-ano .rg-cd.asu{--c:#94a3b8}html.nav-ano .rg-cd.as-ok{--c:#22c55e}html.nav-ano .rg-cd.as-t{--c:#ef4444}html.nav-ano .rg-cd.as-s{--c:#f59e0b}
+html.tema-navidad.nav-ano .rg-cal{background:radial-gradient(1px 1px at 12% 18%,#fff 98%,#0000),radial-gradient(1px 1px at 33% 9%,#fffc 98%,#0000),radial-gradient(1.4px 1.4px at 58% 15%,#fff 98%,#0000),radial-gradient(1px 1px at 81% 7%,#fffa 98%,#0000),radial-gradient(1px 1px at 92% 24%,#fff 98%,#0000),radial-gradient(1px 1px at 6% 52%,#fff8 98%,#0000),radial-gradient(1px 1px at 96% 60%,#fff8 98%,#0000),linear-gradient(180deg,#07061c 0%,#14113a 40%,#2b1a55 75%,#5a2a62 100%);border:1px solid rgba(255,190,110,.35);padding:16px 12px 40px;box-shadow:0 14px 30px -16px #07061ccc}
+html.tema-navidad.nav-ano .rg-cal::before{content:'';position:absolute;left:0;right:0;bottom:0;top:auto;height:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 34' preserveAspectRatio='none'%3E%3Cpath d='M0 34V22h14v-8h10v8h8V10h12v12h10v-6h14v6h12V4h8v18h16v-9h12v9h10V16h18v6h12v-12h10v12h14v-7h12v7h10V8h14v14h10v-6h16v6h12V12h12v10h14v-6h10v6h14V6h10v16h12v-8h14v8h16V14h10v8h14v-5h12v5h10V9h14v13h12v12z' fill='%23100a26'/%3E%3Cg fill='%23ffcf6a'%3E%3Crect x='40' y='14' width='2' height='2'/%3E%3Crect x='112' y='9' width='2' height='2'/%3E%3Crect x='170' y='18' width='2' height='2'/%3E%3Crect x='228' y='12' width='2' height='2'/%3E%3Crect x='300' y='10' width='2' height='2'/%3E%3Crect x='352' y='16' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E") bottom/100% 34px no-repeat;opacity:.95}
+html.tema-navidad.nav-ano .rg-cal-h{color:#ffcf8a}
+html.tema-navidad.nav-ano .rg-cd{width:36px;height:36px;margin:5px auto 0;border-radius:50%;background:none;box-shadow:none;color:#fff;z-index:0}
+html.tema-navidad.nav-ano .rg-cd::before{content:'';position:absolute;inset:-6px;left:-6px;top:-6px;width:auto;height:auto;margin:0;border-radius:50%;opacity:0;background:none}
+html.tema-navidad.nav-ano .rg-cd:is(.ok,.vi,.he,.aus,.asu,.as-ok,.as-t,.as-s){background:radial-gradient(circle at 40% 35%,#fff8 0 10%,#0000 34%),radial-gradient(circle,var(--c) 0 60%,#0000 62%);box-shadow:0 0 14px -2px var(--c)}
+html.tema-navidad.nav-ano .rg-cd:is(.ok,.vi,.he,.aus,.asu,.as-ok,.as-t,.as-s)::before{opacity:.9;z-index:-1;background:repeating-conic-gradient(from 6deg,var(--c) 0 5deg,#0000 5deg 30deg);-webkit-mask:radial-gradient(circle,#0000 52%,#000 54%,#000 66%,#0000 70%);mask:radial-gradient(circle,#0000 52%,#000 54%,#000 66%,#0000 70%)}
+html.tema-navidad.nav-ano .rg-cd.asu::before{opacity:.45}
+html.tema-navidad.nav-ano .rg-cd.fut{background:radial-gradient(circle,#ffffff14 0 60%,#0000 62%);border:0;color:#cdbfe6}
+html.tema-navidad.nav-ano .rg-cd.off{background:none;color:#ffffff38}
+html.tema-navidad.nav-ano .rg-cd.falta{background:radial-gradient(circle,#ff4d5e1f 0 60%,#0000 62%);border:2px dashed #ff8a95;color:#ffb3ba}
+html.tema-navidad.nav-ano .rg-cd.hoy{box-shadow:0 0 0 2px #14113a,0 0 0 4px #ffcf6a,0 0 18px 4px #ffb35c88}
+html.tema-navidad.nav-ano .rg-cal-ley span{color:#ecdcff}
+/* Mi Marcaje: la marca es un estallido (verde con palomita o rojo con «!») que sale del cohete */
+.mk3-dot.ano{position:relative;z-index:4;background:none!important;width:44px;height:44px}
+.mk3-dot.ano svg{display:block;overflow:visible}
+.mk3-dot.ano .ray{transform-origin:22px 22px}
+.mk3-pt.recien .mk3-dot.ano svg{transform:scale(0)}
+.mk3-pt.recien .mk3-dot.ano.va svg{transform:scale(1);transition:transform .5s cubic-bezier(.3,1.7,.5,1)}
+.mk3-pt.recien .mk3-dot.ano.va .ray{animation:nvadRay .9s ease-out}
+@keyframes nvadRay{0%{transform:scale(.4) rotate(-25deg);opacity:0}60%{opacity:1}100%{transform:none}}
+.mk3.nvad-mk{position:relative}
+.nvad-noche{position:absolute;inset:0;z-index:3;border-radius:inherit;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .35s ease;background:linear-gradient(180deg,#07061c 0%,#14113a 40%,#2b1a55 75%,#5a2a62 100%)}
+.nvad-noche.on{opacity:1}
+.nvad-noche>svg,.nvad-noche>canvas{position:absolute;inset:0;width:100%;height:100%}
+.nvad-okluz{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(70% 50% at 50% 28%,rgba(255,196,130,.55),rgba(255,140,90,.12) 55%,transparent 75%)}
+html.nav-ano .fx-ok .nvad-okluz{position:absolute;z-index:0}
+html.nav-ano .fx-ok::after{content:'';position:absolute;left:0;right:0;bottom:0;height:22vh;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpath d='M0 120V70Q120 40 200 20Q240 10 270 30Q330 60 400 66V120z' fill='%231c1240' opacity='.9'/%3E%3Cpath d='M0 120V92h14v-10h12v10h10V78h14v14h12v-8h16v8h14V72h10v20h18v-11h14v11h12V86h20v6h14V80h12v12h16v-9h14v9h12V76h16v16h12v-7h18v7h14V82h14v10h16v-8h12v8h16V74h12v18h14v-9h16v9h18v28z' fill='%230c0820'/%3E%3C/svg%3E") bottom/100% 100% no-repeat;pointer-events:none}
+@media (prefers-reduced-motion:reduce){ .mk3-pt.recien .mk3-dot.ano svg{transform:none} .nvad-noche{display:none} }
+/* «Probar animaciones» en Año Nuevo: el fondo de la noche del login y botones de la paleta */
+.hw-prueba.nva{background:rgba(10,7,30,.9)}.hw-prueba.nva .hw-prueba-k{color:#ffd9b0}
+.hw-prueba.nva .hw-prueba-bt .gd{background:linear-gradient(110deg,#e8433a,#ff7a2e 55%,#ffb02e)}
+.hw-prueba.nva .hw-prueba-bt .x{background:#2b1a55;box-shadow:inset 0 0 0 1px #5a3a8a}
+/* la onda de «recién marcado» sale cuando revienta el cohete, no antes */
+.mk3-pt.recien .mk3-dot.ano{animation:none}
+.mk3-pt.recien .mk3-dot.ano:not(.va)::after{display:none}
+.hw-prueba.nva .mk3{background:linear-gradient(180deg,#fffaf3,#fff1e4);border-color:#f1d9c4}

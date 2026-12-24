@@ -28,7 +28,6 @@
     setInterval(function(){ if(!quieto&&!document.hidden&&Date.now()-ult>ESPERA){ quieto=true; avisar(); } },2000);
     return {quieto:function(){ return quieto; }, escuchar:function(f){ subs.push(f); }};
   })());
-  var COLS=['#ff4a5a','#ffcf3a','#3ee08f','#4fb8ff','#ff7ad9','#ffffff'];
   var listo=false, pend=0, raf=0, ult=0, ultAviso=0, n=0, heroes=[], io=null, ro=null;
 
   function activo(){ return document.documentElement.classList.contains('nav-ano'); }
@@ -74,7 +73,7 @@
       h.classList.add('nvad-hero',terr?'nvad-terr':'nvad-cielo');
       h.insertAdjacentHTML('afterbegin','<span class="nvad-fondo" aria-hidden="true"></span><canvas class="nvad-pol" aria-hidden="true"></canvas>'+(terr?'<span class="nvad-esc" aria-hidden="true"></span>':''));
       if(terr){ var sub=h.querySelector('.ph-sub')||h.querySelector(':scope>.dash-hero-top'); if(sub) sub.insertAdjacentHTML('afterend','<div class="nvad-cuenta">'+ESTRELLITA+'<span>'+cuenta()+'</span></div>'); }
-      e=h._nvad={h:h,terr:terr,id:'nvadG'+n,cv:h.querySelector(':scope>.nvad-pol'),firma:'',coh:[],part:[],prox:0,visto:!io,W:0,H:0};
+      e=h._nvad={h:h,terr:terr,id:'nvadG'+n,cv:h.querySelector(':scope>.nvad-pol'),firma:'',P:null,prox:0,visto:!io,W:0,H:0};
       e.ctx=e.cv.getContext('2d');
       h.addEventListener('pointerdown',tocar);
       heroes.push(e); if(io) io.observe(h); if(ro) ro.observe(h);
@@ -99,12 +98,14 @@
   function pronto(){ clearTimeout(pend); pend=setTimeout(function(){ if(activo()) decorar(); },150); }
   function revisar(){ if(activo()){ listo=true; decorar(); } else if(listo){ listo=false; quitar(); } }
 
-  /* ── pólvora ── */
-  function lanzar(e,x,y){ e.coh.push({x:x!=null?x:e.W*(.08+Math.random()*.84),y:e.H,vy:-(e.H*.018+Math.random()*e.H*.008),top:y!=null?y:e.H*(.08+Math.random()*.32),c:COLS[Math.random()*COLS.length|0],tuyo:x!=null}); }
-  function estallar(e,c){ var s=Math.random()<.3, num=c.tuyo?48:36, t=c.tuyo?.95:.75;
-    for(var i=0;i<num;i++){ var a=i/num*6.283, v=(1.4+Math.random()*1.3)*t; e.part.push({x:c.x,y:c.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,v:1,c:Math.random()<.2?'#fff':c.c,g:(s?.04:.026)*t,d:s?.009:.017,r:1.5*t}); }
-    if(c.tuyo){ var ahora=Date.now(), pant=adentro(); if(pant&&ahora-ultAviso>6000){ ultAviso=ahora; var b=e.h.getBoundingClientRect();
-      pant.dispatchEvent(new CustomEvent('navidad:entorno',{detail:{kind:'destello',x:b.left+c.x,y:b.top+c.y}})); } } }
+  /* ── pólvora (motor en js/navidad-ano-polvora.js) ── */
+  var AP=window.AnoPolvora;
+  function cieloDe(e){ if(!e.P||e.PW!==e.W||e.PH!==e.H){ if(e.P) e.P.tam(e.W,e.H); else e.P=AP.crear(e.ctx,e.W,e.H); e.PW=e.W; e.PH=e.H; } return e.P; }
+  function lanzar(e,x,y){ if(!AP) return; var P=cieloDe(e), tuyo=x!=null, az=AP.alAzar(), tx=tuyo?x:e.W*(.1+Math.random()*.8);
+    var ty=tuyo?y:e.H*(.14+Math.random()*(e.terr?.28:.22));
+    P.cohete({x0:tx+(Math.random()-.5)*30,y0:e.H+4,x:tx,y:ty,tipo:az.tipo,cols:az.cols,escala:Math.max(.45,Math.min(.9,e.H/320))*(tuyo?1.15:1),dur:tuyo?560:650+Math.random()*300,
+      alEstallar:tuyo?function(cx,cy){ var ahora=Date.now(), pant=adentro(); if(pant&&ahora-ultAviso>6000){ ultAviso=ahora; var b=e.h.getBoundingClientRect();
+        pant.dispatchEvent(new CustomEvent('navidad:entorno',{detail:{kind:'destello',x:b.left+cx,y:b.top+cy}})); } }:null}); }
   function tocar(ev){ var e=this._nvad; if(!e||ev.button>0) return;
     if(ev.target.closest('button,a,input,select,textarea,label,[onclick],.nv-mascota,.nvad-cuenta')) return;
     var b=e.h.getBoundingClientRect(), x=ev.clientX-b.left, y=ev.clientY-b.top;
@@ -116,16 +117,13 @@
   function cuadro(ms){
     raf=0; if(!corre()) return;
     var L=vivos(), algo=false;
-    L.forEach(function(e){ if(e.coh.length||e.part.length) algo=true; });
-    if(!L.length||(reducido&&!algo)){ L.forEach(function(e){ e.ctx.clearRect(0,0,e.W,e.H); }); return; }
+    L.forEach(function(e){ if(e.P&&e.P.vivo()) algo=true; });
+    if(!L.length||(reducido&&!algo)){ L.forEach(function(e){ if(e.P) e.P.limpiar(); }); return; }
     raf=requestAnimationFrame(cuadro);
-    if(ms-ult<32) return; ult=ms;   // ~30 cuadros por segundo
-    L.forEach(function(e){ var x=e.ctx;
-      x.globalCompositeOperation='destination-out'; x.fillStyle='rgba(0,0,0,.3)'; x.fillRect(0,0,e.W,e.H); x.globalCompositeOperation='lighter';
-      if(!reducido&&ms>e.prox){ if(e.prox) lanzar(e); e.prox=ms+(e.terr?700:1100)+Math.random()*(e.terr?1200:1600); }
-      e.coh=e.coh.filter(function(c){ c.y+=c.vy; c.vy*=.975; x.fillStyle='#ffe0a0'; x.fillRect(c.x-1,c.y,2,5); if(c.y<=c.top||c.vy>-.8){ estallar(e,c); return false; } return true; });
-      e.part=e.part.filter(function(p){ p.x+=p.vx; p.y+=p.vy; p.vx*=.97; p.vy=p.vy*.97+p.g; p.v-=p.d; if(p.v<=0) return false; x.globalAlpha=p.v; x.fillStyle=p.c; x.beginPath(); x.arc(p.x,p.y,p.r,0,6.283); x.fill(); return true; });
-      x.globalAlpha=1; x.globalCompositeOperation='source-over'; });
+    if(ms-ult<32) return; var dt=Math.min(70,ult?ms-ult:33); ult=ms;   // ~30 cuadros por segundo
+    L.forEach(function(e){
+      if(!reducido&&ms>e.prox){ if(e.prox) lanzar(e); e.prox=ms+(e.terr?900:1300)+Math.random()*(e.terr?1400:1800); }
+      if(e.P) e.P.paso(dt); });
   }
   Rp.escuchar(function(q){ if(!q) andar(); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) andar(); });
@@ -141,26 +139,56 @@
     setInterval(function(){ if(!listo) return; var t=cuenta(); document.querySelectorAll('.nvad-cuenta>span').forEach(function(s){ if(s.innerHTML!==t) s.innerHTML=t; }); },60000);
     revisar();
   }
-  /* ── «¡Listo, guardado!»: unos cohetes sobre el cielo del login mientras se ve el mensaje ── */
-  var okAnim=0;
-  function polvoraGuardado(o){ if(okAnim) cancelAnimationFrame(okAnim); o.querySelector('canvas.nvad-ok')?.remove();
-    var cv=document.createElement('canvas'); cv.className='nvad-ok'; cv.setAttribute('aria-hidden','true'); o.insertBefore(cv,o.firstChild);
-    var dpr=Math.min(window.devicePixelRatio||1,1.25), W=o.clientWidth, H=o.clientHeight; cv.width=W*dpr; cv.height=H*dpr;
-    var x=cv.getContext('2d'); x.scale(dpr,dpr);
-    var e={W:W,H:H,coh:[],part:[],h:o}, t0=0, ultC=0, salidas=reducido?[]:[0,200,520,820,1150,1500,1900,2300];
-    if(reducido){ estallarQuieto(); return; }
-    function estallarQuieto(){ for(var k=0;k<3;k++) estallarOk({x:W*(.25+k*.25),y:H*(.18+(k%2)*.08),c:COLS[(k*2)%COLS.length]});
-      e.part.forEach(function(p){ var d=26*p.r; x.globalAlpha=.8; x.fillStyle=p.c; x.beginPath(); x.arc(p.x+p.vx*d,p.y+p.vy*d,p.r,0,6.283); x.fill(); }); x.globalAlpha=1; }
-    function estallarOk(c){ var n=56; for(var i=0;i<n;i++){ var an=i/n*6.283, v=1.5+Math.random()*1.4; e.part.push({x:c.x,y:c.y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,v:1,c:Math.random()<.2?'#fff':c.c,g:.03,d:.014,r:1.6}); } }
-    function paso(ms){ if(!o.classList.contains('on')||!activo()){ cv.remove(); okAnim=0; return; }
-      okAnim=requestAnimationFrame(paso); if(!t0) t0=ms; if(ms-ultC<32) return; ultC=ms;
-      while(salidas.length&&ms-t0>salidas[0]){ salidas.shift(); var tp=H*(.08+Math.random()*.24); e.coh.push({x:W*(.12+Math.random()*.76),y:H,vy:-(H-tp)/(17+Math.random()*5),top:tp,c:COLS[Math.random()*COLS.length|0],tuyo:true}); }
-      x.globalCompositeOperation='destination-out'; x.fillStyle='rgba(0,0,0,.28)'; x.fillRect(0,0,W,H); x.globalCompositeOperation='lighter';
-      e.coh=e.coh.filter(function(c){ c.y+=c.vy; c.vy*=.985; x.fillStyle='#ffe0a0'; x.fillRect(c.x-1,c.y,2,8); if(c.y<=c.top||c.vy>-.8){ estallarOk(c); return false; } return true; });
-      e.part=e.part.filter(function(p){ p.x+=p.vx*1.6; p.y+=p.vy*1.6; p.vx*=.97; p.vy=p.vy*.97+p.g; p.v-=p.d*.8; if(p.v<=0) return false; x.globalAlpha=p.v; x.fillStyle=p.c; x.beginPath(); x.arc(p.x,p.y,p.r*1.4,0,6.283); x.fill(); return true; });
-      x.globalAlpha=1; x.globalCompositeOperation='source-over'; }
-    okAnim=requestAnimationFrame(paso); }
-  // #fxOk se vuelve a crear a veces (FX_OK_HTML): se vigila la clase «on» de cualquier .fx-ok
+  /* ── un show corto: una lista de cohetes [ms, x, y, tipo, colores, escala, duración, alEstallar] sobre un lienzo ── */
+  function show(cv,W,Hh,lista,fin,luz){ var dpr=Math.min(window.devicePixelRatio||1,2); cv.width=Math.round(W*dpr); cv.height=Math.round(Hh*dpr);
+    var x=cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); var P=AP.crear(x,W,Hh), t0=0, u=0, id=0, q=lista.slice();
+    if(reducido){ q.forEach(function(c){ P.estallar(c[1],c[2],{tipo:c[3],cols:c[4],escala:c[5]}); if(c[7]) c[7](); }); for(var k=0;k<22;k++) P.paso(16); return function(){}; }
+    function f(ms){ if(!t0) t0=u=ms; var dt=Math.min(50,ms-u); u=ms; var t=ms-t0;
+      while(q.length&&t>=q[0][0]){ var c=q.shift(); P.cohete({x0:c[1]+(Math.random()-.5)*40,y0:Hh+6,x:c[1],y:c[2],tipo:c[3],cols:c[4],escala:c[5],dur:c[6],alEstallar:c[7]}); }
+      P.paso(dt); if(luz) luz.style.opacity=(P.luz()*.6).toFixed(2);
+      if(fin(t)||(!q.length&&!P.vivo())){ x.clearRect(0,0,W,Hh); return; } id=requestAnimationFrame(f); }
+    id=requestAnimationFrame(f); return function(){ cancelAnimationFrame(id); }; }
+
+  /* ── «¡Listo, guardado!»: el cielo del login con un show de pólvora mientras se lee el mensaje ── */
+  var paraOk=null;
+  function polvoraGuardado(o){ if(!AP) return; if(paraOk) paraOk(); o.querySelectorAll('canvas.nvad-ok,.nvad-okluz').forEach(function(z){ z.remove(); });
+    var luz=document.createElement('span'); luz.className='nvad-okluz'; luz.setAttribute('aria-hidden','true');
+    var cv=document.createElement('canvas'); cv.className='nvad-ok'; cv.setAttribute('aria-hidden','true'); o.insertBefore(cv,o.firstChild); o.insertBefore(luz,cv);
+    var W=o.clientWidth, Hh=o.clientHeight, ci=o.querySelector('.fx-ok-circ'), cy=ci?ci.getBoundingClientRect().top-o.getBoundingClientRect().top:Hh*.4, A=AP.PALETA;
+    var arr=Math.max(Hh*.08,cy-150);
+    paraOk=show(cv,W,Hh,[
+      [0,W*.5,arr+40,'crisantemo',['#ffcf3a','#ffffff'],1,620],
+      [260,W*.8,arr+70,'peonia',[A[4],A[1]],.85,640],
+      [480,W*.2,arr+60,'anillo',[A[3],'#ffffff'],.8,620],
+      [820,W*.55,arr-10,'sauce',null,1,700],
+      [1200,W*.28,arr+110,'doble',[A[2],A[1]],.8,640],[1250,W*.74,arr+120,'peonia',[A[0],'#ffffff'],.8,640],
+      [1700,W*.15,arr+20,'peonia',[A[5]],.6,560],[1780,W*.42,arr,'peonia',[A[3]],.6,560],[1860,W*.66,arr+30,'peonia',[A[4]],.6,560],[1940,W*.88,arr+10,'crisantemo',[A[1],'#ffffff'],.7,560],
+      [2350,W*.3,arr-5,'sauce',null,.8,640],[2420,W*.7,arr+5,'sauce',null,.8,640]
+    ],function(){ return !o.classList.contains('on')||!activo(); },luz); }
+
+  /* ── Mi Marcaje: al marcar, la tarjeta se vuelve noche un momento y tu marca sale de un cohete ── */
+  function dotMarcaje(tono){ var c=tono==='mal'?'#ef4444':'#10b981', g=tono==='mal'?'#ffb08a':'#ffe08a', r='';
+    for(var i=0;i<12;i++){ var a=i*Math.PI/6, l=i%2?20:22.5; r+='<line x1="'+(22+Math.cos(a)*15).toFixed(1)+'" y1="'+(22+Math.sin(a)*15).toFixed(1)+'" x2="'+(22+Math.cos(a)*l).toFixed(1)+'" y2="'+(22+Math.sin(a)*l).toFixed(1)+'"/>'; }
+    return '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><g class="ray" stroke="'+g+'" stroke-width="2.2" stroke-linecap="round">'+r+'</g><circle cx="22" cy="22" r="12.5" fill="'+c+'"/><circle cx="18" cy="18" r="4" fill="#fff" opacity=".35"/>'+
+      (tono==='mal'?'<path d="M22 15.5v7.5M22 27v.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>':'<path d="M16.5 22.5l3.8 3.8 7.2-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>')+'</svg>'; }
+  function llegada(card,pt,op){ if(!card||!pt) return; var d=pt.querySelector('.mk3-dot'), tarde=!!(op&&op.tarde);
+    function listo(){ d&&d.classList.add('va'); pt.classList.add('va'); }
+    if(!activo()||!AP||reducido){ listo(); return; }
+    card.querySelectorAll('.nvad-noche').forEach(function(z){ z.remove(); });
+    var W=card.clientWidth, Hh=card.clientHeight, cb=card.getBoundingClientRect(), db=d.getBoundingClientRect(), dx=db.left-cb.left+db.width/2, dy=db.top-cb.top+db.height/2;
+    card.classList.add('nvad-mk');
+    var n=document.createElement('div'); n.className='nvad-noche'; n.setAttribute('aria-hidden','true'); n.innerHTML=cielo(W,Hh,false)+'<span class="nvad-okluz"></span><canvas></canvas>'; card.appendChild(n);
+    requestAnimationFrame(function(){ n.classList.add('on'); });
+    var A=AP.PALETA, fin=tarde?1900:2600;
+    var lista=tarde?[[150,dx,dy,'fallido',null,.75,950,listo]]:[
+      [150,dx,dy,'peonia',['#3ee08f','#ffcf3a'],.62,600,listo],
+      [560,W*.56,Hh*.36,'sauce',null,.62,620],
+      [880,W*.84,Hh*.42,'anillo',[A[3],A[4]],.55,600],
+      [1180,W*.4,Hh*.3,'crisantemo',[A[4],A[1]],.5,600]];
+    show(n.querySelector('canvas'),W,Hh,lista,function(t){ return t>fin+600; },n.querySelector('.nvad-okluz'));
+    setTimeout(function(){ n.classList.remove('on'); setTimeout(function(){ n.remove(); card.classList.remove('nvad-mk'); },450); },fin); }
+  window.__anoMarcaje={dot:dotMarcaje,llegada:llegada};
+
   new MutationObserver(function(ms){ if(!activo()) return; ms.forEach(function(m){ var o=m.target;
     if(o.classList&&o.classList.contains('fx-ok')&&o.classList.contains('on')&&!/(^|\s)on(\s|$)/.test(m.oldValue||'')) polvoraGuardado(o); }); })
     .observe(document.documentElement,{attributes:true,attributeFilter:['class'],attributeOldValue:true,subtree:true});
