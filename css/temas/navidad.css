@@ -1293,13 +1293,23 @@ html.tema-navidad.nav-ano .rg-cal-ley span{color:#ecdcff}
 .mk3-pt.recien .mk3-dot.ano.va .ray{animation:nvadRay .9s ease-out}
 @keyframes nvadRay{0%{transform:scale(.4) rotate(-25deg);opacity:0}60%{opacity:1}100%{transform:none}}
 .mk3.nvad-mk{position:relative}
-.nvad-noche{position:absolute;inset:0;z-index:3;border-radius:inherit;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .35s ease;background:linear-gradient(180deg,#07061c 0%,#14113a 40%,#2b1a55 75%,#5a2a62 100%)}
-.nvad-noche.on{opacity:1}
-.nvad-noche>svg,.nvad-noche>canvas{position:absolute;inset:0;width:100%;height:100%}
+/* «La hora en pólvora» (js/navidad-ano-hora.js): la noche sobre Mi Marcaje con la terraza, la mecha y el mortero */
+.nvh-noche{position:absolute;inset:0;z-index:3;border-radius:inherit;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .4s ease;background:linear-gradient(180deg,#07061c 0%,#14113a 42%,#2b1a55 78%,#5a2a62 100%)}
+.nvh-noche.on{opacity:1}
+.nvh-noche>svg,.nvh-fs>svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.nvh-tw{animation:nvhTw 2s ease-in-out infinite} @keyframes nvhTw{50%{opacity:.15}}
+.nvh-foco{opacity:.25;transition:opacity .25s} .nvh-on .nvh-foco{opacity:1}
+.nvh-mort{transition:transform .12s ease-out} .nvh-mort.dispara{transform:translateY(4px);transition:none}
+/* en «¡Listo, guardado!» el círculo y la palomita los arman las chispas: se esconde el dibujado y el texto espera */
+html.nav-ano .fx-ok>.nvh-fs{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+html.nav-ano .fx-ok.nvh::after{display:none}
+.fx-ok.nvh .fx-ok-circ svg{opacity:0}
+.fx-ok.nvh .fx-ok-circ::before,.fx-ok.nvh .fx-ok-circ::after{display:none}
+.fx-ok.nvh.nvh-tarda .fx-ok-t{transition-delay:1.5s}.fx-ok.nvh.nvh-tarda .fx-ok-s{transition-delay:1.65s}.fx-ok.nvh.nvh-tarda .fx-ok-pills{transition-delay:1.8s}
 .nvad-okluz{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(70% 50% at 50% 28%,rgba(255,196,130,.55),rgba(255,140,90,.12) 55%,transparent 75%)}
 html.nav-ano .fx-ok .nvad-okluz{position:absolute;z-index:0}
 html.nav-ano .fx-ok::after{content:'';position:absolute;left:0;right:0;bottom:0;height:22vh;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpath d='M0 120V70Q120 40 200 20Q240 10 270 30Q330 60 400 66V120z' fill='%231c1240' opacity='.9'/%3E%3Cpath d='M0 120V92h14v-10h12v10h10V78h14v14h12v-8h16v8h14V72h10v20h18v-11h14v11h12V86h20v6h14V80h12v12h16v-9h14v9h12V76h16v16h12v-7h18v7h14V82h14v10h16v-8h12v8h16V74h12v18h14v-9h16v9h18v28z' fill='%230c0820'/%3E%3C/svg%3E") bottom/100% 100% no-repeat;pointer-events:none}
-@media (prefers-reduced-motion:reduce){ .mk3-pt.recien .mk3-dot.ano svg{transform:none} .nvad-noche{display:none} }
+@media (prefers-reduced-motion:reduce){ .mk3-pt.recien .mk3-dot.ano svg{transform:none} .nvh-noche{display:none} }
 /* «Probar animaciones» en Año Nuevo: el fondo de la noche del login y botones de la paleta */
 .hw-prueba.nva{background:rgba(10,7,30,.9)}.hw-prueba.nva .hw-prueba-k{color:#ffd9b0}
 .hw-prueba.nva .hw-prueba-bt .gd{background:linear-gradient(110deg,#e8433a,#ff7a2e 55%,#ffb02e)}

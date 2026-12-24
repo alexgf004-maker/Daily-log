@@ -61,9 +61,9 @@
       fl=fl.filter(function(q){ q.ed+=dt; if(q.ed>q.vida) return false; var k=1-q.ed/q.vida; luzAct=Math.max(luzAct,k); x.globalAlpha=k*k*.5; var b=halo(q.c); x.drawImage(b,q.x-q.r,q.y-q.r,q.r*2,q.r*2); return true; });
       coh=coh.filter(function(c){ c.ed+=dt; var k=Math.min(1,c.ed/c.dur), e=1-Math.pow(1-k,2.2), px=c.cx, py=c.cy;
         c.cx=c.x0+(c.x-c.x0)*e+Math.sin(k*9)*c.ond*(1-k)*2; c.cy=c.y0+(c.y-c.y0)*e;
-        c.tr.push([c.cx,c.cy]); if(c.tr.length>9) c.tr.shift();
+        c.tr.push([c.cx,c.cy]); if(c.tr.length>5) c.tr.shift();
         // cola del cohete y chispitas que caen
-        x.globalAlpha=.55; x.strokeStyle='#ffd9a0'; x.lineWidth=1.6*c.s; x.lineCap='round'; x.beginPath(); x.moveTo(c.tr[0][0],c.tr[0][1]); x.lineTo(c.cx,c.cy); x.stroke();
+        x.globalAlpha=.4; x.strokeStyle='#ffd9a0'; x.lineWidth=1.4*c.s; x.lineCap='round'; x.beginPath(); x.moveTo(c.tr[0][0],c.tr[0][1]); x.lineTo(c.cx,c.cy); x.stroke();
         if(est.length<TOPE&&Math.random()<.9) est.push({x:c.cx,y:c.cy,vx:(Math.random()-.5)*.7,vy:.4+Math.random()*.8,c:'#ffb347',dr:.94,g:.03,vida:380,ed:0,t:2,tr:[],s:.8,tit:0});
         x.globalAlpha=1; var b=brillo('#ffe2b0'), r=7*c.s; x.drawImage(b,c.cx-r,c.cy-r,r*2,r*2);
         if(k>=1){ estallar(c.cx,c.cy,c.op); return false; } return true; });

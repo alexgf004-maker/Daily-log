@@ -734,13 +734,21 @@ espejo, unos pocos MB. Medición y comparación de pantallas antes/después en l
     esfera proyectada desde 3D, destello que ilumina el cielo, humo tenue y chisporroteo al final. Tipos: peonia,
     crisantemo, sauce (dorado), anillo, doble y fallido. Física por tiempo; tope de 1100 partículas. Lo usan los
     encabezados «Terraza arriba», Mi Marcaje y el guardado.
-  - **Mi Marcaje** (`window.__anoMarcaje` en `js/navidad-ano-dentro.js`; en index.html `anoTema()`): la marca es un
-    estallido (verde con palomita / rojo con «!»). Al marcar, la tarjeta se vuelve noche (cielo, volcán y ciudad) unos
-    2.6 s: a tiempo, un cohete sube y revienta justo donde aparece la marca y siguen un sauce, un anillo y un crisantemo;
-    tarde, un solo cohete «fallido» con humo. También en «Probar animaciones» del perfil (antes no hacía nada en Año
-    Nuevo).
-  - **«¡Listo, guardado!»**: el cielo del login con el volcán y la ciudad abajo y un show de 12 cohetes; dura 3.8 s en
-    Año Nuevo (antes 3.2). Con movimiento reducido: estallidos quietos y sin la noche en la tarjeta.
+  - **Animaciones «La hora en pólvora»** (`js/navidad-ano-hora.js`, `window.AnoHora`; elegida entre 3 opciones
+    trabajadas con video: «La hora en pólvora», «Medianoche en la plaza» y «Estrellita que escribe»). La llama
+    `js/navidad-ano-dentro.js` (`window.__anoMarcaje.llegada` y el observador de `.fx-ok.on`); en index.html `anoTema()`.
+    - **Mi Marcaje**: la marca es un estallido (verde con palomita / rojo con «!»). Al marcar, la tarjeta se vuelve noche
+      con una terraza al frente (focos que se prenden, baranda, mesa con uvas y un mortero): se quema una mecha desde la
+      marca hasta el mortero, este dispara, el cohete revienta y sus chispas forman la hora marcada en el cielo (dorado,
+      crema y menta; se muestrean puntos del texto pintado en un lienzo), con cohetes a los lados; luego la hora se derrite
+      en escarcha. Tarde: la mecha se traba dos veces, cohete «fallido» con humo y la hora en rojo-naranja, cayéndose.
+      Dura 3.7 s (tarde 3.5 s). También en «Probar animaciones» del perfil.
+    - **«¡Listo, guardado!»**: la noche con la terraza y tres morteros; disparan uno tras otro y sus chispas arman el
+      círculo y la palomita (se esconde el dibujado de siempre y el texto entra a los 1.5 s); desde 1.9 s, remate de 7
+      cohetes. Dura 4.3 s en Año Nuevo (antes 3.2).
+    - Con movimiento reducido: sin la noche en la tarjeta (la marca aparece de una vez) y el guardado con estallidos
+      quietos (`polvoraGuardado`).
+    - Clases `nvh-*` en `navidad.css`. El motor recortó la cola de los cohetes que suben (se veía larga).
   - Mi Marcaje: el círculo de «falta marcar» en durazno (se perdía sobre la tarjeta crema).
 
 `css/temas/<tema>.css` (uno por tema; solo se descarga el del tema activo) + `css/temas/comun.css` (lo que va siempre: pantalla de carga, "Probar animaciones" y reglas compartidas) + un script corto en el `<head>` de `index.html` (lista `TEMAS`, cada tema con `css:`; `TEMAS_V` es el número de versión de esos archivos). Cada tema

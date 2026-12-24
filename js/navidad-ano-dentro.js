@@ -171,26 +171,20 @@
     for(var i=0;i<12;i++){ var a=i*Math.PI/6, l=i%2?20:22.5; r+='<line x1="'+(22+Math.cos(a)*15).toFixed(1)+'" y1="'+(22+Math.sin(a)*15).toFixed(1)+'" x2="'+(22+Math.cos(a)*l).toFixed(1)+'" y2="'+(22+Math.sin(a)*l).toFixed(1)+'"/>'; }
     return '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><g class="ray" stroke="'+g+'" stroke-width="2.2" stroke-linecap="round">'+r+'</g><circle cx="22" cy="22" r="12.5" fill="'+c+'"/><circle cx="18" cy="18" r="4" fill="#fff" opacity=".35"/>'+
       (tono==='mal'?'<path d="M22 15.5v7.5M22 27v.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>':'<path d="M16.5 22.5l3.8 3.8 7.2-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>')+'</svg>'; }
+  // la animación vive en js/navidad-ano-hora.js («La hora en pólvora»): mecha, mortero y tu hora escrita con chispas
   function llegada(card,pt,op){ if(!card||!pt) return; var d=pt.querySelector('.mk3-dot'), tarde=!!(op&&op.tarde);
     function listo(){ d&&d.classList.add('va'); pt.classList.add('va'); }
-    if(!activo()||!AP||reducido){ listo(); return; }
-    card.querySelectorAll('.nvad-noche').forEach(function(z){ z.remove(); });
-    var W=card.clientWidth, Hh=card.clientHeight, cb=card.getBoundingClientRect(), db=d.getBoundingClientRect(), dx=db.left-cb.left+db.width/2, dy=db.top-cb.top+db.height/2;
-    card.classList.add('nvad-mk');
-    var n=document.createElement('div'); n.className='nvad-noche'; n.setAttribute('aria-hidden','true'); n.innerHTML=cielo(W,Hh,false)+'<span class="nvad-okluz"></span><canvas></canvas>'; card.appendChild(n);
-    requestAnimationFrame(function(){ n.classList.add('on'); });
-    var A=AP.PALETA, fin=tarde?1900:2600;
-    var lista=tarde?[[150,dx,dy,'fallido',null,.75,950,listo]]:[
-      [150,dx,dy,'peonia',['#3ee08f','#ffcf3a'],.62,600,listo],
-      [560,W*.56,Hh*.36,'sauce',null,.62,620],
-      [880,W*.84,Hh*.42,'anillo',[A[3],A[4]],.55,600],
-      [1180,W*.4,Hh*.3,'crisantemo',[A[4],A[1]],.5,600]];
-    show(n.querySelector('canvas'),W,Hh,lista,function(t){ return t>fin+600; },n.querySelector('.nvad-okluz'));
-    setTimeout(function(){ n.classList.remove('on'); setTimeout(function(){ n.remove(); card.classList.remove('nvad-mk'); },450); },fin); }
+    if(!activo()||!window.AnoHora||reducido||!d){ listo(); return; }
+    window.AnoHora.llegada(card,pt,{tarde:tarde,listo:listo}); }
   window.__anoMarcaje={dot:dotMarcaje,llegada:llegada};
 
-  new MutationObserver(function(ms){ if(!activo()) return; ms.forEach(function(m){ var o=m.target;
-    if(o.classList&&o.classList.contains('fx-ok')&&o.classList.contains('on')&&!/(^|\s)on(\s|$)/.test(m.oldValue||'')) polvoraGuardado(o); }); })
+  // «¡Listo, guardado!»: «La hora en pólvora» (o, con movimiento reducido, unos estallidos quietos)
+  var paraHora=null;
+  new MutationObserver(function(ms){ ms.forEach(function(m){ var o=m.target; if(!o.classList||!o.classList.contains('fx-ok')) return;
+    var on=o.classList.contains('on'), antes=/(^|\s)on(\s|$)/.test(m.oldValue||'');
+    if(on&&!antes&&activo()){ if(paraHora){ paraHora(); paraHora=null; }
+      if(window.AnoHora&&!reducido) paraHora=window.AnoHora.guardado(o); else polvoraGuardado(o); }
+    if(!on&&antes&&paraHora){ var p=paraHora; setTimeout(function(){ if(!o.classList.contains('on')&&paraHora===p){ p(); paraHora=null; } },400); } }); })
     .observe(document.documentElement,{attributes:true,attributeFilter:['class'],attributeOldValue:true,subtree:true});
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',iniciar); else iniciar();
 })();
