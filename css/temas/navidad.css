@@ -500,6 +500,52 @@ html.nav-casa .nvc-hero>.nvc-bota{position:absolute;right:28px;top:calc(100% - 1
 .nav-ano .login-footer{display:table;padding:6px 13px;border-radius:99px;max-width:none;background:rgba(20,8,36,.65);color:rgba(255,230,210,.85)}
 @media (prefers-reduced-motion:reduce){ .nav-ano .btn-login::after,.nav-ano .lg-rec input:checked+.lg-rec-sw i::after{animation:none} .nav-ano .btn-login::after{display:none} }
 
+/* ═ Año Nuevo dentro de la app: «Terraza arriba» (js/navidad-ano-dentro.js) ═
+   Sigue el login: la app clara como su tarjeta (crema), la barra de noche, botones naranja como «Ingresar» y lo
+   elegido en naranja. Cada encabezado con título es una ventanita a la terraza de noche (cielo, volcán, ciudad,
+   pólvora, bombillos, baranda y la mesa con las uvas); los de herramientas del admin, solo el cielo con pólvora.
+   Las capas van con z-index:-1 dentro del encabezado (isolation), así el texto y la mascota quedan encima sin tocarlos. */
+.nav-ano :is(#employeeScreen,#adminScreen){background:linear-gradient(180deg,#fff4ea 0%,#fffaf5 420px)}
+.nav-ano .topbar{background:linear-gradient(180deg,#07061c,#14113a);border-bottom:1px solid rgba(255,190,110,.3)}
+.nav-ano .tb-name .inn{background:linear-gradient(90deg,#ffd27a,#ff9a6a,#ffd27a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav-ano #employeeScreen .tabs,.nav-ano #adminScreen .tabs{background:#120f30;border-bottom:1px solid rgba(255,190,110,.2);box-shadow:none}
+.nav-ano #employeeScreen .tab{color:rgba(255,236,220,.72)}
+.nav-ano #employeeScreen .tab.active{color:#ffb35c;border-bottom-color:#ff7a2e}
+@media(max-width:899px){
+  .nav-ano #adminScreen .tab{background:rgba(255,255,255,.1);color:rgba(255,236,220,.88)}
+  .nav-ano #adminScreen .tab.active{background:linear-gradient(110deg,#e8433a,#ff7a2e 55%,#ffb02e);color:#fff;box-shadow:0 4px 12px -2px rgba(0,0,0,.4)}
+}
+@media(min-width:900px){
+  .nav-ano #adminScreen .tabs{background:linear-gradient(180deg,#07061c 0%,#14113a 60%,#2b1a55 140%);border-right:1px solid rgba(255,190,110,.2)}
+  .nav-ano #adminScreen .tab.active{background:linear-gradient(110deg,#e8433a,#ff7a2e 55%,#ffb02e);color:#fff}
+}
+.nav-ano :is(#employeeScreen,#adminScreen) :is(.card,.fx-card,.mk3,.rban){background:linear-gradient(180deg,#fffaf3,#fff1e4);border-color:#f1d9c4}
+.nav-ano :is(#employeeScreen,#adminScreen) :is(.mk3-btn,.fx-save,.btn-p){background:linear-gradient(110deg,#e8433a,#ff7a2e 55%,#ffb02e);box-shadow:0 10px 22px -10px rgba(232,67,58,.75);color:#fff}
+.nav-ano :is(#employeeScreen,#adminScreen) .fx-chip.on{border-color:#ff8a3c;background:#fff3e8;color:#c2410c}
+.nav-ano :is(#employeeScreen,#adminScreen) .fx-chip.on *{color:#c2410c}
+.nav-ano :is(#employeeScreen,#adminScreen) .fx-tipo .tipo-btn.active,.nav-ano .hist-seg button.on{color:#c2410c}
+/* los encabezados: la noche del login */
+.nav-ano .nvad-hero{position:relative;isolation:isolate;border:0;background:linear-gradient(180deg,#07061c 0%,#14113a 40%,#2b1a55 72%,#5a2a62 100%)!important;box-shadow:0 18px 34px -16px rgba(40,10,60,.65)}
+.nav-ano .nvad-hero::after{display:none}
+.nav-ano .nvad-terr{padding-bottom:84px}
+.nav-ano .nvad-fondo,.nav-ano .nvad-pol,.nav-ano .nvad-esc{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;border-radius:inherit;overflow:hidden}
+.nav-ano .nvad-fondo{background:radial-gradient(120% 45% at 50% 100%,#c2566a 0%,rgba(194,86,106,0) 60%),linear-gradient(180deg,#07061c 0%,#14113a 40%,#2b1a55 72%,#5a2a62 100%)}
+.nav-ano .nvad-fondo svg{position:absolute;inset:0;width:100%;height:100%}
+.nav-ano .nvad-esc svg{position:absolute;left:0;bottom:0;width:100%;height:80px}
+.nav-ano .nvad-terr .ph-title,.nav-ano .nvad-terr .dash-hero-name{color:#fff}
+.nav-ano .nvad-terr .ph-sub,.nav-ano .nvad-terr .dash-hero-sal{color:rgba(255,236,220,.82)}
+.nav-ano .nvad-b{animation:nvadB 3s steps(2,jump-none) infinite} @keyframes nvadB{50%{opacity:.45}}
+.nav-ano .nvad-ch{animation:nvadCh .4s steps(2,jump-none) infinite} @keyframes nvadCh{50%{opacity:.08}}
+/* la cuenta regresiva con su estrellita */
+.nav-ano .nvad-cuenta{display:inline-flex;white-space:nowrap;max-width:100%;align-items:center;gap:6px;margin-top:9px;padding:4px 12px 4px 6px;border-radius:999px;background:rgba(20,10,40,.55);border:1px solid rgba(255,190,110,.45);color:#ffe3b8;font-size:12px;font-weight:700}
+.nav-ano .nvad-cuenta b{font-weight:800}
+.nav-ano .nvad-est{width:20px;height:22px;transform:rotate(-25deg);margin:-4px 0;flex:none}
+.nav-ano .nvad-gira{transform-origin:29px 14px;animation:nvadGira .5s linear infinite}
+.nav-ano .nvad-gira2{animation-duration:.37s;animation-direction:reverse}
+@keyframes nvadGira{to{transform:rotate(360deg)}}
+html.nav-ano.nv-reposo :is(.nvad-b,.nvad-ch,.nvad-gira){animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){ .nav-ano :is(.nvad-b,.nvad-ch,.nvad-gira){animation:none} }
+
 @media (prefers-reduced-motion:reduce){
   .nv-capa *,.nv-extra,.nv-extra *{animation:none!important}
   .nv-cristal{display:none}

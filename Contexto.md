@@ -622,6 +622,22 @@ espejo, unos pocos MB. Medición y comparación de pantallas antes/después en l
     capa viva (luces, nieve, Santa) a ~30 cps solo con una pantalla de adentro a la vista; movimiento reducido: quieto
     y sin Santa. Elegida entre 3 (noche en la casita, junto al árbol y la chimenea, papel de regalo de galletitas)
     después de pedir los elementos clásicos (gorrito, botita, galletas, Santa).
+  - **Año Nuevo dentro de la app «Terraza arriba»** (`js/navidad-ano-dentro.js`, estilos en `navidad.css` «Año Nuevo
+    dentro de la app»; 27 dic–4 ene). Sigue el login «Pólvora en la terraza»: barra de arriba y pestañas de noche,
+    «INNOVA» en dorado, tarjetas crema como la del login, botones principales (`.mk3-btn`, `.fx-save`, `.btn-p`) con el
+    naranja de «Ingresar» y lo elegido (día, tipo, Registros/Asistencia) en naranja. Cada encabezado con título
+    (`.page-header`, `.dash-hero`) es una ventanita a la terraza de noche: cielo con estrellas, volcán y ciudad
+    encendida (SVG por tamaño), pólvora en un lienzo propio, guirnalda de bombillos, baranda y la mesa con las 12 uvas,
+    el frasco de estrellitas y la cajita de cohetillos; la mascota queda parada en la terraza (relleno de abajo 84px).
+    Los encabezados de herramientas del admin (`.rg-hero`, `.pg-hero`, `.ps-hero`) solo llevan el cielo con pólvora,
+    sin terraza, para no crecer. Las capas van con z-index:-1 dentro del encabezado (`isolation:isolate`), así el texto
+    y la mascota quedan encima sin tocarlos. Bajo el subtítulo (en el Dashboard, bajo la fila del saludo), cuenta
+    regresiva con estrellita, con el mismo texto que el login. Al tocar el cielo sale tu cohete; al estallar avisa a la
+    mascota (`navidad:entorno` «destello» en la pantalla, máx. cada 6 s) y ella hace «nye». Rendimiento: un solo ciclo a
+    ~30 cps para todos los encabezados, solo los visibles (IntersectionObserver), con la app en primer plano y sin
+    reposo; lienzo a 1.25× tope; con movimiento reducido no hay cohetes solos (el tuyo sí). Elegida entre 3 acordes al
+    login (la misma noche detrás de todo / terraza en el encabezado / cielo arriba y terraza al final), después de
+    descartar 3 que no seguían el login (pólvora morada, gala negro y dorado, serpentinas y 12 uvas).
   - **Login Pre-Navidad «Congelado»** (`navidad.css` bloque «Congelado», `js/navidad.js` `hieloCampos`/`revisarHielo`):
     los campos y el botón empiezan cubiertos de hielo (degradado celeste, grietas y carámbanos colgando). Cada campo se
     descongela al llenarlo (fondo crema, borde dorado, ícono rojo); el botón «Ingresar» está atrapado en hielo (capa
