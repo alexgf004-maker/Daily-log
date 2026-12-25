@@ -66,6 +66,9 @@ técnicos y comerciales de INNOVA.
     desactivar la copia nunca deja a nadie afuera. `creando_usuario` tampoco lo lee la app.
   - La sesión guardada (`innova_session`) solo vale si además hay sesión de Firebase Auth con el
     mismo uid; si no, pide entrar de nuevo ("La app se actualizó").
+  - **Límite de intentos del PIN** (5 por usuario cada 15 min): `apartarIntento` anota el intento **antes** de revisar el
+    PIN, en una sola transacción, y lo borra si era correcto. No volver a «revisar y anotar después»: con muchas
+    solicitudes a la vez el límite no frenaba nada (dic 2026). Un PIN nuevo puesto por el admin quita el bloqueo.
   - Firebase App Check con reCAPTCHA v3 (site key `6Lfd1bMsAAAAAGk4puMSgSLebxVqffk-qsouUIie`).
 
 ---
@@ -84,6 +87,9 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /js/programacion.js    → catálogos de campañas/vehículos, CRUD, guardado de programación
 /js/musica.js          → música de fondo (login y app): subida del admin, caché en el teléfono, botón de silencio
 /js/avisos.js          → avisos al celular (notificaciones): activar/apagar/probar, token del teléfono
+/js/lib/               → librerías de Excel e imágenes (xlsx, exceljs, html2canvas), se cargan solo al exportar. Van en la
+                         propia app y no desde un servidor ajeno; versiones y origen en js/lib/LEEME.md
+/tests/                → pruebas (`node --test tests/*.cjs tests/*.mjs`): asistencia, horas extra, calculadora, PIN, temas
 /sw.js                 → service worker: solo muestra los avisos y abre la app al tocarlos (no guarda caché)
 /manifest.json, /icono-*.png → app instalable (pantalla de inicio); en iPhone los avisos lo necesitan
 /functions/            → servidor (Cloud Functions): login/PIN (index.js) y avisos (avisos.js)
@@ -99,7 +105,8 @@ pero cualquier split debe hacerse con extremo cuidado y en rama aparte.
 ## 4. Estructura de datos en Firebase (nodos principales)
 
 - `users/{uid}`: `{nombre, nombreCorto?, cargo?, username, role, activo,
-  empleadosAsig[], sede, dispositivoId?, avisosVistosEn?, tutoCampanitaV?}`. `avisosVistosEn` = hasta cuándo
+  empleadosAsig[], sede, dispositivoId?, avisosVistosEn?, tutoCampanitaV?, creadoEn?}`. `creadoEn` = cuándo se creó el
+  usuario (solo los creados desde dic 2026): antes de esa fecha no le cuentan faltas (`altaDe`). `avisosVistosEn` = hasta cuándo
   el técnico vio su campanita de novedades (timestamp); `tutoCampanitaV` = versión del
   recorrido de novedades que ya vio (campanita, calendario y detalle; obligatorio la
   primera vez, sale una vez por versión; `tutoCampanita` y
@@ -140,9 +147,9 @@ pero cualquier split debe hacerse con extremo cuidado y en rama aparte.
   activados (lo escribe la app; solo el dueño lo lee). `avisos_enviados/{fecha}/{uid}/{tipo}_{antes|despues}`: control
   de los recordatorios de marcar (cada aviso una vez al día; solo el servidor). `avisos_prueba/`: solo en el emulador.
 
-**Reglas de Firebase**: todos los nodos anteriores tienen `.read`/`.write: true` (abiertas).
-La protección real hoy es App Check + PIN, no las reglas. **Esto es una carencia de seguridad
-importante — ver sección 7.**
+**Reglas de Firebase**: por rol, en `database.rules.json` (resumen en la sección 7). Lo que escribe un empleado se revisa
+campo por campo: **si la app del técnico guarda un campo nuevo en `registros` o `marcajes`, hay que agregarlo a la lista
+de `.validate`** o la base lo rechaza.
 
 ---
 
@@ -244,8 +251,8 @@ importante — ver sección 7.**
   Un `<select class="sx-oculto">` se muestra como tarjetas en su `.sx-ops[data-for]` (`sxPintarOps`,
   se redibuja solo al abrir la ventana). Los atajos de fecha son `.he-chips[data-fecha]` + `sxFecha`.
   Si agregas una ventana nueva, usa ese mismo patrón.
-- **Excel de Asistencia** (`exportarAsistencia`): usa ExcelJS + html2canvas (cdnjs, se cargan solo al
-  exportar; el resto de exports sigue con SheetJS). Hojas: Gráficas (capturas de las tarjetas del
+- **Excel de Asistencia** (`exportarAsistencia`): usa ExcelJS + html2canvas (en `js/lib`, se cargan solo al
+  exportar; el resto de exports sigue con SheetJS, `prepararExcel`). Hojas: Gráficas (capturas de las tarjetas del
   grupo con `agCapturar`), Mapa del mes (celdas de colores con letra T/S/X/J/F y nota con las horas),
   Por persona (frase + gráficas de entrada/salida), Resumen y Detalle.
 
@@ -340,7 +347,7 @@ Firebase por render). Se resolvió así:
 el técnico ve sus incidencias con **el mismo cálculo que la oficina** (`resumenMesEmpleado`, vía `incidenciasMes`):
 días hábiles sin ninguna marca (sin vacaciones/permiso/incapacidad/asueto/bienestar), llegadas tarde y salidas
 antes, con minutos; lo justificado por la oficina se muestra tachado y no cuenta. Hoy sin marcar no cuenta hasta
-que termine el día. Dónde:
+que termine el día (en la oficina tampoco). Qué justifica un día y qué no: ver «Auditoría general» abajo. Dónde:
 - **Mi Historial** con selector «Registros | Asistencia» (`histVista`): Asistencia = boleta (`aiBoletaB`) con
   cada incidencia y totales.
 - **Aviso de cierre de mes** (últimos 4 días) y **Resumen del mes** (días 1–3): tarjeta de tres números
@@ -367,13 +374,14 @@ Causas encontradas (reproducidas en el emulador con un proxy que deja la conexi�
 Arreglo (en `index.html`, junto a `guardarReg`):
 - `reconectarFirebase()` (goOffline/goOnline) al volver a la app después de ≥ 1 min oculta y al evento `online`.
 - Cada registro se envía con **clave fija** (`push(ref).key` + `set`) y antes se apunta en `localStorage`
-  (`innova_reg_pend`: `[{uid,key,datos,en}]`). `reenviarPendientes()` lo reenvía al entrar, al reconectar
+  (`innova_reg_pend`: `[{uid,key,datos,en,revisar?}]`). `reenviarPendientes()` lo reenvía al entrar, al reconectar
   (`.info/connected`) y al volver a la app; con la misma clave nunca se duplica (las reglas no dejan escribir dos
   veces; si el rechazo es porque ya está, cuenta como guardado — `enviarRegistro`).
 - Si a los 12 s no llegó: el formulario se limpia y el aviso `#empPendEnvio` dice que quedó en el celular y se
   enviará solo; cuando llega, «✓ Tu registro del … ya llegó». Reintentar ese día: «Este día ya lo guardaste».
-- Lecturas previas con límite (`conTiempo`): si no contestan, «No hay conexión con el servidor» en vez de
-  quedarse colgado. El duplicado se busca solo por esa fecha (consulta con `.indexOn` fecha), no todo el historial.
+- Lecturas previas con límite (`conTiempo`, 10 s): si no contestan o no hay internet, el registro queda igual en el
+  celular con `revisar:true` y, al volver la señal, se pregunta si ese día ya tenía registro antes de enviarlo
+  («Ya habías registrado…»). Antes decía «No hay conexión» y no se guardaba nada. El duplicado se busca solo por esa fecha (consulta con `.indexOn` fecha), no todo el historial.
 - Marcaje: si tarda 15 s, el aviso cambia a «Tu señal está lenta… seguimos intentando, no cierres la app».
 
 **Espejo en vivo (admin y asistente)**: `get` y `ref` del módulo principal envuelven a los de
@@ -1108,6 +1116,53 @@ Navidad en casa adentro 33 → 23 % (17 % en reposo). Simulando un celular econ�
   caché (el service worker no cachea); los scripts de Navidad (~100 KB comprimidos) se descargan aunque no sea
   temporada. El login aparece igual de rápido con o sin tema.
 
+### Auditoría general (25 dic 2026)
+Seguridad, funcionamiento y estética, probados en una copia local con emuladores. Reglas que quedaron y hay que respetar:
+
+**Al escribir código**
+- Todo lo que venga de la base y se pinte con `innerHTML` pasa por `escHtml`. Lo que vaya **dentro de comillas de un
+  `onclick`** pasa por `escJs` (no por `escHtml`: el navegador lo convierte de vuelta antes de ejecutarlo).
+- Un `onclick="…"` escrito en el HTML no ve las variables ni funciones del módulo: solo lo que esté en `window`. Asignar
+  ahí una variable (`asistDiaSel=…`) no da error y no hace nada; usar una función en `window` (`asistDiaElegir`).
+- En la oficina, la clave, el dueño y el nombre de un registro no salen del registro (los escribe el celular): `getAllRegs`
+  pone los de la base y `nombreDe(uid)` da el nombre de la lista de usuarios.
+- Los cambios de la oficina se guardan con `enviarCambio(promesa)`: a los 5 s sin respuesta avisa que hay poca señal, avisa
+  cuando llega y dice por qué si falla. Después, `refrescarVista()` repinta la pantalla abierta.
+
+**Qué cuenta en la asistencia** (`js/asistencia.js`, igual para la oficina y el técnico)
+- Una ausencia **rechazada** no justifica el día (`ausenciaVale`); pendiente sí, mientras la revisan.
+- El **asueto** sale del calendario (`getAllAsuetos`), no de que exista el registro automático. En asueto no se evalúan las
+  marcas (ni tarde ni salida antes ni marca olvidada), como un domingo; la tarjeta dice «Registrada».
+- Las **vacaciones** aprobadas justifican los días de su rango. La solicitud se guarda con la fecha en que se pidió, pero
+  ese día no es de vacaciones (`solicitudFuera`): se trabaja y se registra normal.
+- El día de hoy sin marcar no cuenta. A quien entra a mitad de mes no le cuentan los días de antes de `creadoEn`.
+- Una marca que se cortó antes de guardar su resultado se completa al leerla (`completarMarca`). Si el día u hora con que se
+  guardó no cuadra con la hora del servidor, la oficina ve «⚠ Llegó HH:MM» (`marcaNoCuadra`). Las marcas completas no se
+  recalculan (hay viejas corregidas a mano).
+- La «Revisión» del Dashboard se va al último día hábil, saltando asuetos (`diasHabilesAnteriores`).
+
+**Registrar un día**
+- `ocupaDia(r, fecha)` decide si un registro ocupa el día. **No** lo ocupan: la solicitud de vacaciones, una ausencia
+  rechazada ni un asueto (quien trabaja en asueto tiene que poder registrarlo aunque la oficina ya haya abierto el
+  Dashboard; al registrarlo, el asueto automático de ese día se quita).
+- `autoRegistrarDiasEspeciales` revisa solo los últimos 40 días, desde `creadoEn`, con claves fijas (`asueto-AAAA-MM-DD`,
+  `vac-AAAA-MM-DD`): dos Dashboards abiertos a la vez no duplican.
+- Quitar un asueto personalizado borra también los que la app anotó ese día (mes abierto). Quitar vacaciones ya empezadas
+  las termina ayer (`quitarVacaciones`).
+- La app abierta de un día para otro se pone sola en el día nuevo (`revisarCambioDeDia`) sin borrar lo escrito. Con la
+  fecha del celular cambiada no se marca ni se registra (`fechaCelularMal`, compara con la hora del servidor).
+- `calcularHE` cuenta solo dentro de la jornada: 18:00–22:00 son 4 h (antes contaba desde las 17:00).
+
+**Estética y accesibilidad**
+- Colores base: `--green #047857`, `--text2 #5b6a80`, `--danger #d92020`, `--warn #b45309`; calendario verde `#00875a`,
+  ámbar `#fbb034` **con letra oscura**, morado `#7c3aed`, rojo `#dc2626`. Letra de al menos 10 px y contraste 4.5:1.
+- En pantallas táctiles los botones miden al menos 32 px de alto (bloque «CELULARES» al final de `css/styles.css`). Las 4
+  pestañas del técnico tienen que caber en 360 px.
+- Todo campo lleva `<label for>` o `aria-label`.
+- Año Nuevo: el cielo no dibuja estrellas ni luces encima de textos ni botones (`zonasTexto` en `js/navidad-ano-dentro.js`).
+
+---
+
 ## 7. Carencias conocidas / deuda técnica (buenos objetivos de auditoría)
 
 1. *(Resuelto)* Reglas de la base por rol en `database.rules.json` (se publican solas con
@@ -1117,8 +1172,9 @@ Navidad en casa adentro 33 → 23 % (17 % en reposo). Simulando un celular econ�
      `marcajes` y `suspensiones`. Crea sus registros (no los edita ni borra; no puede crearlos
      con HE aprobadas ni con vacaciones/permiso/incapacidad aprobados). Marca entrada/salida
      una sola vez con hora del servidor (`ts` = `now`) y solo completa `estado/horaStr/minDiff`
-     una vez. En su ficha solo escribe `avisosVistosEn`, `tutoCampanitaV` y `dispositivoId`
-     (este solo si no tenía).
+     una vez. En su ficha solo escribe `avisosVistosEn`, `tutoCampanitaV`, `tutoAsistenciaV` y `dispositivoId`
+     (este solo si no tenía). Cada campo que escribe tiene su formato y tamaño (`.validate`), sin `<` en los textos
+     cortos; no puede crear registros de tipo `asueto`, `bienestar` ni `injustificado`.
    - Oficina (admin y asistente): lee todo y escribe `registros`, `marcajes`, `observaciones`,
      `suspensiones`, `asuetos`, `programaciones` y el resto de `config`.
    - Solo admin: `users` y `config/mantenimiento|mantenimientoTransicion|cierreSesion|tema|musica|musicaDatos`.
