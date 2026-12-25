@@ -36,7 +36,9 @@
         },
         ".indexOn": [
           "fecha",
-          "tipoDia"
+          "tipoDia",
+          "estadoHE",
+          "estadoEspecial"
         ]
       }
     },

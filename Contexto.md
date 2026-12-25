@@ -120,6 +120,7 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /js/utils.js           → fechas, formato, cálculo de HE, asuetos, mes cerrado
 /js/marcaje.js         → marcaje GPS, sedes, estados de marcaje
 /js/asistencia.js      → sábados laborales, resúmenes de asistencia, alertas
+/js/espejo.js          → lo que la oficina tiene a la mano: registros y marcas de todos, por fechas y siempre al día
 /js/calculadora.js     → cálculo de descuentos ISSS/AFP/Renta
 /js/programacion.js    → catálogos de campañas/vehículos, CRUD, guardado de programación
 /js/musica.js          → música de fondo (login y app): subida del admin, caché en el teléfono, botón de silencio
@@ -133,7 +134,7 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /js/lib/               → librerías de Excel (xlsx, exceljs), se cargan solo al exportar. Van en la propia app y no
                          desde un servidor ajeno; versiones y origen en js/lib/LEEME.md
 /tests/                → pruebas (`node --test tests/*.cjs tests/*.mjs`): asistencia, horas extra, calculadora, PIN,
-                         sesión, App Check y temas
+                         sesión, App Check, temas y lo que la oficina tiene en memoria (espejo)
 /sw.js                 → service worker: solo muestra los avisos y abre la app al tocarlos (no guarda caché)
 /manifest.json, /icono-*.png → app instalable (pantalla de inicio); en iPhone los avisos lo necesitan
 /functions/            → servidor (Cloud Functions): login/PIN (index.js) y avisos (avisos.js)
@@ -382,15 +383,17 @@ de `.validate`** o la base lo rechaza.
 
 ## 6. Rendimiento (ya optimizado, mantener el patrón)
 
-Se detectó lentitud por leer `registros/{uid}` **empleado por empleado** (~30 viajes a
-Firebase por render). Se resolvió así:
-- `getRegistrosAll()`: lee **todo** el nodo `registros` de una vez y lo cachea ~8 s.
-- `getUsers()`: cacheado ~15 s.
-- Al escribir se invalida el caché (`invalidarRegsCache()`, `invalidarUsersCache()`).
+Historia: al principio se leía `registros/{uid}` empleado por empleado **en cada pantalla** (~30 viajes en fila); después,
+el nodo completo de una vez (rápido con pocos datos, pero crecía cada mes hasta tardar 11 s). Hoy (`js/espejo.js`, ver «La
+oficina no baja el historial»):
+- Se escucha una sola vez por sesión, **todas las personas a la vez** y solo las fechas que hacen falta; después las
+  pantallas leen de la memoria. No hay cachés que invalidar al escribir: lo que se guarda (aquí o en otro teléfono) entra solo.
+- `getUsers()`: en la oficina siempre al día; el técnico la guarda 15 s.
 - Las acciones del tablero (asignar/quitar persona y vehículo, zona, grupos) **renderizan
   de inmediato y guardan en segundo plano** (no esperan la confirmación de Firebase).
 
-**Regla**: no volver al patrón de leer por-empleado en bucle. Usar los cachés.
+**Regla**: nunca leer `registros` o `marcajes` con `get` en bucle ni completos. Pedir las fechas con `cubrir()` y leer con
+`de(uid)`. Lo que no dependa de otra cosa, pedirlo junto (`Promise.all`).
 
 **Mi asistencia (técnico, nov 2026)**. RR.HH. aprobó usar el marcaje para descuentos y amonestaciones, así que
 el técnico ve sus incidencias con **el mismo cálculo que la oficina** (`resumenMesEmpleado`, vía `incidenciasMes`):
@@ -433,15 +436,35 @@ Arreglo (en `index.html`, junto a `guardarReg`):
   («Ya habías registrado…»). Antes decía «No hay conexión» y no se guardaba nada. El duplicado se busca solo por esa fecha (consulta con `.indexOn` fecha), no todo el historial.
 - Marcaje: si tarda 15 s, el aviso cambia a «Tu señal está lenta… seguimos intentando, no cierres la app».
 
-**Espejo en vivo (admin y asistente)**: `get` y `ref` del módulo principal envuelven a los de
-Firebase. Al entrar un admin se abre una escucha `onValue` sobre `registros` (y sobre `marcajes`
-la primera vez que se pide el historial de alguien, `marcajes/{uid}`). Las lecturas bajo esos nodos
-se contestan con `snap.child(ruta)` del espejo: mismo resultado que un `get`, al día y sin volver a
-descargar. Firebase baja el nodo una vez y luego solo los cambios. Se cierra en `doLogout`. Si la
-escucha falla o tarda más de 30 s, se lee normal (antes eran 8 s: con señal lenta eso lanzaba una
-segunda descarga completa a la par y la carga tardaba el doble; medido 29 s → 15 s y 4.5 MB → 2.2 MB a 150 KB/s). Los técnicos no usan espejo (leen solo lo suyo).
-Antes, el Dashboard abierto (refresco cada 30 s) descargaba del orden de 1–2 GB por jornada; con el
-espejo, unos pocos MB. Medición y comparación de pantallas antes/después en las pruebas locales.
+**La oficina no baja el historial: escucha por fechas (`js/espejo.js`, dic 2026).** Antes, al entrar un admin o asistente
+se bajaban TODOS los registros de todos (y todas las marcas la primera vez que se pedían): pasaba de 2 MB, crecía cada mes,
+y con poca señal el Dashboard tardaba 11 s. Peor: Firebase compara cada escucha completa al reconectarse, así que al volver
+a la app con que UNA persona hubiera marcado se bajaban otra vez todas las marcas. Ahora hay una escucha por persona y por
+tramo de fechas, y cada tramo se pide solo cuando hace falta:
+
+| Tramo | Qué trae | Cuándo se pide |
+|---|---|---|
+| `cerca` | últimos 6 días y todo lo que venga | al entrar (es lo que enseña el Dashboard) |
+| siempre | HE por aprobar, solicitudes por aprobar y vacaciones, de cualquier fecha | al entrar |
+| `lejos` | hasta 40 días atrás | en segundo plano, con el Dashboard ya puesto |
+| `AAAA-MM` | un mes más viejo | al abrir ese mes (si es el perfil de una persona, solo el de ella) |
+| `todo` | todo lo anterior | solo la auditoría |
+
+- **Leer algo de la oficina**: primero `await regsVivos.cubrir(desde, hasta)` (o `getAllRegs` / `getRegistrosAll` / `regsDe`,
+  que ya lo hacen) y después `regsVivos.de(uid)`. Trae más fechas de las pedidas: **siempre filtrar** por la fecha que se
+  quiere, y no modificar lo que devuelve. Sin fechas = historial completo (caro: solo para lo que de verdad lo necesita).
+  Las marcas, igual: `marcasVivas`, `marcasDelDia`, `marcasDelMes`.
+- **Lo que importa sin fecha va en `siempre`** (`regsVivos`, en `index.html`). Si se agrega otro caso (p. ej. otro estado por
+  aprobar), agregarlo ahí **y su índice** en `.indexOn` de `registros/$uid` (`database.rules.json`): sin el índice la
+  consulta funciona igual, pero la base manda el historial completo de cada persona. Publicar las reglas **antes** que la app.
+- La lista de usuarios también está en vivo (`usuariosVivos`): un usuario nuevo entra solo en lo que ya se escucha.
+- Quien ya no tiene ficha pero sí registros se busca aparte (`buscarSinFicha`), sin bajar el historial de los demás.
+- Se cierra en `doLogout` (`detenerEspejos`). Los técnicos no usan esto: cada quien lee lo suyo, y sus marcas por mes.
+
+Medido con teléfono mediano y 4G lento, 28 técnicos y 5 meses de datos (antes → ahora): Dashboard con números 11.1 → 3.1 s;
+Usuarios 6 → 0.1 s; volver a la app cuando alguien marcó 0.9 MB → 10 KB; sin internet, las pestañas ya vistas siguen
+mostrando sus datos (Asistencia y Usuarios quedaban vacías). Lo que se ve es idéntico: se compararon más de 700 pantallas
+(meses, personas, días, Excel) entre las dos versiones, con casos raros.
 
 ---
 
@@ -1239,6 +1262,10 @@ parpadeaba, brincaba o se armaba por pedazos. Cómo funciona ahora (casi todo en
   Los desenfoques de pantalla completa van solo en computadora.
 - **Nada puede ensanchar la página**: el teléfono encoge toda la pantalla. `#employeeScreen` y `#adminScreen` llevan
   `overflow-x:clip`; lo que se mida o dibuje aparte, en un lienzo que no esté en la página.
+- **Al publicar conviven archivos viejos y nuevos por unos minutos** (cada archivo caduca por su cuenta en GitHub Pages). Si
+  la página de antes pide a un `js/` algo que el archivo nuevo ya no trae, ese teléfono no pasa del logo. Por eso: subir la
+  `?v=` de todo archivo que cambie y **no quitar un `export` en la misma publicación en que se deja de usar** (dejarlo un par
+  de meses, como `obtenerMarcajesMes`).
 - **Escenas del login**: miden la tarjeta sin su animación de entrada (`subida()`) y antes de dibujarse (`encuadrar`).
 
 Al agregar algo: tocarlo en tamaño de teléfono, con y sin tema, y mirar el **movimiento**, no solo cómo queda.
