@@ -940,7 +940,7 @@ import { guardarSesion, borrarSesion, leerSesion, sinMarca, tieneMarca, loPusoEl
 import { SEDES, NOMBRE_SEDES, sedeEfectiva, horarioOficial, marcarAsistencia, obtenerMarcajeDia, obtenerMarcajesMes, ESTADO_LABELS, chipEstado, fmtMin, mensajeMarcaje, prefetchUbicacion, alUbicar, ubicarSede, justificarMarcaje, fechaSV, marcaNoCuadra } from "./js/marcaje.js?v=4";
 import { obtenerSabadosLaborales, guardarSabadoLaboral, quitarSabadoLaboral, empleadoTrabajaSabado, resumenMesTodos, resumenMesEmpleado, regsDelMes, solicitudFuera, asistenciaDia, diasHabilesAnteriores, diasHabilesEmpleado, altaDe } from "./js/asistencia.js?v=4";
 import { calcularDescuentos } from "./js/calculadora.js?v=2";
-import { abrirEspera, cargando, listo } from "./js/espera.js?v=1";
+import { abrirEspera, cargando } from "./js/espera.js?v=1";
 import { diaNavidad, diasDelCordon, cordonHTML, adventoHTML, abrirPuerta, lineaPersonalAdviento } from "./js/navidad-app.js?v=6";
 import { adornoNV, escenaMarcajeNV, pintarGuirnaldaNV, etiquetaRegaloNV } from "./js/navidad-marcaje.js?v=4";
 import { escenaVentanaNV } from "./js/navidad-guardado.js?v=2";
@@ -1076,7 +1076,7 @@ const screen  = id => {
   const antes=document.querySelector('.screen.active'), nueva=$(id), y=window.scrollY;
   turnoEntrada++; document.querySelectorAll('.screen').forEach(quitarEncima);
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  nueva.classList.add('active');
+  nueva.classList.add('active'); yaVistas.clear(); yaVistas.add('empReg').add('adDash');
   window.scrollTo(0,0);
   document.body.style.overflow = id==='loginScreen' ? 'hidden' : '';
   if((id==='employeeScreen'||id==='adminScreen')&&antes&&antes!==nueva) entrarSuave(nueva,antes,y);
@@ -1087,6 +1087,7 @@ const screen  = id => {
 // demás. Quien pinta algo al abrir lo anota con alAbrir(). Con poca señal no se espera más de 1.6 s: se entra igual y lo
 // que falta deja su hueco (.hueco) hasta que todo llega junto.
 let porArmar=[], entradaLista=Promise.resolve(), turnoEntrada=0;
+let turnoVista=0; const yaVistas=new Set();   // pestañas que ya se dibujaron una vez desde que se entró
 const alAbrir=p=>{ porArmar.push(p); return p; };
 const quitarEncima=s=>{ s.classList.remove('encima','fuera','armando'); s.inert=false; };
 function entrarSuave(nueva,antes,y){
@@ -1115,6 +1116,14 @@ function yaQuieta(scr){
 // Lo que se abre solo (resúmenes, recorridos, novedades) espera a que se termine de entrar y a que no haya otra ventana
 // Cierra lo que se agregó suelto a la página con un desvanecido corto, en vez de que desaparezca de golpe
 const quitar=(...els)=>els.forEach(el=>{ if(!el) return; el.removeAttribute('id'); el.classList.add('se-va'); setTimeout(()=>el.remove(),200); });
+// Cambia un aviso y acomoda su alto en 0.2 s: lo de abajo se corre suave en vez de brincar
+function conAlto(el,html){
+  const medir=()=>({height:el.offsetHeight+'px',marginTop:getComputedStyle(el).marginTop});
+  const antes=medir(); el.innerHTML=html; const luego=medir();
+  if(!el.animate||matchMedia('(prefers-reduced-motion:reduce)').matches) return Promise.resolve();
+  el.style.overflow='hidden';
+  return el.animate([antes,luego],{duration:200,easing:'ease-out'}).finished.catch(()=>{}).then(()=>{ el.style.overflow=''; });
+}
 const hayEncima=()=>!!document.querySelector('.screen.encima,.mo.open,.rm-card,.rm-dim,#tcCapa,#avAnuncio,#novReg,.nv-pan,.mus-espera,.fx-ok.on,.esp');
 
 // Admin se configura directamente en Firebase Console — no desde el código
@@ -1135,10 +1144,10 @@ function renderEmployee(nombre){
       </div>
     </div>
     <div class="tabs">
-      <button class="tab active" onclick="empTab('r',this)">Nuevo Registro</button>
-      <button class="tab" onclick="empTab('h',this)">Mi Historial</button>
-      <button class="tab" onclick="empTab('c',this)">Calculadora</button>
-      <button class="tab" onclick="empTab('p',this)">Mi Perfil</button>
+      <button class="tab active" onclick="empTab('r',this,1)">Nuevo Registro</button>
+      <button class="tab" onclick="empTab('h',this,1)">Mi Historial</button>
+      <button class="tab" onclick="empTab('c',this,1)">Calculadora</button>
+      <button class="tab" onclick="empTab('p',this,1)">Mi Perfil</button>
     </div>
     <div class="content">
       <div id="empReg">
@@ -1321,17 +1330,17 @@ function renderAdmin(){
     </div>
     <nav class="tabs ad-nav">
       <div class="ad-side-brand"><div class="tb-bar"></div><div><div class="tb-name"><span class="inn">INNOVA</span> · Registro de Planilla</div><div class="tb-sub">Servicios técnicos y comerciales</div></div></div>
-      <button class="tab active" onclick="adTab('dash',this)">${AD_ICO.dash}<span>Dashboard</span></button>
-      <button class="tab" onclick="adTab('regs',this)">${AD_ICO.regs}<span>Registros</span></button>
-      <button class="tab" onclick="adTab('asist',this)">${AD_ICO.asist}<span>Asistencia</span></button>
+      <button class="tab active" onclick="adTab('dash',this,1)">${AD_ICO.dash}<span>Dashboard</span></button>
+      <button class="tab" onclick="adTab('regs',this,1)">${AD_ICO.regs}<span>Registros</span></button>
+      <button class="tab" onclick="adTab('asist',this,1)">${AD_ICO.asist}<span>Asistencia</span></button>
       ${me?.role==='admin'?`
-      <button class="tab" id="tabPend" onclick="adTab('pend',this)">${AD_ICO.pend}<span>Pendientes</span><i id="pendBadge" class="tab-bd" style="display:none"></i></button>
-      <button class="tab" onclick="adTab('prog',this)">${AD_ICO.prog}<span>Programación</span></button>
-      <button class="tab" onclick="adTab('usrs',this)">${AD_ICO.usrs}<span>Usuarios</span></button>
-      <button class="tab" onclick="adTab('asuetos',this)">${AD_ICO.asu}<span>Asuetos</span></button>
-      <button class="tab" id="tabObs" onclick="adTab('obs',this)">${AD_ICO.obs}<span>Observaciones</span><i id="obsBadge" class="tab-bd" style="display:none"></i></button>
+      <button class="tab" id="tabPend" onclick="adTab('pend',this,1)">${AD_ICO.pend}<span>Pendientes</span><i id="pendBadge" class="tab-bd" style="display:none"></i></button>
+      <button class="tab" onclick="adTab('prog',this,1)">${AD_ICO.prog}<span>Programación</span></button>
+      <button class="tab" onclick="adTab('usrs',this,1)">${AD_ICO.usrs}<span>Usuarios</span></button>
+      <button class="tab" onclick="adTab('asuetos',this,1)">${AD_ICO.asu}<span>Asuetos</span></button>
+      <button class="tab" id="tabObs" onclick="adTab('obs',this,1)">${AD_ICO.obs}<span>Observaciones</span><i id="obsBadge" class="tab-bd" style="display:none"></i></button>
       `:''}
-      <button class="tab" onclick="adTab('perfil',this)">${AD_ICO.perf}<span>Mi Perfil</span></button>
+      <button class="tab" onclick="adTab('perfil',this,1)">${AD_ICO.perf}<span>Mi Perfil</span></button>
       <div class="ad-side-usr"><div class="ad-side-av">${inicialesDe(nombreAdmin)}</div><div class="ad-side-n"><b>${nombreAdmin}</b><span>${rolLabel}</span></div><button onclick="doLogout()">Salir</button></div>
     </nav>
     <div class="content">
@@ -1429,10 +1438,10 @@ function renderAdmin(){
       </div>
       <div id="adProg" style="display:none">
         <div class="prog-subtabs">
-          <button class="prog-subtab active" id="progSubArmar" onclick="progSub('armar')">Programar</button>
-          <button class="prog-subtab" id="progSubAus" onclick="progSub('aus')">Ausencias</button>
-          <button class="prog-subtab" id="progSubHist" onclick="progSub('hist')">Historial</button>
-          <button class="prog-subtab" id="progSubCat" onclick="progSub('cat')">Catálogos</button>
+          <button class="prog-subtab active" id="progSubArmar" onclick="progSub('armar',1)">Programar</button>
+          <button class="prog-subtab" id="progSubAus" onclick="progSub('aus',1)">Ausencias</button>
+          <button class="prog-subtab" id="progSubHist" onclick="progSub('hist',1)">Historial</button>
+          <button class="prog-subtab" id="progSubCat" onclick="progSub('cat',1)">Catálogos</button>
         </div>
 
         <!-- ARMAR PROGRAMACIÓN -->
@@ -2133,8 +2142,10 @@ async function unIngreso(btn,f){
   entrando=true; btn?.classList.add('cargando'); btn?.setAttribute('aria-busy','true');
   const tx=btn?.querySelector('.lg-btn-tx'); if(tx) tx.textContent='Entrando…';
   const lento=setTimeout(()=>{ if(tx) tx.textContent='Señal lenta, espera…'; },8000);
-  try{ return await f(); }
-  finally{ clearTimeout(lento); entrando=false; btn?.classList.remove('cargando'); btn?.removeAttribute('aria-busy'); if(tx) tx.textContent='Ingresar'; }
+  const volver=()=>{ entrando=false; btn?.classList.remove('cargando'); btn?.removeAttribute('aria-busy'); if(tx) tx.textContent='Ingresar'; };
+  let ok; try{ return ok=await f(); }
+  // Si entró, el botón sigue en «Entrando…» hasta que el login ya no se ve (volvía a «Ingresar» como si no hubiera pasado nada)
+  finally{ clearTimeout(lento); if(ok) setTimeout(()=>entradaLista.then(volver)); else volver(); }
 }
 // ── PIN más seguro: ventana obligatoria cuando el PIN actual es demasiado fácil ──
 // enviar(nuevo) llama al servidor; si lo rechaza (otro PIN fácil) o se corta la señal, el mensaje se muestra aquí
@@ -2508,34 +2519,40 @@ window.cerrarNovedadesRegistro=()=>{
 };
 
 // EMP TABS
-window.empTab=(t,btn)=>{
+// El botón se marca al instante. La primera vez que se toca una pestaña, se cambia cuando su contenido ya está dibujado
+// (o a los 200 ms, con la ruedita): antes se veía un momento el encabezado solo y la lista caía después
+function cambiarVista(todas,id,cargar,tocada){
+  const turno=++turnoVista, poner=()=>{ if(turno!==turnoVista) return; yaVistas.add(id); todas.forEach(v=>v!==id&&$(v)&&hide(v)); show(id); };
+  if(!tocada||yaVistas.has(id)){ poner(); return cargar?.(); }
+  const lista=cargar?.();
+  if(!lista) return poner();
+  Promise.race([Promise.resolve(lista).catch(()=>{}),pausa(200)]).then(poner);
+}
+const VISTAS_EMP={r:'empReg',h:'empHist',c:'empCalc',p:'empPerfil'};
+window.empTab=(t,btn,tocada)=>{
   document.querySelectorAll('#employeeScreen .tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');
-  hide('empReg');hide('empHist');hide('empCalc');hide('empPerfil');
-  if(t==='r') show('empReg');
-  else if(t==='h'){show('empHist');loadHist();}
-  else if(t==='c'){show('empCalc');actualizarCalculadora();}
-  else if(t==='p'){
-    show('empPerfil');
-    $('perfilNombre').textContent=me.nombre||'';
-    $('perfilCargo').textContent=me.cargo||'Sin cargo asignado';
-    $('perfilAv').textContent=(me.nombre||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-    $('perfilUsername').textContent='@'+me.username;
-    const sedeP=sedeEfectiva(me,today());
-    $('perfilSede').textContent=sedeP?sedeP.nombre+(sedeP.temporal?' · temporal':''):'Sin sede asignada';
-    pintarAvisos('perfil');
-    $('perfilAlert').innerHTML='';
-    ['pinActual','pinNuevo','pinConfirm'].forEach(id=>{ const e=$(id); e.value=''; e.type='password'; });
-    document.querySelectorAll('#empPerfil .pf-ver').forEach(b=>b.classList.remove('visible'));
-    const box=$('perfilPinBox'); if(box) box.open=false;
-    // Estado del celular vinculado (se lee al momento, por si Madelyn lo reactivó)
-    const cel=$('perfilCelular');
-    get(ref(db,`users/${me.id}/dispositivoId`)).then(snap=>{
-      const vinc=snap.exists()?snap.val():null, local=localStorage.getItem('innova_device_id');
-      cel.textContent=!vinc?'Se vincula la primera vez que marques':(vinc===local?'Vinculado a este celular':'Vinculado a otro celular · pide a Madelyn que lo reactive');
-      cel.className=vinc&&vinc!==local?'mal':'';
-    }).catch(()=>{ cel.textContent='—'; });
-  }
+  cambiarVista(Object.values(VISTAS_EMP),VISTAS_EMP[t],{h:()=>loadHist(),c:()=>actualizarCalculadora(),p:abrirPerfil}[t],tocada);
 };
+function abrirPerfil(){
+  $('perfilNombre').textContent=me.nombre||'';
+  $('perfilCargo').textContent=me.cargo||'Sin cargo asignado';
+  $('perfilAv').textContent=(me.nombre||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+  $('perfilUsername').textContent='@'+me.username;
+  const sedeP=sedeEfectiva(me,today());
+  $('perfilSede').textContent=sedeP?sedeP.nombre+(sedeP.temporal?' · temporal':''):'Sin sede asignada';
+  const avisos=pintarAvisos('perfil');
+  $('perfilAlert').innerHTML='';
+  ['pinActual','pinNuevo','pinConfirm'].forEach(id=>{ const e=$(id); e.value=''; e.type='password'; });
+  document.querySelectorAll('#empPerfil .pf-ver').forEach(b=>b.classList.remove('visible'));
+  const box=$('perfilPinBox'); if(box) box.open=false;
+  // Estado del celular vinculado (se lee al momento, por si Madelyn lo reactivó)
+  const cel=$('perfilCelular');
+  return Promise.all([avisos, get(ref(db,`users/${me.id}/dispositivoId`)).then(snap=>{
+    const vinc=snap.exists()?snap.val():null, local=localStorage.getItem('innova_device_id');
+    cel.textContent=!vinc?'Se vincula la primera vez que marques':(vinc===local?'Vinculado a este celular':'Vinculado a otro celular · pide a Madelyn que lo reactive');
+    cel.className=vinc&&vinc!==local?'mal':'';
+  }).catch(()=>{ cel.textContent='—'; })]);
+}
 
 // CALCULADORA DE DESCUENTOS
 window.actualizarCalculadora=()=>{
@@ -3325,7 +3342,7 @@ window.marcarAsistenciaUI=async function(tipo){
     return renderMarcajeCard(avisoMarcaje('info',ICO_INFO,'Empezó un día nuevo','Revisa qué te toca marcar y vuelve a tocar el botón'));
   }
   const al=$('marcajeAlert');
-  if(al) al.innerHTML='<div class="mk-av espera"><span class="mk-av-spin"></span><div class="mk-av-tx"><span>Obteniendo tu ubicación…</span></div></div>';
+  if(al) conAlto(al,'<div class="mk-av espera"><span class="mk-av-spin"></span><div class="mk-av-tx"><span>Obteniendo tu ubicación…</span></div></div>');
   // Evita doble toque mientras se obtiene la ubicación y se guarda
   const btns=document.querySelectorAll('#marcajeCard .mk3-btn');
   btns.forEach(b=>b.disabled=true);
@@ -3337,6 +3354,7 @@ window.marcarAsistenciaUI=async function(tipo){
     // Sin aviso de texto: el punto recién marcado se anima (la tarjeta ya
     // muestra la hora y si fue a tiempo o tarde)
     try{ navigator.vibrate&&navigator.vibrate(35); }catch(_){}
+    if(al) await conAlto(al,'');
     await renderMarcajeCard('', tipo);
     // la mascota de Navidad reacciona (js/navidad-companero.js); solo el estado, nada personal
     document.dispatchEvent(new CustomEvent('innova:accion',{detail:{tipo:'marcaje',marca:tipo,estado:res?.estado||''}}));
@@ -3364,7 +3382,7 @@ window.marcarAsistenciaUI=async function(tipo){
       default:
         html=avisoMarcaje('mal',ICO_INFO,'No se pudo marcar',escHtml(e.message||'Intenta de nuevo'));
     }
-    if(al) al.innerHTML=html;
+    if(al) conAlto(al,html);
   }
 };
 
@@ -4111,46 +4129,33 @@ async function loadHist(){
 }
 
 // ADMIN TABS
-window.adTab=(t,btn)=>{
+const VISTAS_AD={dash:'adDash',regs:'adRegs',asist:'adAsist',prog:'adProg',pend:'adPend',usrs:'adUsrs',asuetos:'adAsuetos',obs:'adObs',perfil:'adPerfil'};
+window.adTab=(t,btn,tocada)=>{
+  if(['prog','usrs','asuetos','obs'].includes(t)&&!isAdmin()) return;
   document.querySelectorAll('#adminScreen .tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');
   // En cel los botones se deslizan: dejar visible el de la sección elegida
   if(btn&&window.innerWidth<900) btn.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
-  ['adDash','adRegs','adAsist','adProg','adPend','adUsrs','adPerfil','adAsuetos','adObs'].forEach(id=>{const e=$(id);if(e)hide(id);});
-  if(t==='dash'){show('adDash');loadDash();}
-  if(t==='regs'){show('adRegs');loadFiltEmps();}
-  if(t==='asist'){
-    show('adAsist');
-    const mesInput=$('asistMes');
-    if(mesInput&&!mesInput.value){
-      const now=new Date();
-      mesInput.value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
-    }
-    asistDetUid=null; show('asistListaVista'); hide('asistDetVista');
-    cargarAsistencia();
-  }
-  if(t==='prog'&&isAdmin()){show('adProg');initProgramacion();}
-  if(t==='pend'){show('adPend');loadPend();}
-  if(t==='usrs'&&isAdmin()){show('adUsrs');loadUsrs();}
-  if(t==='asuetos'&&isAdmin()){show('adAsuetos');loadAsuetos();}
-  if(t==='obs'&&isAdmin()){show('adObs');loadObservaciones();}
-  if(t==='perfil'){
-    show('adPerfil');
-    $('adPerfilNombre').textContent=me.nombre||'';
-    $('adPerfilAv').textContent=inicialesDe(me.nombre);
-    $('adPerfilRol').textContent=me.role==='asistente'?'Asistente':'Administradora';
-    $('adPerfilUsername').textContent='@'+(me.username||'');
-    if($('adPerfilSede')) $('adPerfilSede').value=me.sede||'';
-    pintarAvisos('adPerfil');
-    $('adPerfilAlert').innerHTML='';
-    ['adPinActual','adPinNuevo','adPinConfirm'].forEach(id=>{const e=$(id);if(e){e.value='';e.type='password';}});
-    document.querySelectorAll('#adPerfil .pf-ver').forEach(b=>b.classList.remove('visible'));
-    const box=$('adPerfilPinBox'); if(box) box.open=false;
-    const aud=$('auditoriaResult'); if(aud){ aud.style.display='none'; aud.innerHTML=''; }
-    pintarMiMarcajeCard();
-    if(isAdmin()) { checkMaintenance().then(on=>pintarMantenimiento(on)); pintarMusicaAdmin(); pintarCierreSesion(); }
-    pintarTema();
-  }
+  cambiarVista(Object.values(VISTAS_AD),VISTAS_AD[t],{dash:loadDash,regs:loadFiltEmps,asist:abrirAsistencia,prog:initProgramacion,pend:loadPend,usrs:loadUsrs,asuetos:loadAsuetos,obs:loadObservaciones,perfil:abrirPerfilAdmin}[t],tocada);
 };
+function abrirAsistencia(){
+  const mesInput=$('asistMes'); if(mesInput&&!mesInput.value) mesInput.value=mesActualStr();
+  asistDetUid=null; show('asistListaVista'); hide('asistDetVista');
+  return cargarAsistencia();
+}
+function abrirPerfilAdmin(){
+  $('adPerfilNombre').textContent=me.nombre||'';
+  $('adPerfilAv').textContent=inicialesDe(me.nombre);
+  $('adPerfilRol').textContent=me.role==='asistente'?'Asistente':'Administradora';
+  $('adPerfilUsername').textContent='@'+(me.username||'');
+  if($('adPerfilSede')) $('adPerfilSede').value=me.sede||'';
+  $('adPerfilAlert').innerHTML='';
+  ['adPinActual','adPinNuevo','adPinConfirm'].forEach(id=>{const e=$(id);if(e){e.value='';e.type='password';}});
+  document.querySelectorAll('#adPerfil .pf-ver').forEach(b=>b.classList.remove('visible'));
+  const box=$('adPerfilPinBox'); if(box) box.open=false;
+  const aud=$('auditoriaResult'); if(aud){ aud.style.display='none'; aud.innerHTML=''; }
+  return Promise.all([pintarAvisos('adPerfil'), pintarMiMarcajeCard(), pintarTema(),
+    ...(isAdmin()?[checkMaintenance().then(on=>pintarMantenimiento(on)), pintarMusicaAdmin(), pintarCierreSesion()]:[])]);
+}
 
 // Nombre de una persona en las pantallas de la oficina: sale de la lista de usuarios. El que trae cada registro lo escribió
 // el celular del empleado (podría decir el de otra persona) y no cambia cuando la oficina corrige un nombre.
@@ -4474,15 +4479,14 @@ window.aprobarTodasHE=async(uid)=>{
   loadPend();
 };
 
-window.aprobarVacacionesPend=async(uid,key)=>{
-  await enviarCambio(update(ref(db,`registros/${uid}/${key}`),{estadoEspecial:'aprobado',revisadoEspEn:Date.now()}));
-  loadPend();
-};
-
+// Se aprueba con un toque y la siguiente solicitud sube a ese lugar: por un instante la lista no responde, para que un
+// doble toque no apruebe también la de la otra persona
 window.aprobarEspecialPend=async(uid,key)=>{
   await enviarCambio(update(ref(db,`registros/${uid}/${key}`),{estadoEspecial:'aprobado',revisadoEspEn:Date.now()}));
-  loadPend();
+  await loadPend();
+  const l=$('pendList'); if(l){ l.style.pointerEvents='none'; setTimeout(()=>{ l.style.pointerEvents=''; },500); }
 };
+window.aprobarVacacionesPend=window.aprobarEspecialPend;
 
 let permisoKey=null, permisoRemunerado=true, permisoCallback=null;
 window.abrirAprobarPermiso=(uid,key,nombre,fecha,cb)=>{
@@ -4647,13 +4651,17 @@ window.abrirPerfilEmp=async(uid, nombre, mesInicial)=>{
   perfilEmpUID=uid;
   const u=(await getUsers()).find(x=>x.id===uid)||{};
   const nom=u.nombre||nombre||'';
-  hide('regsLista'); show('adEmpPerfil');
   $('adEmpNombre').textContent=nom;
   $('adEmpCargo').textContent=u.cargo||'';
   $('adEmpAv').textContent=inicialesDe(nom);
   $('adEmpMes').value=mesInicial||regsMes||mesActualStr();
+  // Se pasa a la persona cuando ya está dibujada (o a los 250 ms, con la ruedita): así no se ve un instante en blanco
+  const lista=cargarPerfilEmpleado();
+  await Promise.race([lista,pausa(250)]);
+  if(perfilEmpUID!==uid) return;
+  hide('regsLista'); show('adEmpPerfil');
   window.scrollTo(0,0);
-  await cargarPerfilEmpleado();
+  await lista;
 };
 
 window.perfilMesNav=(delta)=>{
@@ -5870,13 +5878,17 @@ async function companerosDe(uid, r){
 const chipsCompaneros=(lista,fecha)=>lista.map(c=>`<button class="cmp-chip" onclick="event.stopPropagation();verCompanero('${c.uid}','${fecha}')" title="${c.fuente==='prog'?'Mismo grupo en la programación':'Lo nombra en sus actividades'}"><i>${escHtml(inicialesDe(c.nombre))}</i>${escHtml(c.nombre.split(' ').slice(0,2).join(' '))}<span>›</span></button>`).join('');
 // Hoja rápida con lo que puso el compañero ese día (y su marcaje)
 window.cerrarComp=()=>{ const m=$('moComp'); if(!m) return; m.removeAttribute('id'); m.classList.remove('open'); setTimeout(()=>m.remove(),250); };
+let compN=0;
 window.verCompanero=async(uid,fecha)=>{
-  document.getElementById('moComp')?.remove();
+  const n=++compN; $('moComp')?.remove();
   const mo=document.createElement('div'); mo.className='mo open cmp-mo'; mo.id='moComp';
   mo.innerHTML=`<div class="modal ds"><div class="ds-grab"></div><div id="moCompC"><div class="spin"></div></div><button class="btn btn-gh ds-cerrar" onclick="cerrarComp()">Cerrar</button></div>`;
   mo.addEventListener('click',e=>{ if(e.target===mo) cerrarComp(); });
+  const datos=Promise.all([getUsers(), get(ref(db,`registros/${uid}`)), obtenerMarcajeDia(db,{ref,get},uid,fecha).catch(()=>null)]);
+  await Promise.race([datos.catch(()=>{}),pausa(250)]);   // se abre ya con lo que puso (o con la ruedita, si tarda)
+  if(!me||n!==compN) return;
   document.body.appendChild(mo);
-  const [users, snap, marc]=await Promise.all([getUsers(), get(ref(db,`registros/${uid}`)), obtenerMarcajeDia(db,{ref,get},uid,fecha).catch(()=>null)]);
+  const [users, snap, marc]=await datos;
   const u=users.find(x=>x.id===uid);
   const regs=snap.exists()?Object.entries(snap.val()).map(([k,v])=>({...v,key:k})).filter(x=>x&&x.fecha===fecha):[];
   const r=regs.find(x=>ocupaDia(x,fecha))||regs[0];
@@ -7137,16 +7149,13 @@ async function initProgramacion(){
   await cargarProgramacionFecha(progFecha);
 }
 
-window.progSub=(cual)=>{
-  ['armar','aus','hist','cat'].forEach(s=>{
-    const btn=$('progSub'+s.charAt(0).toUpperCase()+s.slice(1));
-    const panel=$('prog'+s.charAt(0).toUpperCase()+s.slice(1));
-    if(btn) btn.classList.toggle('active', s===cual);
-    if(panel) panel.style.display = s===cual?'':'none';
-  });
-  if(cual==='cat') renderCatalogos();
-  if(cual==='hist') renderHistorialProg();
-  if(cual==='aus') renderAusencias();
+const VISTAS_PROG={armar:'progArmar',aus:'progAus',hist:'progHist',cat:'progCat'};
+window.progSub=(cual,tocada)=>{
+  Object.keys(VISTAS_PROG).forEach(s=>$('progSub'+s.charAt(0).toUpperCase()+s.slice(1))?.classList.toggle('active', s===cual));
+  const paneles=Object.values(VISTAS_PROG), cargar={cat:renderCatalogos,hist:renderHistorialProg,aus:renderAusencias}[cual];
+  // al abrir la pestaña Programación esto corre dentro de su propio cambio de vista: ese no se interrumpe
+  if(tocada) cambiarVista(paneles,VISTAS_PROG[cual],cargar,tocada);
+  else{ paneles.forEach(v=>{ $(v).style.display=v===VISTAS_PROG[cual]?'':'none'; }); cargar?.(); }
 };
 
 // ── ARMAR PROGRAMACIÓN ──
@@ -7158,7 +7167,8 @@ window.progSub=(cual)=>{
 // Si la carga falla, el tablero sigue bloqueado (guardar ahí borraría lo que sí hay en la base).
 async function cargarProgramacionFecha(fecha){
   const n=++progCargaN;
-  progFecha=fecha; progCargando=true; bloquearTableroProg(true); estadoGuardadoProg('carga');
+  progFecha=fecha; progCargando=true; bloquearTableroProg(true);
+  const aviso=setTimeout(()=>{ if(n===progCargaN) estadoGuardadoProg('carga'); },250);   // si llega enseguida, ni se nota
   try{
     const [prog,users]=await Promise.all([
       obtenerProgramacion(db,{ref,get},fecha),
@@ -7173,12 +7183,12 @@ async function cargarProgramacionFecha(fecha){
     progEmpleados = users.filter(u=>u.role==='empleado'&&(u.activo===true||u.activo==='true'));
     await cargarAusentesProg(fecha);
     if(n!==progCargaN) return;
-    progCargando=false; estadoGuardadoProg(prog?.actualizado?'guardadoAntes':'',prog?.actualizado);
+    clearTimeout(aviso); progCargando=false; estadoGuardadoProg(prog?.actualizado?'guardadoAntes':'',prog?.actualizado);
     renderArmar(); bloquearTableroProg(false);
     escucharProgEnVivo(fecha);
   }catch(e){
     if(n!==progCargaN) return;
-    console.warn('[programación] no se pudo cargar', fecha, e);
+    clearTimeout(aviso); console.warn('[programación] no se pudo cargar', fecha, e);
     estadoGuardadoProg('errorCarga',e);
   }
 }
@@ -8808,7 +8818,7 @@ window.cargarMiMarcaje=async()=>{
 window.toggleAuditoria=async()=>{
   const cont=$('auditoriaResult'); if(!cont) return;
   if(cont.style.display!=='none'){ cont.style.display='none'; return; }
-  cont.style.display=''; cont.innerHTML='<div class="spin"></div>';
+  cont.innerHTML=''; cont.style.display=''; cargando(cont);
   try{
     const [regs,users]=await Promise.all([getAllRegs(),getUsers()]);
     const porId=Object.fromEntries(users.map(u=>[u.id,u]));

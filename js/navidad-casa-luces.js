@@ -198,6 +198,8 @@
     document.querySelectorAll('.lz-host').forEach(function(e){ e.classList.remove('lz-host','lz-lleno','lz-corre'); });
     document.documentElement.classList.remove('nvc-luces');
   }
+  var enVista='';
+  function vista(){ var s=pantalla(), v=s&&[].find.call(s.querySelectorAll('.content>div[id]'),function(e){ return e.offsetWidth>0; }); return v?v.id:''; }
   function pronto(){ clearTimeout(pend); pend=setTimeout(function(){ if(listo) decorar(); },120); }
   // nunca de inmediato: si otro módulo cambia una clase de <html> al ver nuestros cambios, no se arma un ciclo
   function revisar(){ if(activo()){ if(!listo){ listo=true; pronto(); } } else if(listo){ listo=false; clearTimeout(pend); quitar(); } }
@@ -207,7 +209,8 @@
     return !(t.classList&&(t.classList.contains('lz')||t.classList.contains('lz-ic')||t.classList.contains('lz-host')||t.classList.contains('lz-tira')||t.classList.contains('lz-menu-h'))); }
   function iniciar(){
     new MutationObserver(revisar).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-    new MutationObserver(function(ms){ if(listo&&ms.some(ajeno)) pronto(); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-pressed']});
+    // al cambiar de pestaña las luces salen en ese mismo cuadro; lo demás, con calma
+    new MutationObserver(function(ms){ if(!listo||!ms.some(ajeno)) return; var v=vista(); if(v!==enVista){ enVista=v; clearTimeout(pend); decorar(); } else pronto(); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-pressed']});
     setInterval(function(){ if(listo&&!document.hidden) pronto(); },60000);   // el avance de la jornada en el marcaje
     var tm=0; window.addEventListener('resize',function(){ if(!listo) return; clearTimeout(tm); tm=setTimeout(decorar,250); });
     revisar();

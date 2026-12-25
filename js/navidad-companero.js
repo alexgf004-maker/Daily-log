@@ -276,7 +276,11 @@ function focus(){
   regulate();schedule();
 }
 function init(){
-  observer=new MutationObserver(function(records){if(records.some(function(r){return !r.target.closest?.('.nv-mascota-interior,.nv-bota-tirada,.nv-soplo-entorno');}))schedule();});
+  observer=new MutationObserver(function(records){
+    if(!records.some(function(r){return !r.target.closest?.('.nv-mascota-interior,.nv-bota-tirada,.nv-soplo-entorno');}))return;
+    // Otra pestaña u otro encabezado a la vista: se pasa en ese mismo cuadro (llegaba 40 ms después y el texto se acomodaba a la vista)
+    if(mount&&screen?.classList.contains('active')&&header(screen)!==hero){clearTimeout(pending);sync();}else schedule();
+  });
   observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
   var app=document.getElementById('appContainer');if(app)observer.observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
   document.addEventListener('focusin',focus);document.addEventListener('focusout',function(){setTimeout(focus,0);});

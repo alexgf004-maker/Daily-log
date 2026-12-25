@@ -97,6 +97,8 @@
   }
   function revisar(){ pend=0; var on=document.documentElement.classList.contains('nav-pre');
     if(on&&!listo) armar(); else if(on) decorar(); else if(listo) quitar(); }
+  // un encabezado nuevo se decora en ese mismo cuadro; lo demás, con calma
+  function falta(){ return [].some.call(document.querySelectorAll(HEROES),function(h){ return !h.classList.contains('nvd-hero'); }); }
   function pronto(){ if(!pend) pend=setTimeout(revisar,250); }
 
   /* ── «Responde al toque» ──
@@ -259,7 +261,7 @@
   function iniciar(){
     new MutationObserver(revisar).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
     // las pantallas se vuelven a pintar (encabezados nuevos): se revisa con calma, no en cada cambio
-    new MutationObserver(function(){ if(listo) pronto(); }).observe(document.body,{childList:true,subtree:true});
+    new MutationObserver(function(){ if(!listo) return; if(falta()){ clearTimeout(pend); revisar(); } else pronto(); }).observe(document.body,{childList:true,subtree:true});
     revisar();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',iniciar); else iniciar();

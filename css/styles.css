@@ -49,6 +49,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
 }
 
 .screen{display:none;flex-direction:column;min-height:100vh}
+/* Nada de adentro ensancha la página: si algo se asoma a un lado, el teléfono encoge toda la pantalla para que quepa */
+#employeeScreen,#adminScreen{overflow-x:clip}
 .screen.active{display:flex}
 /* La pantalla de antes se queda encima mientras se arma la de adentro (entrarSuave en index.html) y se funde */
 .screen.encima{display:flex;position:fixed!important;inset:0;z-index:500!important;height:100%;min-height:0;overflow-y:auto}
@@ -233,12 +235,12 @@ tbody tr:hover td{background:var(--bluelt)}
   .mo:not(.open){background-color:rgba(15,23,42,0);backdrop-filter:none;pointer-events:none}
   .mo .modal{transition:transform .2s ease-in,opacity .15s}
   .mo:not(.open) .modal{transform:scale(.97) translateY(6px);opacity:0}
-  @media (max-width:699px){.mo:not(.open) .modal:is(.ds,.sx){transform:translateY(100%);opacity:1}}
+  @media (max-width:699px){.mo:not(.open,.cmp-mo) .modal:is(.ds,.sx){transform:translateY(100%);opacity:1}}
 }
 /* Lo que se quita de la página (quitar() en index.html) se desvanece en vez de desaparecer */
 .se-va{opacity:0!important;pointer-events:none!important;animation:none!important;transition:opacity .18s!important}
 .modal{background:#fff;border-radius:14px;padding:26px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 48px rgba(0,0,0,.2);animation:mi .18s ease}
-@keyframes mi{from{opacity:0;transform:scale(.97) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes mi{from{opacity:0;transform:scale(.97) translateY(6px)}35%{opacity:1}to{opacity:1;transform:scale(1) translateY(0)}}
 .modal-title{font-size:16px;font-weight:700;color:var(--text);margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--gray200)}
 .modal-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 
@@ -258,7 +260,7 @@ tbody tr:hover td{background:var(--bluelt)}
 .spin.ya{animation-delay:0s}
 /* Ventanita de espera (js/espera.js): una hojita que se llena de colores mientras se arma el archivo. Solo se mueven
    transform y opacity, así no se traba aunque el teléfono esté ocupado */
-.esp{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(15,23,42,.6);touch-action:none;outline:none;animation:espFondo .18s ease both}
+.esp{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(15,23,42,.6);touch-action:none;outline:none;animation:espVelo .2s ease both}
 .esp-caja{width:100%;max-width:310px;padding:24px 22px 12px;border-radius:24px;background:#fff;text-align:center;box-shadow:0 26px 60px -12px rgba(2,8,23,.5);animation:espCaja .32s cubic-bezier(.2,.9,.3,1.15) both}
 .esp-hoja{position:relative;width:150px;margin:0 auto 18px;padding:7px;display:grid;grid-template-columns:28px repeat(6,1fr);gap:4px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px var(--gray200),0 12px 24px -10px rgba(30,58,95,.35)}
 .esp-hoja b{grid-column:1/-1;height:13px;margin:-1px -1px 1px;border-radius:7px 7px 4px 4px;background:linear-gradient(90deg,var(--top),var(--blue))}
@@ -283,7 +285,8 @@ tbody tr:hover td{background:var(--bluelt)}
 .esp.fuera{opacity:0;transition:opacity .2s;pointer-events:none}
 .esp.fuera .esp-caja{transform:scale(.96);transition:transform .2s;animation:none}
 @keyframes espFondo{from{opacity:0;visibility:hidden}}
-@keyframes espCaja{from{opacity:0;transform:translateY(18px) scale(.94)}}
+@keyframes espVelo{from{background-color:rgba(15,23,42,0)}}
+@keyframes espCaja{from{opacity:0;transform:translateY(18px) scale(.94)}30%{opacity:1}}
 @keyframes espLate{from{opacity:.12;transform:scale(.45)}to{opacity:.5;transform:scale(.8)}}
 @media (prefers-reduced-motion:reduce){.esp,.esp-caja,.esp-hoja i.sigue::before{animation-duration:.01s;animation-iteration-count:1}}
 /* Aviso de poca señal en la pantalla del logo (todas tienen fondo oscuro) */
@@ -995,7 +998,7 @@ html:not(.tema-halloween):not(.nav-casa):not(.nav-ano) .dtile.t-a :is(.v,.l,.go)
 .rm-btns button{flex:1;height:46px;border:none;border-radius:13px;font:800 14px var(--sans);cursor:pointer}
 .rm-b2{background:var(--gray100);color:var(--text)}
 .rm-b1{background:var(--blue);color:#fff}
-@keyframes rmPop{from{opacity:0;transform:translate(-50%,-46%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes rmPop{from{opacity:0;transform:translate(-50%,-46%) scale(.94)}30%{opacity:1}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 @keyframes rmFade{from{opacity:0}to{opacity:1}}
 
 /* Aviso de cierre de mes */
@@ -1058,7 +1061,7 @@ html:not(.tema-halloween):not(.nav-casa):not(.nav-ano) .dtile.t-a :is(.v,.l,.go)
 .pg-gd.error{background:#fee2e2;color:#991b1b;flex-wrap:wrap;justify-content:center;text-align:center;border-radius:12px;padding:6px 10px}
 .pg-gd button{border:none;border-radius:14px;padding:4px 10px;font:800 11.5px var(--sans);background:#b91c1c;color:#fff;cursor:pointer;pointer-events:auto}
 #progArmarBody.pg-cargando{pointer-events:none}
-#progArmarBody.pg-cargando>*:not(.pg-hero){opacity:.45;transition:opacity .2s}
+#progArmarBody.pg-cargando>*:not(.pg-hero){opacity:.45;transition:opacity .2s .25s}
 #progArmarBody.pg-cargando .pg-hero .rg-mnav{pointer-events:auto}
 .pg-acts button{flex:1;font:800 12px var(--sans);padding:9px 4px;border-radius:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;cursor:pointer}
 .pg-acts button.w{background:#fff;color:#1d4ed8;border-color:#fff}

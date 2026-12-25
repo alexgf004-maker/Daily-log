@@ -86,6 +86,8 @@
     document.querySelectorAll('.nvc-hero').forEach(function(h){ h.classList.remove('nvc-hero'); h.removeAttribute('data-nvc'); });
     quitarNoche();
   }
+  // un encabezado nuevo a la vista se decora en ese mismo cuadro; lo demás, con calma
+  function falta(){ return activo()&&[].some.call(document.querySelectorAll(HEROES),function(h){ return !h.classList.contains('nvc-hero')&&h.offsetWidth>0; }); }
   function pronto(){ clearTimeout(pend); pend=setTimeout(function(){ if(activo()) decorar(); },120); }
   function revisar(){ if(activo()){ listo=true; decorar(); } else if(listo){ listo=false; quitar(); } }
 
@@ -170,7 +172,7 @@
   function iniciar(){
     new MutationObserver(revisar).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
     // las pantallas se vuelven a pintar (encabezados nuevos) o se cambia de pantalla: se revisa con calma
-    new MutationObserver(function(){ if(listo) pronto(); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    new MutationObserver(function(){ if(!listo) return; if(falta()){ clearTimeout(pend); decorar(); } else pronto(); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
     revisar();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',iniciar); else iniciar();

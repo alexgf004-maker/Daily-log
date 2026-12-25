@@ -64,5 +64,3 @@ export function cargando(el,{vaciar=false}={}){   // vaciar: lo que se veía es 
   el._carga=fin;
   if(vaciar) rueda(''); else{ mirar(); t=setTimeout(()=>rueda(' ya'),250); }
 }
-// Para cuando el resultado es «nada que mostrar» y ahí ya no había nada
-export const listo=el=>el?._carga?.();

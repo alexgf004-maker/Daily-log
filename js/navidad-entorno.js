@@ -141,7 +141,7 @@ function createDialogue(anchor,options){
     var container=options.container(),svg=anchor.querySelector('svg'),head=svg?.querySelector?.('#'+(options.idPrefix||'')+'head');
     var h=head?.getBoundingClientRect?.()||anchor.getBoundingClientRect?.(),r=container?.getBoundingClientRect?.();
     if(!h||!r||!r.width)return;
-    var origin=node.offsetParent||container,o=origin.getBoundingClientRect(),b=node.getBoundingClientRect(),scroll=origin.scrollTop||0,cx=h.left+h.width/2;
+    var origin=node.offsetParent||container,o=origin.getBoundingClientRect(),b={width:node.offsetWidth,height:node.offsetHeight},scroll=origin.scrollTop||0,cx=h.left+h.width/2;
     var left=Math.max(10,Math.min(r.width-b.width-10,cx-r.left-b.width*.65));
     var card=options.inside?(anchor.parentElement?.getBoundingClientRect?.()||r):null;
     var top=options.inside?card.top-o.top-b.height*.62+scroll:Math.max(8-o.top+scroll,h.top-o.top-b.height-12+scroll);   // adentro: montado en la orilla de arriba de la tarjeta, sin tapar el título
