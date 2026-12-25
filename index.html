@@ -4013,13 +4013,17 @@ window.adTab=(t,btn)=>{
   }
 };
 
+// Nombre de una persona en las pantallas de la oficina: sale de la lista de usuarios. El que trae cada registro lo escribió
+// el celular del empleado (podría decir el de otra persona) y no cambia cuando la oficina corrige un nombre.
+let _nombres=new Map();
+const nombreDe=(uid,alt)=>_nombres.get(uid)||alt||uid;
 async function getAllRegs(forzar=true){
-  const raw=await getRegistrosAll(forzar);
+  const [raw]=await Promise.all([getRegistrosAll(forzar), getUsers().catch(()=>null)]);
   const a=[];
   for(const [uid,regs] of Object.entries(raw)){
     if(regs && typeof regs==='object'){
       for(const [k,v] of Object.entries(regs)){
-        if(v && typeof v==='object') a.push({...v,key:k,userId:uid});   // la clave y el dueño salen de la base, no del registro
+        if(v && typeof v==='object') a.push({...v,key:k,userId:uid,userName:nombreDe(uid,v.userName)});   // la clave, el dueño y su nombre no salen del registro
       }
     }
   }
@@ -4041,6 +4045,7 @@ async function getUsers(forzar){
       }
     }
     _usersCache=a; _usersCacheAt=Date.now();
+    _nombres=new Map(a.filter(u=>u.nombre).map(u=>[u.id,u.nombre]));
     return a;
   }).finally(()=>{ _usersVuelo=null; });
   return _usersVuelo;
@@ -4381,7 +4386,7 @@ function rejPreparar(){
   $('moRej').classList.add('open');
   get(ref(db,`registros/${k.uid}/${k.key}`)).then(snap=>{
     if(rejKey!==k||!snap.exists()) return;
-    const r=snap.val(), nombre=r.userName||k.uid, d=new Date(r.fecha+'T12:00:00');
+    const r=snap.val(), nombre=nombreDe(k.uid,r.userName), d=new Date(r.fecha+'T12:00:00');
     const minHE=r.minHE||(r.heInicio&&r.heFin?minutosEntre(r.heInicio,r.heFin):0);
     const det=k.tipo==='he'?[r.heInicio&&r.heFin?`${escHtml(r.heInicio)}–${escHtml(r.heFin)}`:(r.horaEntrada&&r.horaSalida?`${escHtml(r.horaEntrada)}–${escHtml(r.horaSalida)}`:''),minHE?fmtMin(minHE)+' extra':'Horas extra'].filter(Boolean).join(' · ')
       :k.tipo==='viatico'?escHtml(r.actividades||'Viático')
@@ -4659,7 +4664,7 @@ window.cargarPerfilEmpleado=async()=>{
           ${r.motivoRechazoEspecial?`<div class="rg-it-nota r"><b>Motivo rechazo:</b> ${escHtml(r.motivoRechazoEspecial)}</div>`:''}
           ${isAdmin()&&pendEspecial?`<div class="rg-it-acc">
             ${r.tipoDia==='permiso'
-              ?`<button class="btn btn-g btn-xs" onclick="abrirAprobarPermiso('${uid}','${escJs(r.key)}','${escJs(r.userName||'')}','${escJs(r.fecha)}',cargarPerfilEmpleado)">✓ Aprobar</button>`
+              ?`<button class="btn btn-g btn-xs" onclick="abrirAprobarPermiso('${uid}','${escJs(r.key)}','${escJs(nombreDe(uid,r.userName))}','${escJs(r.fecha)}',cargarPerfilEmpleado)">✓ Aprobar</button>`
               :r.tipoDia==='vacaciones'
               ?`<button class="btn btn-g btn-xs" onclick="aprobarVacaciones('${uid}','${escJs(r.key)}')">✓ Aprobar vacaciones</button>`
               :`<button class="btn btn-g btn-xs" onclick="aprobarEspecial('${uid}','${escJs(r.key)}')">✓ Aprobar</button>`}
@@ -4681,7 +4686,7 @@ window.cargarPerfilEmpleado=async()=>{
       isAdmin()&&pendiente?`<button class="btn btn-g btn-xs" onclick="aprobarHEyRefresh('${uid}','${escJs(r.key)}')">✓ Aprobar HE</button><button class="btn btn-gh btn-xs" onclick="openRej('${uid}','${escJs(r.key)}','he')">Rechazar HE</button>`:'',
       isAdmin()&&r.he&&eh==='aprobado'?`<button class="btn btn-gh btn-xs" onclick="aprobarHEyRefresh('${uid}','${escJs(r.key)}')">Ajustar horas</button>`:'',
       isAdmin()&&r.viatico&&ev!=='rechazado'?`<button class="btn btn-gh btn-xs" onclick="openRej('${uid}','${escJs(r.key)}','viatico')">Anular viático</button>`:'',
-      !isAdmin()?`<button class="btn btn-gh btn-xs" onclick="openObs('${uid}','${escJs(r.key)}','${escJs(r.userName||'')}','${escJs(r.fecha)}')">Observación</button>`:''
+      !isAdmin()?`<button class="btn btn-gh btn-xs" onclick="openObs('${uid}','${escJs(r.key)}','${escJs(nombreDe(uid,r.userName))}','${escJs(r.fecha)}')">Observación</button>`:''
     ].join('');
     return `<div class="rg-it${pendiente?' pend':''}"${idDia(r.fecha)}>
       ${fechaCol(r.fecha)}
@@ -4994,7 +4999,7 @@ async function abrirAprobarHE(uid,key,cb){
   $('heAprobHoras').value=Math.floor(actual/60);
   $('heAprobMins').value=actual%60;
   $('heAprobNota').value=heYaAprobada&&r.heAjustada?(r.notaAjusteHE||''):'';
-  const nombre=r.userName||uid, f=fmtLong(r.fecha).replace(',','').replace(/ de \d{4}$/,'');
+  const nombre=nombreDe(uid,r.userName), f=fmtLong(r.fecha).replace(',','').replace(/ de \d{4}$/,'');
   $('moHEKicker').textContent=heYaAprobada?'YA APROBADAS · AJUSTE':'HORAS EXTRA';
   $('moHETitulo').textContent=heYaAprobada?'Ajustar horas extra':'Aprobar horas extra';
   $('moHEInfo').innerHTML=`<div class="he-per"><span class="pd-av">${escHtml(inicialesDe(nombre))}</span>
@@ -5109,7 +5114,7 @@ window.exportarEmpleadoIndividual=async()=>{
   const viat=items.filter(r=>r.viatico&&r.estadoViatico!=='rechazado').length;
   const minHE=items.filter(r=>r.he&&r.estadoHE==='aprobado').reduce((a,r)=>a+(r.minHEAprobado!==undefined?r.minHEAprobado:(r.minHE||0)),0);
   const h=Math.floor(minHE/60),m=minHE%60;
-  const nombre=items[0]?.userName||perfilEmpUID;
+  const nombre=nombreDe(perfilEmpUID,items[0]?.userName);
   const [y,mo]=mes.split('-');
   const nomMes=new Date(parseInt(y),parseInt(mo)-1,1).toLocaleDateString('es-SV',{month:'long',year:'numeric'});
   const ws=XLSX.utils.aoa_to_sheet([
@@ -5791,7 +5796,7 @@ window.openDet=async(uid,key,fromAdmin)=>{
   }
   const verNombre=fromAdmin===true||isAdmin();
   $('moDetContent').innerHTML=`
-    ${verNombre?`<div class="ds-emp">${escHtml(r.userName||uid)}</div>`:''}
+    ${verNombre?`<div class="ds-emp">${escHtml(nombreDe(uid,r.userName))}</div>`:''}
     <div class="ds-t">${titulo}</div>
     ${sub.length?`<div class="ds-s">${sub.join(' · ')}</div>`:'<div style="height:10px"></div>'}
     <div class="ds-chips">${chips}</div>
