@@ -101,7 +101,19 @@
   /* ── pólvora (motor en js/navidad-ano-polvora.js) ── */
   var AP=window.AnoPolvora;
   function cieloDe(e){ if(!e.P||e.PW!==e.W||e.PH!==e.H){ if(e.P) e.P.tam(e.W,e.H); else e.P=AP.crear(e.ctx,e.W,e.H); e.PW=e.W; e.PH=e.H; } return e.P; }
-  function lanzar(e,x,y){ if(!AP) return; var P=cieloDe(e), tuyo=x!=null, az=AP.alAzar(), tx=tuyo?x:e.W*(.1+Math.random()*.8);
+  // dónde termina el texto del encabezado (título, subtítulo, «Faltan…», botones): los cohetes solos estallan a su
+  // derecha para no tapar lo que se lee; se mide de nuevo cada 3 s por si cambió el texto o el ancho
+  function finTexto(e){ var ahora=Date.now(); if(e.ftT&&ahora-e.ftT<3000) return e.ft; e.ftT=ahora;
+    var b=e.h.getBoundingClientRect(), der=0;
+    e.h.querySelectorAll('*').forEach(function(el){ if(el.closest('.nvad-fondo,.nvad-pol,.nvad-esc,.nv-mascota,svg,canvas')) return;
+      var t=false; for(var n=el.firstChild;n;n=n.nextSibling) if(n.nodeType===3&&n.nodeValue.trim()){ t=true; break; }
+      if(!t&&!/^(BUTTON|INPUT|SELECT)$/.test(el.tagName)) return;
+      var r=el.getBoundingClientRect(); if(!r.width||r.top-b.top>e.H*.62) return;
+      var rg=document.createRange(); try{ rg.selectNodeContents(el); var rr=rg.getBoundingClientRect(); if(rr.width) r=rr; }catch(_){}
+      der=Math.max(der,r.right-b.left); });
+    return e.ft=der; }
+  function xLibre(e){ var d=finTexto(e)+40, fin=e.W*.94; return fin-d>e.W*.18?d+Math.random()*(fin-d):e.W*(.1+Math.random()*.8); }
+  function lanzar(e,x,y){ if(!AP) return; var P=cieloDe(e), tuyo=x!=null, az=AP.alAzar(), tx=tuyo?x:xLibre(e);
     var ty=tuyo?y:e.H*(.14+Math.random()*(e.terr?.28:.22));
     P.cohete({x0:tx+(Math.random()-.5)*30,y0:e.H+4,x:tx,y:ty,tipo:az.tipo,cols:az.cols,escala:Math.max(.45,Math.min(.9,e.H/320))*(tuyo?1.15:1),dur:tuyo?560:650+Math.random()*300,
       alEstallar:tuyo?function(cx,cy){ var ahora=Date.now(), pant=adentro(); if(pant&&ahora-ultAviso>6000){ ultAviso=ahora; var b=e.h.getBoundingClientRect();

@@ -1362,5 +1362,28 @@ html.nav-ano .dtile.t-b::after{background-image:url("data:image/svg+xml,%3Csvg x
 html.nav-ano .dtile.t-a::after{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cg stroke=%22%23fff%22 stroke-width=%222.2%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8 8h11l-1 9a4.5 4.5 0 0 1-9 0z%22 transform=%22rotate%28-14 13 16%29%22/%3E%3Cpath d=%22M29 8h11l-1 9a4.5 4.5 0 0 1-9 0z%22 transform=%22rotate%2814 35 16%29%22/%3E%3Cpath d=%22M15 23l2 15M33 23l-2 15M12 40h9M27 40h9M24 4v4M19 6l2 3M29 6l-2 3%22/%3E%3C/g%3E%3C/svg%3E")}
 /* tarjetas: cinta de confeti en el borde de arriba */
 html.nav-ano :is(#employeeScreen,#adminScreen) :is(.card,.fx-card,.mk3){background:repeating-linear-gradient(90deg,#ffb02e 0 10px,#0000 10px 16px,#e8433a 16px 26px,#0000 26px 32px,#7a3fb0 32px 42px,#0000 42px 48px,#3ec98a 48px 58px,#0000 58px 64px) 0 0/100% 3px no-repeat,linear-gradient(180deg,#fffaf3,#fff1e4)}
+/* ventanas: la cinta de confeti arriba; avisos del mes con cielo estrellado (el cierre conserva su urgencia:
+   naranja de mecha si faltan días, rojo si cierra mañana u hoy; antes quedaba morado); el día que se toca en el
+   calendario se resalta en durazno (era azul) */
+html.nav-ano :is(.mo .modal,.us-sheet){background:repeating-linear-gradient(90deg,#ffb02e 0 10px,#0000 10px 16px,#e8433a 16px 26px,#0000 26px 32px,#7a3fb0 32px 42px,#0000 42px 48px,#3ec98a 48px 58px,#0000 58px 64px) 0 0/100% 3px no-repeat,#fff}
+html.nav-ano .pn-card{background:repeating-linear-gradient(90deg,#ffb02e 0 10px,#0000 10px 16px,#e8433a 16px 26px,#0000 26px 32px,#7a3fb0 32px 42px,#0000 42px 48px,#3ec98a 48px 58px,#0000 58px 64px) 0 0/100% 3px no-repeat,linear-gradient(180deg,#fffaf3,#fff)}
+html.nav-ano .rm-card{background:linear-gradient(180deg,#fffaf3,#fff)}
+html.nav-ano .rm-hd{background:radial-gradient(1px 1px at 8% 22%,#fff 98%,#0000),radial-gradient(1.2px 1.2px at 21% 70%,#fffc 98%,#0000),radial-gradient(1px 1px at 37% 14%,#fffa 98%,#0000),radial-gradient(1.4px 1.4px at 55% 48%,#fff 98%,#0000),radial-gradient(1px 1px at 68% 18%,#fffc 98%,#0000),radial-gradient(1.2px 1.2px at 82% 64%,#fffa 98%,#0000),radial-gradient(1px 1px at 93% 30%,#fff 98%,#0000),linear-gradient(120deg,#07061c 0%,#3a1f6b 100%)}
+html.nav-ano .rm-hd.cm-hd{background:radial-gradient(1px 1px at 8% 22%,#fff 98%,#0000),radial-gradient(1.2px 1.2px at 21% 70%,#fffc 98%,#0000),radial-gradient(1px 1px at 37% 14%,#fffa 98%,#0000),radial-gradient(1.4px 1.4px at 55% 48%,#fff 98%,#0000),radial-gradient(1px 1px at 68% 18%,#fffc 98%,#0000),radial-gradient(1.2px 1.2px at 82% 64%,#fffa 98%,#0000),radial-gradient(1px 1px at 93% 30%,#fff 98%,#0000),linear-gradient(120deg,#7a2a12 0%,#c2410c 55%,#ff7a2e 100%)}
+html.nav-ano .rm-hd.cm-hd.urgente{background:radial-gradient(1px 1px at 8% 22%,#fff 98%,#0000),radial-gradient(1.2px 1.2px at 21% 70%,#fffc 98%,#0000),radial-gradient(1px 1px at 37% 14%,#fffa 98%,#0000),radial-gradient(1.4px 1.4px at 55% 48%,#fff 98%,#0000),radial-gradient(1px 1px at 68% 18%,#fffc 98%,#0000),radial-gradient(1.2px 1.2px at 82% 64%,#fffa 98%,#0000),radial-gradient(1px 1px at 93% 30%,#fff 98%,#0000),linear-gradient(120deg,#5a0f1a 0%,#b4231c 55%,#ef4b3a 100%)}
+/* grises fríos (pizarra) que quedaban en controles y bordes: pasan a crema/arena para ir con las tarjetas color
+   papel; con :where para no ganarle a los estados (elegido, foco, error) que ya pinta cada componente */
+:where(.nav-ano) :is(.pd-seg,.prog-subtabs,.fx-tipo){background:#f3e8db}
+:where(.nav-ano) .mk3-dot.off{background:#f7efe5;border-color:#e6d6c2}
+:where(.nav-ano) :is(.ag-av,.ag-mini){background:#f3e8db}
+:where(.nav-ano) :is(#employeeScreen,#adminScreen) button:where(.rg-mnav button,.hist-nav button){background:#f7efe5}
+:where(.nav-ano) :is(.fx-chip,.hl-m,.ai-bo,.ai-bo-tot,.ai-bo-row,.cl-mon,.cl-card,.cl-in,.cl-vacio,.pf-inp,.av-ayuda,.rg-search,.as-sab,.as-emp,.as-dsel,.as-drow,.ag-chip,.ag-card,.pd-gp,.pd-rw,.pg-c,.pg-c-b,.pg-g,.pg-zona,.panel-buscar,.hist-nav,.rg-mnav,.vacio){border-color:#eedfcc}
+:where(.nav-ano) .pg-dot{background:#e6d6c2}
+:where(.nav-ano) :is(.rg-mnav.claro,.ai-bo-row.total,.us-t.g,.btn.btn-gh){border-color:#eedfcc}
+:where(.nav-ano) :is(.us-lst,.us-prueba,.panel-nodisp,.pg-zona:not(:focus),.panel-buscar:not(:focus)){border-color:#eedfcc}
+:where(.nav-ano) :is(.badge.bn,.us-t.g){background:#f3e8db}
+html.nav-ano #toastEmp{background:linear-gradient(120deg,#14113a,#3a1f6b)!important;border:1px solid rgba(255,176,46,.45);box-shadow:0 10px 26px -8px rgba(7,6,28,.6)!important}
+@keyframes nvaFlash{0%,40%{background:#ffe9d6;box-shadow:0 0 0 2px #ffb35c,0 10px 22px -12px rgba(232,67,58,.5)}100%{}}
+html.nav-ano :is(.rg-it.flash,.rc.flash,.hl-it.flash .hl-c){animation:nvaFlash 1.4s ease}
 html.nav-ano.nv-reposo :is(#employeeScreen,#adminScreen) :is(.mk3-line i,.fx-save,.mk3-btn)::after{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){ html.nav-ano :is(#employeeScreen,#adminScreen) :is(.fx-save,.mk3-btn)::after,html.nav-ano .mk3-line i::after{animation:none} html.nav-ano :is(#employeeScreen,#adminScreen) :is(.fx-save,.mk3-btn)::after{display:none} }

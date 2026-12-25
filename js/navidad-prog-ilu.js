@@ -1,6 +1,7 @@
 // ── Ilustraciones del encabezado de la imagen de Programación en Navidad ──
 // Pre-Navidad (13–30 nov): paisaje de Nochebuena (casita roja con foquitos, árbol grande, muñeco de nieve, trineo,
 //   bastones de caramelo, cerca con luces, faroles, pueblito con iglesia, luna; Santa la cruza, lo dibuja index.html).
+// Año Nuevo (27 dic–4 ene): la terraza de la noche del 31 (como el login), ver terraza().
 // Navidad en casa (1–26 dic): la sala por dentro (ventana nevada con cortinas y guirnalda, árbol con regalos y tren,
 //   chimenea encendida con las botitas, velas y reloj, leche y galletas «Para Santa», sillón, flor de pascua, gatito).
 // Son SVG que se arman al ancho que necesita la imagen (WT = ancho en unidades de 520 de alto): si la programación es
@@ -347,10 +348,86 @@ function sala(WT,compacta){ WT=Math.max(1620,WT||1620); let s=29; const R=()=>{ 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${X0} 0 ${WT} ${H}" width="${WT}" height="${H}">${defs}${o.join('')}</svg>`;
 }
 
+// Año Nuevo (27 dic–4 ene): la terraza de la noche del 31, como el login: cielo morado con brillo rosado en el horizonte,
+//   pólvora de colores, la ciudad con ventanas encendidas, cordón de foquitos, baranda de la terraza y la mesita con
+//   la botella en su hielera, dos copas y el reloj a punto de dar las doce. La escena va a la derecha; el cielo sigue a la izquierda.
+function terraza(WT){ WT=Math.max(1620,WT||1620); let s=41; const R=()=>{ s=(s*16807)%2147483647; return (s-1)/2147483646; };
+  const W=1620, H=520, X0=1620-WT, f=n=>n.toFixed(1); let o=[];
+  const COL=['#ff3d6e','#ffb02e','#3fb6ff','#3ee08f','#b05cff','#ffe14a'];
+  const defs=`<defs>
+  <linearGradient id="aCielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07061c"/><stop offset=".4" stop-color="#14113a"/><stop offset=".68" stop-color="#2b1a55"/><stop offset=".86" stop-color="#5a2a62"/><stop offset="1" stop-color="#7e3a5e"/></linearGradient>
+  <radialGradient id="aHor" cx=".5" cy="1" r=".6"><stop offset="0" stop-color="#ff8a6a" stop-opacity=".45"/><stop offset="1" stop-color="#ff8a6a" stop-opacity="0"/></radialGradient>
+  ${COL.map((c,i)=>`<radialGradient id="aB${i}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}
+  <radialGradient id="aFoco" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe6a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient>
+  <linearGradient id="aPiso" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1a3e"/><stop offset="1" stop-color="#140c22"/></linearGradient>
+  <linearGradient id="aBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a0"/><stop offset=".5" stop-color="#d9a24a"/><stop offset="1" stop-color="#8a5a1a"/></linearGradient>
+  <linearGradient id="aMantel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6e6"/><stop offset="1" stop-color="#e8d4b8"/></linearGradient>
+  <linearGradient id="aBot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f3a22"/><stop offset=".45" stop-color="#2a6a44"/><stop offset="1" stop-color="#0b2a18"/></linearGradient>
+  <linearGradient id="aHiel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a96a8"/><stop offset=".4" stop-color="#e8eef6"/><stop offset="1" stop-color="#6a7688"/></linearGradient>
+  <linearGradient id="aVino" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#f2b84a"/></linearGradient>
+  <filter id="aBrillo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+  </defs>`;
+  o.push(`<rect x="${X0}" width="${WT}" height="${H}" fill="url(#aCielo)"/><rect x="${X0}" y="${H*.45}" width="${WT}" height="${H*.55}" fill="url(#aHor)"/>`);
+  // estrellas
+  for(let i=0;i<Math.round(WT/9);i++){ const x=X0+R()*WT, y=R()*300, r=.6+R()*1.3; o.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="#fff" opacity="${f(.35+R()*.6)}"/>`); }
+  // pólvora: estallidos con rayos, puntitos y halo; unos más chicos en el cielo de la izquierda
+  const estallido=(x,y,r,c1,c2)=>{ const n=22+Math.round(R()*8); o.push(`<circle cx="${x}" cy="${y}" r="${f(r*1.5)}" fill="url(#aB${COL.indexOf(c1)})"/>`);
+    let rs=''; for(let k=0;k<n;k++){ const a=Math.PI*2*k/n+R()*.08, r0=r*.22, r1=r*(.82+R()*.18); rs+=`M${f(x+Math.cos(a)*r0)} ${f(y+Math.sin(a)*r0)}L${f(x+Math.cos(a)*r1)} ${f(y+Math.sin(a)*r1)}`;
+      o.push(`<circle cx="${f(x+Math.cos(a)*(r1+5))}" cy="${f(y+Math.sin(a)*(r1+5))}" r="${f(1.6+R()*1.4)}" fill="${k%2?c2:'#fff'}"/>`);
+      if(k%3===0) o.push(`<circle cx="${f(x+Math.cos(a)*(r1+16+R()*8))}" cy="${f(y+Math.sin(a)*(r1+16+R()*8)+4)}" r="1.2" fill="${c1}" opacity=".7"/>`); }
+    o.push(`<path d="${rs}" stroke="${c1}" stroke-width="2.6" stroke-linecap="round" opacity=".95"/><path d="${rs}" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".5"/><circle cx="${x}" cy="${y}" r="${f(r*.12)}" fill="#fff"/>`); };
+  const cola=(x,y0,y1,c)=>o.push(`<path d="M${x} ${y0}Q${x-6} ${(y0+y1)/2} ${x+2} ${y1}" stroke="${c}" stroke-width="2" stroke-linecap="round" opacity=".55" stroke-dasharray="2 5"/>`);
+  [[1160,196,46,0,1],[1305,104,52,2,5],[1475,180,64,1,0],[1582,112,26,3,5]].forEach(([x,y,r,a,b])=>{ cola(x,y+r+20,y+r+120,COL[a]); estallido(x,y,r,COL[a],COL[b]); });
+  for(let x=1020;x>X0+40;x-=240+R()*90){ const y=258+R()*16, r=13+R()*7, a=Math.floor(R()*6); estallido(Math.round(x),Math.round(y),r,COL[a],COL[(a+3)%6]); }
+  // la ciudad: dos capas de edificios con ventanas
+  const ciudad=(base,hMin,hMax,col,luz,op)=>{ let x=X0-10; while(x<W+10){ const w=34+R()*46, h=hMin+R()*(hMax-hMin);
+      o.push(`<rect x="${f(x)}" y="${f(base-h)}" width="${f(w)}" height="${f(h+2)}" fill="${col}"/>`);
+      if(R()<.18) o.push(`<rect x="${f(x+w/2-1)}" y="${f(base-h-16)}" width="2" height="16" fill="${col}"/><circle cx="${f(x+w/2)}" cy="${f(base-h-17)}" r="2" fill="#ff5a5a"/>`);
+      for(let yy=base-h+8; yy<base-8; yy+=12) for(let xx=x+6; xx<x+w-8; xx+=10) if(R()<luz) o.push(`<rect x="${f(xx)}" y="${f(yy)}" width="4" height="6" fill="${R()<.75?'#ffcf70':'#9cc7ff'}" opacity="${op}"/>`);
+      x+=w+2+R()*6; } };
+  ciudad(408,40,110,'#22183f',.18,.55); ciudad(420,20,70,'#170f2c',.3,.85);
+  // piso de la terraza
+  o.push(`<rect x="${X0}" y="420" width="${WT}" height="${H-420}" fill="url(#aPiso)"/>`);
+  // cordón de foquitos de lado a lado (curvas) con su brillo
+  const cord=(x0,x1,y0,caida)=>{ o.push(`<path d="M${f(x0)} ${y0}Q${f((x0+x1)/2)} ${y0+caida*2} ${f(x1)} ${y0}" stroke="#2a2040" stroke-width="2.4" fill="none"/>`);
+    const n=Math.max(4,Math.round((x1-x0)/46)); for(let k=1;k<n;k++){ const t=k/n, x=(1-t)*(1-t)*x0+2*(1-t)*t*(x0+x1)/2+t*t*x1, y=(1-t)*(1-t)*y0+2*(1-t)*t*(y0+caida*2)+t*t*y0;
+      o.push(`<circle cx="${f(x)}" cy="${f(y+9)}" r="15" fill="url(#aFoco)"/><rect x="${f(x-2.5)}" y="${f(y)}" width="5" height="5" rx="1" fill="#6a5a7a"/><ellipse cx="${f(x)}" cy="${f(y+10)}" rx="5" ry="6.5" fill="${k%5===0?'#ffb02e':'#ffe1a0'}"/>`); } };
+  for(let x=W; x>X0; x-=300) cord(Math.max(X0-20,x-300),x,6,22);
+  // baranda: pasamanos dorado y balaustres
+  o.push(`<rect x="${X0}" y="452" width="${WT}" height="4" fill="#3a2a52"/>`);
+  for(let x=X0+8;x<W;x+=26) o.push(`<rect x="${f(x)}" y="372" width="6" height="82" rx="2.5" fill="#2a1d40"/><rect x="${f(x+1)}" y="372" width="1.6" height="82" fill="#6a4a8a" opacity=".6"/>`);
+  o.push(`<rect x="${X0}" y="362" width="${WT}" height="12" rx="3" fill="url(#aBar)"/><rect x="${X0}" y="362" width="${WT}" height="2.5" fill="#fff4cc" opacity=".8"/>`);
+  for(let x=X0+200;x<W;x+=420) o.push(`<rect x="${f(x)}" y="358" width="18" height="98" rx="3" fill="#33244d"/><rect x="${f(x-3)}" y="352" width="24" height="9" rx="3" fill="url(#aBar)"/>`);
+  // la mesita: mantel, hielera con la botella, dos copas, reloj de mesa a las 11:59, serpentinas y confeti
+  const mx=1340, my=416;
+  o.push(`<ellipse cx="${mx}" cy="${my+92}" rx="190" ry="14" fill="#000" opacity=".35"/>`);
+  o.push(`<rect x="${mx-8}" y="${my+20}" width="16" height="70" fill="#1a1028"/><rect x="${mx-60}" y="${my+86}" width="120" height="8" rx="4" fill="#1a1028"/>`);
+  o.push(`<path d="M${mx-170} ${my}h340l-8 46q-162 18 -324 0Z" fill="url(#aMantel)"/><path d="M${mx-170} ${my}h340" stroke="#fff" stroke-width="3"/>`);
+  for(let k=0;k<12;k++){ const x=mx-160+k*28; o.push(`<path d="M${x} ${my+2}v${30+((k*7)%14)}" stroke="#d9c2a2" stroke-width="1" opacity=".6"/>`); }
+  // hielera y botella
+  const hx=mx+70; o.push(`<path d="M${hx-30} ${my-48}h60l-6 48h-48Z" fill="url(#aHiel)"/><rect x="${hx-33}" y="${my-52}" width="66" height="7" rx="3" fill="#c8d2e0"/>`);
+  o.push(`<path d="M${hx-9} ${my-50}v-56q0-14 6-22v-22h6v22q6 8 6 22v56Z" fill="url(#aBot)"/><rect x="${hx-4}" y="${my-142}" width="8" height="16" rx="2" fill="#e8b84a"/><rect x="${hx-10}" y="${my-92}" width="20" height="18" rx="2" fill="#f6e7c4"/><path d="M${hx-6} ${my-84}h12" stroke="#b4321c" stroke-width="2"/>`);
+  for(let k=0;k<5;k++) o.push(`<rect x="${hx-26+k*11}" y="${my-56-((k*5)%7)}" width="9" height="8" rx="2" fill="#eaf6ff" opacity=".85" transform="rotate(${k*17-30} ${hx-22+k*11} ${my-52})"/>`);
+  // copas brindando
+  const copa=(x,ang)=>o.push(`<g transform="rotate(${ang} ${x} ${my})"><path d="M${x-14} ${my-86}q0 34 14 40q14 -6 14 -40Z" fill="rgba(255,255,255,.16)" stroke="#f3ecff" stroke-width="2"/><path d="M${x-11} ${my-72}q2 22 11 26q9 -4 11 -26Z" fill="url(#aVino)"/><circle cx="${x-3}" cy="${my-62}" r="1.3" fill="#fff"/><circle cx="${x+3}" cy="${my-56}" r="1" fill="#fff"/><path d="M${x} ${my-46}v40" stroke="#f3ecff" stroke-width="2"/><ellipse cx="${x}" cy="${my-4}" rx="12" ry="3" fill="none" stroke="#f3ecff" stroke-width="2"/></g>`);
+  copa(mx-34,-10); copa(mx-4,12);
+  o.push(`<circle cx="${mx-19}" cy="${my-98}" r="16" fill="url(#aFoco)"/><path d="M${mx-19} ${my-112}v-8M${mx-30} ${my-106}l-6-6M${mx-8} ${my-106}l6-6" stroke="#ffe14a" stroke-width="2" stroke-linecap="round"/>`);
+  // reloj de mesa
+  const rx=mx-118, ry=my-30; o.push(`<rect x="${rx-26}" y="${ry-28}" width="52" height="56" rx="12" fill="#8a5a1a"/><circle cx="${rx}" cy="${ry-2}" r="20" fill="#fff8e6" stroke="url(#aBar)" stroke-width="4"/>`);
+  for(let k=0;k<12;k++){ const a=Math.PI*2*k/12; o.push(`<circle cx="${f(rx+Math.sin(a)*15)}" cy="${f(ry-2-Math.cos(a)*15)}" r="${k%3?0.9:1.6}" fill="#3a2a52"/>`); }
+  o.push(`<path d="M${rx} ${ry-2}l-1 -11M${rx} ${ry-2}l-2 -15" stroke="#1a1028" stroke-width="2.4" stroke-linecap="round"/><circle cx="${rx}" cy="${ry-2}" r="2" fill="#b4321c"/><rect x="${rx-20}" y="${ry+26}" width="8" height="4" fill="#5a3a12"/><rect x="${rx+12}" y="${ry+26}" width="8" height="4" fill="#5a3a12"/>`);
+  // matasuegras, serpentinas y confeti sobre el mantel
+  o.push(`<path d="M${mx+120} ${my-4}q14 -10 26 -2t22 -6" stroke="#ff3d6e" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${mx-160} ${my-2}c10 -14 22 6 30 -6s18 4 26 -4" stroke="#3fb6ff" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+  for(let i=0;i<46;i++){ const x=mx-200+R()*400, y=my-6+R()*90, c=COL[i%6]; o.push(`<rect x="${f(x)}" y="${f(y)}" width="${f(4+R()*4)}" height="${f(2+R()*2)}" fill="${c}" opacity=".9" transform="rotate(${Math.round(R()*180)} ${f(x)} ${f(y)})"/>`); }
+  // confeti cayendo por todo el cielo
+  for(let i=0;i<Math.round(WT/18);i++){ const x=X0+R()*WT, y=30+R()*330; o.push(`<rect x="${f(x)}" y="${f(y)}" width="${f(3+R()*3)}" height="${f(1.6+R()*1.6)}" fill="${COL[i%6]}" opacity="${f(.45+R()*.4)}" transform="rotate(${Math.round(R()*180)} ${f(x)} ${f(y)})"/>`); }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${X0} 0 ${WT} ${H}" width="${WT}" height="${H}">${defs}${o.join('')}</svg>`;
+}
+
 // libre: ancho (px de la imagen) que ocupa el texto a la izquierda.
 // La escena va anclada a la derecha; si el texto llegaría hasta la ventana de la sala (x≈880 de 1620), la sala se arma
 // compacta (sin la ventana y con el árbol un poco a la derecha) para no taparlo.
 export function ilustracion(etapa,W,H,libre=0){
-  const k=H/520, WT=Math.max(1620,Math.ceil(W/k)), compacta=etapa==='casa'&&W-1620*k+880*k<libre, svg=etapa==='casa'?sala(WT,compacta):paisaje(WT);
+  const k=H/520, WT=Math.max(1620,Math.ceil(W/k)), compacta=etapa==='casa'&&W-1620*k+880*k<libre, svg=etapa==='casa'?sala(WT,compacta):etapa==='ano'?terraza(WT):paisaje(WT);
   return new Promise(res=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>res(null); i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); setTimeout(()=>res(null),8000); });
 }

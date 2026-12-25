@@ -760,6 +760,18 @@ espejo, unos pocos MB. Medición y comparación de pantallas antes/después en l
     su dibujo (a tiempo: cohete, tarde: reloj, sin marcar: estrellita, por aprobar: brindis); cinta de confeti arriba de
     las tarjetas. Las chispas se detienen en reposo y no se animan con movimiento reducido. Los SVG en `url("data:…")`
     llevan `#` como `%23` (con `#` sin escapar no se pintan).
+  - **Revisión final (ventanas y detalles)**: las ventanas del admin (`.mo .modal`, también la ficha de usuario
+    `.us-sheet`) y el «Elige un PIN más seguro» (`.pn-card`, crema) llevan la cinta de confeti arriba; los avisos de
+    cierre y resumen del mes tienen cielo estrellado en el encabezado y conservan su urgencia (naranja de mecha si faltan
+    días, rojo si cierra hoy; antes salían morados); el día que se toca en el calendario se resalta en durazno con borde
+    dorado (`nvaFlash`; era azul); el aviso flotante (`#toastEmp`, con estilo en línea azul) va morado con borde dorado;
+    los grises pizarra de controles y bordes (segmentos, flechas de mes, bordes de tarjetas, insignias) pasan a crema/
+    arena con `:where(.nav-ano)` (no le ganan a los estados elegido/foco/error). Los cohetes solos de los encabezados
+    estallan a la derecha del texto (`finTexto`/`xLibre` en `navidad-ano-dentro.js`; antes podían tapar el subtítulo).
+    La imagen de «Compartir imagen» de Programación tiene su ilustración: la terraza de la noche del 31 como el login
+    (`terraza()` en `js/navidad-prog-ilu.js`: pólvora, ciudad, foquitos, baranda dorada, mesita con hielera, copas y
+    reloj; la pólvora no pasa por la fecha ni por «INNOVA»), y en el cuerpo cinta de confeti y chispita en cada tarjeta
+    y estrellitas en la barra lateral (`decoTarjetaAnoProg`, `decoRielAnoProg`).
 
 `css/temas/<tema>.css` (uno por tema; solo se descarga el del tema activo) + `css/temas/comun.css` (lo que va siempre: pantalla de carga, "Probar animaciones" y reglas compartidas) + un script corto en el `<head>` de `index.html` (lista `TEMAS`, cada tema con `css:`; `TEMAS_V` es el número de versión de esos archivos). Cada tema
 tiene fechas `desde`/`hasta` en formato mes-día y se aplica solo cada año poniendo clases en
