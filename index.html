@@ -61,7 +61,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=87" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=88" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -85,7 +85,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=87&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=88&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -212,7 +212,7 @@
   // activo. Al abrir se escribe aquí mismo, en el <head>, para que cargue antes de pintar (sin parpadeo);
   // si el tema cambia con la app abierta (fecha, "Ver ahora", "Tema para todos"), aplicarTema llama a
   // cargarCss. Subir TEMAS_V al cambiar cualquiera de esos archivos.
-  var TEMAS_V='96';
+  var TEMAS_V='97';
   T.cssDe=function(tema){ return tema&&tema.css?tema.css+'?v='+TEMAS_V:null; };
   if(t&&t.css) document.write('<link rel="stylesheet" data-tema-css="'+t.id+'" href="'+T.cssDe(t)+'">');
   T.cargarCss=function(tema){
@@ -1005,7 +1005,7 @@ const AUS_TIPOS=['vacaciones','incapacidad','permiso','bienestar','injustificado
 // ¿Este registro ocupa ese día? No lo ocupan: la solicitud de vacaciones (se guarda con la fecha en que se pidió, pero ese
 // día se trabaja), una ausencia que la oficina rechazó, ni el asueto que la app anota sola cuando la oficina abre el
 // Dashboard (quien trabajó en asueto tiene que poder registrarlo). En esos casos la persona todavía puede registrar su día.
-const asuetoAuto=r=>!!r&&r.tipoDia==='asueto'&&!!r.autoGenerado;
+const asuetoAuto=r=>!!r&&r.tipoDia==='asueto';
 const ocupaDia=(r,fecha)=>!!r&&r.fecha===fecha&&!solicitudFuera(r)&&!asuetoAuto(r)&&!(AUS_TIPOS.includes(r.tipoDia)&&r.estadoEspecial==='rechazado');
 
 // today, ago, fmt, fmtLong -> importados de utils.js
@@ -3082,7 +3082,8 @@ async function renderMarcajeCard(msgHtml, recien){
   // Debajo de cada marca, la sede donde se hizo cuando no es la suya (se puede marcar en cualquiera)
   const otraSede=dato=>dato.sedeUsada&&dato.sedeUsada!==sede.key&&SEDES[dato.sedeUsada]?`<div class="mk3-s">${SEDES[dato.sedeUsada].corto}</div>`:'';
   const punto=(dato,etiqueta)=>{
-    const chip=chipEstado(dato);
+    const chip={...chipEstado(dato)};
+    if(dato.estado==='normal'&&!dato.justificado) chip.texto='Registrada';   // domingo o asueto: no hay hora que cumplir (salía «—»)
     const tono=chip.color==='ba'?'ok':(chip.color==='br'?'mal':'neutro');
     const nuevo=recien&&etiqueta.toLowerCase()===recien;
     const hora=dato.horaStr||'--:--';
