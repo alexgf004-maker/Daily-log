@@ -1,7 +1,7 @@
 // Conteo de incidencias del mes (js/asistencia.js): lo usan la oficina y el técnico
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resumenMesEmpleado, regsDelMes, asistenciaDia, diasHabilesAnteriores } from '../js/asistencia.js';
+import { resumenMesEmpleado, resumenMesTodos, regsDelMes, asistenciaDia, diasHabilesAnteriores, altaDe } from '../js/asistencia.js';
 import { completarMarca, fechaSV, horaSV, marcaNoCuadra } from '../js/marcaje.js';
 
 const m = (estado, minDiff = 0, horaStr = '07:00') => ({ ts: 1, estado, minDiff, horaStr });
@@ -109,4 +109,16 @@ test('avisa si el día o la hora guardados no son los que vio el servidor', () =
   assert.equal(marcaNoCuadra({ ts, horaStr: '06:55' }, '2026-12-28'), '07:40');
   assert.equal(marcaNoCuadra({ ts, horaStr: '07:40' }, '2026-12-25'), '2026-12-28 07:40');
   assert.equal(marcaNoCuadra({ justificado: { nota: 'x' } }, '2026-12-28'), '');
+});
+
+test('a quien entra a mitad de mes no se le cuentan los días en que no tenía usuario', async () => {
+  const nuevo = { id: 'n1', nombre: 'Nuevo', creadoEn: Date.parse('2026-11-09T09:30:00-06:00') }, viejo = { id: 'v1', nombre: 'Viejo' };
+  assert.equal(altaDe(nuevo), '2026-11-09'); assert.equal(altaDe(viejo), ''); assert.equal(altaDe(undefined), '');
+  assert.equal(altaDe({ creadoEn: Date.parse('2026-11-09T20:00:00-06:00') }), '2026-11-09');   // de noche sigue siendo ese día
+  const filas = await resumenMesTodos('2026-11', [nuevo, viejo], async () => ({}), async () => ({}), {}, '2026-11-11', []);
+  const de = n => filas.find(f => f.nombre === n);
+  assert.equal(de('Nuevo').noMarco, 2);    // 9 y 10 (el 11 es hoy)
+  assert.equal(de('Viejo').noMarco, 7);    // 2 al 6, 9 y 10
+  const dia = f => asistenciaDia([nuevo, viejo], {}, f, {}, []).noMarcoEntrada.map(x => x.nombre);
+  assert.deepEqual(dia('2026-11-06'), ['Viejo']); assert.deepEqual(dia('2026-11-09'), ['Nuevo', 'Viejo']);
 });

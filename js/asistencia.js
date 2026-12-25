@@ -53,14 +53,18 @@ export function empleadoTrabajaSabado(sabadosLaborales, fecha, uid){
 // ── DÍAS HÁBILES DEL MES ───────────────────────────────
 // Devuelve array de fechas 'YYYY-MM-DD' que son días laborales para un empleado:
 // lunes a viernes SIEMPRE; sábados solo si está en la lista de ese sábado laboral.
-// Nunca domingos. No incluye fechas futuras (más allá de hoy).
-export function diasHabilesEmpleado(mes, uid, sabadosLaborales, hoy){
+// Nunca domingos. No incluye fechas futuras (más allá de hoy) ni, si se pasa `alta`, los días de antes de esa fecha.
+// altaDe: día en que se creó el usuario ('' en los de antes de dic 2026, que no lo tienen guardado). A quien entra a
+// mitad de mes no se le cuentan como «no marcó» los días en que todavía no tenía usuario.
+export const altaDe=u=>u&&u.creadoEn?new Date(u.creadoEn-6*3600*1000).toISOString().slice(0,10):'';
+export function diasHabilesEmpleado(mes, uid, sabadosLaborales, hoy, alta=''){
   const [y,m]=mes.split('-').map(Number);
   const ultimoDia=new Date(y,m,0).getDate();
   const dias=[];
   for(let d=1; d<=ultimoDia; d++){
     const fecha=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     if(fecha>hoy) break; // no contar días futuros
+    if(fecha<alta) continue;
     const dow=new Date(fecha+'T12:00:00').getDay();
     if(dow===0) continue;              // domingo: nunca
     if(dow===6){                       // sábado: solo si está asignado
@@ -121,8 +125,8 @@ function queJustifica(r, fecha, asuetos){
 // olvidoMarca: días con una sola marca (marcó la entrada y no la salida, o al revés). Cuenta como incidencia
 // (lo pidió RR.HH., nov 2026). El día de hoy no cuenta: todavía puede marcar. Si hoy no tiene ninguna marca, en el
 // detalle va con tipo 'hoy'.
-export function resumenMesEmpleado(mes, uid, marcajesPorFecha, regsPorFecha, sabadosLaborales, hoy, asuetos){
-  const dias=diasHabilesEmpleado(mes, uid, sabadosLaborales, hoy);
+export function resumenMesEmpleado(mes, uid, marcajesPorFecha, regsPorFecha, sabadosLaborales, hoy, asuetos, alta=''){
+  const dias=diasHabilesEmpleado(mes, uid, sabadosLaborales, hoy, alta);
   const asu=asuetos?fechasAsueto(asuetos):null;
   let diasTarde=0, minTarde=0, salidasTemp=0, minTemp=0, noMarco=0, olvidoMarca=0;
   const detalle=[];
@@ -168,7 +172,7 @@ export async function resumenMesTodos(mes, empleados, getMarcajesEmpleado, getRe
       getMarcajesEmpleado(u.id),
       getRegsEmpleado(u.id)
     ]);
-    const r=resumenMesEmpleado(mes, u.id, marcajesPorFecha, regsPorFecha, sabadosLaborales, hoy, asuetos);
+    const r=resumenMesEmpleado(mes, u.id, marcajesPorFecha, regsPorFecha, sabadosLaborales, hoy, asuetos, altaDe(u));
     return { ...r, nombre:u.nombre, sedeFija:u.sede||null, sedeTemp:u.sedeTemporal||null };
   }));
   // Ordenar: primero los que más incidencias tienen
@@ -208,6 +212,7 @@ export function asistenciaHoy(empleados, marcajesHoy, hoy, sabadosLaborales, asu
   const tarde=[], salidaTemprana=[], noMarcoEntrada=[], noMarcoSalida=[], aTiempo=[], ingresos=[];
 
   for(const u of empleados){
+    if(altaDe(u)>hoy) continue;   // ese día todavía no tenía usuario
     // ¿Hoy es día laboral para este empleado?
     let esLaboral;
     if(esDomingo) esLaboral=false;

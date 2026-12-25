@@ -909,7 +909,7 @@ import { getMessaging, getToken, deleteToken, isSupported } from "https://www.gs
 import { today, ago, fmt, fmtLong, mesCerrado, horarioBase, toMins, fromMins, calcularHE, calcSemSanta, primerLunesAgosto, asuetosFijos } from "./js/utils.js?v=2";
 import { pinDebil } from "./js/pin.js?v=1";
 import { SEDES, NOMBRE_SEDES, sedeEfectiva, horarioOficial, marcarAsistencia, obtenerMarcajeDia, obtenerMarcajesMes, ESTADO_LABELS, chipEstado, fmtMin, mensajeMarcaje, prefetchUbicacion, alUbicar, ubicarSede, justificarMarcaje, fechaSV, marcaNoCuadra } from "./js/marcaje.js?v=4";
-import { obtenerSabadosLaborales, guardarSabadoLaboral, quitarSabadoLaboral, empleadoTrabajaSabado, resumenMesTodos, resumenMesEmpleado, regsDelMes, solicitudFuera, asistenciaDia, diasHabilesAnteriores, diasHabilesEmpleado } from "./js/asistencia.js?v=4";
+import { obtenerSabadosLaborales, guardarSabadoLaboral, quitarSabadoLaboral, empleadoTrabajaSabado, resumenMesTodos, resumenMesEmpleado, regsDelMes, solicitudFuera, asistenciaDia, diasHabilesAnteriores, diasHabilesEmpleado, altaDe } from "./js/asistencia.js?v=4";
 import { calcularDescuentos } from "./js/calculadora.js?v=2";
 import { diaNavidad, diasDelCordon, cordonHTML, adventoHTML, abrirPuerta, lineaPersonalAdviento } from "./js/navidad-app.js?v=6";
 import { adornoNV, escenaMarcajeNV, pintarGuirnaldaNV, etiquetaRegaloNV } from "./js/navidad-marcaje.js?v=4";
@@ -2580,7 +2580,7 @@ window.setTipoDia=function(tipo,btn){
 // antes de la hora = incidencia; lo que la oficina justificó no cuenta. Recursos Humanos usa este
 // conteo para descuentos y amonestaciones, por eso el técnico lo ve igual.
 function incidenciasMes(mes, marcajesPorFecha, items, sabados, asuetos){
-  const r=resumenMesEmpleado(mes, me.id, marcajesPorFecha||{}, regsDelMes(items,mes), sabados||{}, today(), asuetos);
+  const r=resumenMesEmpleado(mes, me.id, marcajesPorFecha||{}, regsDelMes(items,mes), sabados||{}, today(), asuetos, altaDe(me));
   const lista=[];
   r.detalle.forEach(d=>{
     if(d.tipo==='no_marco'){ lista.push({fecha:d.fecha,tipo:'nm'}); return; }
@@ -2682,7 +2682,7 @@ async function mostrarResumenMesAnterior(){
       getAllAsuetos(mesAnt.getFullYear()).catch(()=>[])
     ]);
     const todos=Object.values(snap.val());
-    const cal=calendarioMes({mes:mesStr, uid:me.id, todos, sabados, asuetos});
+    const cal=calendarioMes({mes:mesStr, uid:me.id, alta:altaDe(me), todos, sabados, asuetos});
     const nomMesCap=nomMes.charAt(0).toUpperCase()+nomMes.slice(1);
     let asistHtml='';
     try{
@@ -2753,7 +2753,7 @@ async function mostrarCierreMes(diasRestantes){
     const todos=snap.exists()?Object.values(snap.val()):[];
     const fechaMin=$('empFecha')?.min||ago(3);
     const faltan=[];
-    const cal=calendarioMes({mes, uid:me.id, todos, sabados, asuetos, tocarFalta:f=>{ faltan.push(f); return ''; }});
+    const cal=calendarioMes({mes, uid:me.id, alta:altaDe(me), todos, sabados, asuetos, tocarFalta:f=>{ faltan.push(f); return ''; }});
     const tocables=faltan.filter(f=>f>=fechaMin&&f<today());
     const pendientes=faltan.filter(f=>f<today()).length;
     estado=`<div class="rg-stats" style="grid-template-columns:1fr 1fr;margin-top:0">
@@ -3856,7 +3856,7 @@ async function loadHist(){
     if(mesEnVista!==mes) return; // cambió de mes mientras cargaba
     const marcajesPorFecha=Object.fromEntries((marcs||[]).map(m=>[m.fecha,m]));
     const fechaMin=$('empFecha')?.min||ago(3);
-    const cal=calendarioMes({mes, uid:me.id, todos:allItems, sabados, asuetos,
+    const cal=calendarioMes({mes, uid:me.id, alta:altaDe(me), todos:allItems, sabados, asuetos,
       tocarDia:f=>`histIrDia('${f}')`,
       tocarFalta:f=>(f>=fechaMin&&!mesCerrado(f))?`histRegistrar('${f}')`:''});
     const hayFaltasTocables=cal.html.includes('rg-cd falta tap');
@@ -4080,7 +4080,7 @@ async function autoRegistrarDiasEspeciales(regs, users){
     regs.forEach(r=>{ if(r.fecha) (porEmp[r.userId]=porEmp[r.userId]||[]).push(r); });
     for(const emp of users){
       if(emp.role!=='empleado'||!(emp.activo===true||emp.activo==='true')) continue;
-      const mios=porEmp[emp.id]||[], alta=emp.creadoEn?fechaSV(emp.creadoEn):'';
+      const mios=porEmp[emp.id]||[], alta=altaDe(emp);
       const existe=new Set(mios.filter(r=>ocupaDia(r,r.fecha)||asuetoAuto(r)).map(r=>r.fecha));
       const anotar=(fecha,tipoDia,nota)=>{
         if(existe.has(fecha)) return;
@@ -4540,10 +4540,10 @@ window.rgIrPendiente=()=>{
 
 // Calendario del mes por colores (perfil del admin y Mi Historial del técnico).
 // tocarDia(f) / tocarFalta(f) devuelven el código del onclick ('' = no tocable).
-function calendarioMes({mes, uid, todos, sabados, asuetos, tocarDia, tocarFalta}){
+function calendarioMes({mes, uid, alta, todos, sabados, asuetos, tocarDia, tocarFalta}){
   const hoy=today();
   const asuetoSet=new Set((asuetos||[]).map(a=>a.fecha));
-  const habiles=diasHabilesEmpleado(mes,uid,sabados||{},hoy).filter(f=>!asuetoSet.has(f));
+  const habiles=diasHabilesEmpleado(mes,uid,sabados||{},hoy,alta).filter(f=>!asuetoSet.has(f));
   const porFecha={};
   (todos||[]).forEach(r=>{ if(r.fecha&&r.fecha.startsWith(mes)) (porFecha[r.fecha]=porFecha[r.fecha]||[]).push(r); });
   const vacRango=(todos||[]).filter(r=>r.tipoDia==='vacaciones'&&r.estadoEspecial==='aprobado'&&r.vacIni&&r.vacFin);
@@ -4553,7 +4553,7 @@ function calendarioMes({mes, uid, todos, sabados, asuetos, tocarDia, tocarFalta}
   const [y,m]=mes.split('-').map(Number);
   const ultimo=new Date(y,m,0).getDate();
   const offset=(new Date(y,m-1,1).getDay()+6)%7; // semana empieza en lunes
-  const habSet=new Set(diasHabilesEmpleado(mes,uid,sabados||{},`${mes}-31`));
+  const habSet=new Set(diasHabilesEmpleado(mes,uid,sabados||{},`${mes}-31`,alta));
   let celdas='<span></span>'.repeat(offset);
   for(let d=1; d<=ultimo; d++){
     const f=`${mes}-${String(d).padStart(2,'0')}`;
@@ -4596,10 +4596,11 @@ window.cargarPerfilEmpleado=async()=>{
   $('adEmpCal').innerHTML='';
 
   const anio=parseInt(mes.slice(0,4));
-  const [snap, sabados, asuetos]=await Promise.all([
+  const [snap, sabados, asuetos, users]=await Promise.all([
     get(ref(db,`registros/${uid}`)),
     obtenerSabadosLaborales(db,{ref,get},mes).catch(()=>({})),
-    getAllAsuetos(anio).catch(()=>[])
+    getAllAsuetos(anio).catch(()=>[]),
+    getUsers().catch(()=>[])
   ]);
   if(perfilEmpUID!==uid||($('adEmpMes')?.value||mesActualStr())!==mes) return; // cambió mientras cargaba
 
@@ -4607,7 +4608,7 @@ window.cargarPerfilEmpleado=async()=>{
   const items=todos.filter(r=>r.fecha&&r.fecha.startsWith(mes)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
 
   // ── Resumen ──
-  const cal=calendarioMes({mes, uid, todos, sabados, asuetos, tocarDia:f=>`rgIrDia('${f}')`});
+  const cal=calendarioMes({mes, uid, alta:altaDe(users.find(u=>u.id===uid)), todos, sabados, asuetos, tocarDia:f=>`rgIrDia('${f}')`});
   const habiles=cal.habiles, registrados=cal.registrados;
   const viaticos=items.filter(r=>r.viatico&&r.estadoViatico!=='rechazado').length;
   const totalMin=items.filter(r=>r.he&&r.estadoHE==='aprobado').reduce((a,r)=>a+minHEde(r),0);
