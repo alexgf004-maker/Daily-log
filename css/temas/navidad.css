@@ -1072,12 +1072,6 @@ html.tema-navidad :is(#employeeScreen,#adminScreen) .pf-gafete.nv-con-companero{
   html.tema-navidad .pf-gafete.nv-con-companero .pf-av{margin:-39px 0 0 calc(50% - 91px)}
 }
 
-/* ═ Entrada limpia (entradaConTema en index.html): mientras los módulos de Navidad decoran la pantalla recién abierta,
-   el contenido espera invisible y luego aparece de una vez; la barra de arriba se ve desde el principio. ═ */
-html.nv-entrando :is(#employeeScreen,#adminScreen)>:not(.topbar){opacity:0}
-html.tema-navidad :is(#employeeScreen,#adminScreen)>:not(.topbar){transition:opacity .3s ease}
-@media (prefers-reduced-motion:reduce){ html.tema-navidad :is(#employeeScreen,#adminScreen)>:not(.topbar){transition:none} }
-
 /* ═ Aurora del login de Pre-Navidad (auroraHTML en js/navidad.js): listones desenfocados que se deslizan y respiran.
    Solo transform y opacity sobre elementos HTML/SVG raíz: el navegador los mueve sin repintar (fluido a 60 cps). ═ */
 .nv-aurora{position:absolute;left:0;right:0;top:0;height:100%;overflow:hidden;pointer-events:none}

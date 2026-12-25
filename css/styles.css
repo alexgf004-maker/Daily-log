@@ -30,7 +30,12 @@
   --r-sm:     11px;
 }
 :root{ --bg:#f4f6fb; }
-*{box-sizing:border-box;margin:0;padding:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+/* Al tocar, el navegador pintaba un recuadro celeste que se quedaba hasta encima de la ventana que se abría. Ahora lo que
+   se toca se hunde un poquito («scale» va aparte de transform: no estorba a lo que ya tiene su propia animación) */
+button{transition:scale .12s}
+:is(button,.btn,.rg-cd.tap):active:not(:disabled){scale:.96}
+:is(.rc,.hl-it,.pf-tap,.as-drow,.pd-x,.panel-pers-item,.as-emp,.rg-emp,.ph-it,.pg-g-del):active{scale:.985}
 html,body{height:100%;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;font-size:14px}
 ::-webkit-scrollbar{width:5px;height:5px}
@@ -45,6 +50,16 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
 
 .screen{display:none;flex-direction:column;min-height:100vh}
 .screen.active{display:flex}
+/* La pantalla de antes se queda encima mientras se arma la de adentro (entrarSuave en index.html) y se funde */
+.screen.encima{display:flex;position:fixed!important;inset:0;z-index:500!important;height:100%;min-height:0;overflow-y:auto}
+.screen.encima.fuera{opacity:0;transition:opacity .28s ease-out}
+/* Con poca señal: el hueco de lo que todavía no llega */
+.hueco{display:none;gap:10px;margin-bottom:14px}
+.hueco i{display:block;height:88px;border-radius:16px;background:rgba(148,163,184,.26);animation:huecoLate 1s ease-in-out infinite alternate}
+.hueco.dos{grid-template-columns:1fr 1fr}
+@keyframes huecoLate{from{opacity:.55}}
+.armando .hueco{display:grid}
+.armando :is(#marcajeCard,#progEmpCard,#dashAlertaAyer,#dashObsCard,#dashAsistCard){display:none!important}
 #loginScreen{z-index:50}
 
 /* ═══ LOGIN ═══ */
@@ -143,7 +158,7 @@ input.lg-ident{position:absolute!important;left:0!important;bottom:0!important;w
 
 /* ═══ TABS ═══ */
 .tabs{background:#fff;border-bottom:1px solid var(--gray200);display:flex;padding:0 16px;overflow-x:auto;box-shadow:0 1px 3px rgba(16,24,40,.04)}
-.tab{padding:14px 16px;font-size:13px;font-weight:600;color:var(--text2);cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap;background:none;border-top:none;border-left:none;border-right:none;font-family:var(--sans);transition:all .15s}
+.tab{padding:14px 16px;font-size:13px;font-weight:600;color:var(--text2);cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap;background:none;border-top:none;border-left:none;border-right:none;font-family:var(--sans);transition:border-color .15s,scale .12s}
 .tab:hover{color:var(--text)}
 .tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:800}
 
@@ -205,8 +220,23 @@ tbody tr:hover td{background:var(--bluelt)}
 .toggle::after{content:'';position:absolute;width:17px;height:17px;background:#fff;border-radius:50%;top:3px;left:3px;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .toggle.on::after{left:22px}
 
-.mo{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center;padding:20px}
+.mo{display:none;position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:200;align-items:center;justify-content:center;padding:20px}
 .mo.open{display:flex}
+/* El desenfoque de atrás solo en computadora: en el teléfono hay que rehacerlo en cada cuadro y traba la ventana */
+@media (hover:hover) and (pointer:fine){.mo{background:rgba(15,23,42,.55);backdrop-filter:blur(4px)}}
+/* Con una ventana abierta, lo de atrás no se desliza */
+@media (pointer:coarse){html:has(:is(.mo.open,.rm-card,.pn-capa,.esp,.us-sheet.on)){overflow:hidden}}
+/* Entran y salen suave (el fondo oscuro aparecía y desaparecía de golpe). En un navegador viejo abren y cierran sin efecto */
+@supports (transition-behavior:allow-discrete){
+  .mo{transition:background-color .2s,backdrop-filter .2s,display .2s allow-discrete}
+  @starting-style{.mo.open{background-color:rgba(15,23,42,0);backdrop-filter:none}}
+  .mo:not(.open){background-color:rgba(15,23,42,0);backdrop-filter:none;pointer-events:none}
+  .mo .modal{transition:transform .2s ease-in,opacity .15s}
+  .mo:not(.open) .modal{transform:scale(.97) translateY(6px);opacity:0}
+  @media (max-width:699px){.mo:not(.open) .modal:is(.ds,.sx){transform:translateY(100%);opacity:1}}
+}
+/* Lo que se quita de la página (quitar() en index.html) se desvanece en vez de desaparecer */
+.se-va{opacity:0!important;pointer-events:none!important;animation:none!important;transition:opacity .18s!important}
 .modal{background:#fff;border-radius:14px;padding:26px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 48px rgba(0,0,0,.2);animation:mi .18s ease}
 @keyframes mi{from{opacity:0;transform:scale(.97) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
 .modal-title{font-size:16px;font-weight:700;color:var(--text);margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--gray200)}
@@ -223,7 +253,39 @@ tbody tr:hover td{background:var(--bluelt)}
 .fr{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
 .fr .fg{margin-bottom:0;flex:1;min-width:120px}
 .he-box{background:var(--bluelt);border-radius:var(--r);padding:14px;margin-top:12px;border:1px solid var(--bluemid)}
-.spin{width:22px;height:22px;border:2px solid var(--gray200);border-top-color:var(--blue);border-radius:50%;animation:sp .6s linear infinite;margin:24px auto}
+/* La ruedita sale hasta el cuarto de segundo: casi siempre los datos ya están y verla un parpadeo parecía un error */
+.spin{width:22px;height:22px;border:2px solid var(--gray200);border-top-color:var(--blue);border-radius:50%;animation:sp .6s linear infinite,espFondo .2s .25s both;margin:24px auto}
+.spin.ya{animation-delay:0s}
+/* Ventanita de espera (js/espera.js): una hojita que se llena de colores mientras se arma el archivo. Solo se mueven
+   transform y opacity, así no se traba aunque el teléfono esté ocupado */
+.esp{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(15,23,42,.6);touch-action:none;outline:none;animation:espFondo .18s ease both}
+.esp-caja{width:100%;max-width:310px;padding:24px 22px 12px;border-radius:24px;background:#fff;text-align:center;box-shadow:0 26px 60px -12px rgba(2,8,23,.5);animation:espCaja .32s cubic-bezier(.2,.9,.3,1.15) both}
+.esp-hoja{position:relative;width:150px;margin:0 auto 18px;padding:7px;display:grid;grid-template-columns:28px repeat(6,1fr);gap:4px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px var(--gray200),0 12px 24px -10px rgba(30,58,95,.35)}
+.esp-hoja b{grid-column:1/-1;height:13px;margin:-1px -1px 1px;border-radius:7px 7px 4px 4px;background:linear-gradient(90deg,var(--top),var(--blue))}
+.esp-hoja u{height:14px;border-radius:4px;background:var(--gray200)}
+.esp-hoja i{position:relative;height:14px;border-radius:4px;background:var(--gray100)}
+.esp-hoja i::before{content:'';position:absolute;inset:0;border-radius:4px;background:var(--c);opacity:0;transform:scale(.3);transition:transform .38s cubic-bezier(.3,1.7,.5,1),opacity .18s}
+.esp-hoja i.v::before{opacity:1;transform:none}
+.esp-hoja i.sigue::before{animation:espLate .9s ease-in-out infinite alternate}
+.esp-hoja .ok{--c:#10b981}.esp-hoja .tarde{--c:#ef4444}.esp-hoja .temp{--c:#f59e0b}.esp-hoja .aus{--c:#8b5cf6}
+.esp-ok{position:absolute;right:-15px;bottom:-13px;width:46px;height:46px;opacity:0;transform:scale(.2);transition:transform .42s cubic-bezier(.3,1.7,.5,1),opacity .15s}
+.esp-ok circle{fill:#059669;stroke:#fff;stroke-width:4}
+.esp-ok path{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:28;stroke-dashoffset:28;transition:stroke-dashoffset .3s .16s ease-out}
+.esp-t{font-size:17px;font-weight:800;letter-spacing:-.2px;color:var(--text)}
+.esp-d{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:14px 0 7px;font-size:12.5px;color:var(--text2);text-align:left}
+.esp-n{flex-shrink:0;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.esp-barra{height:8px;border-radius:8px;background:var(--gray100);overflow:hidden}
+.esp-barra i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--blue),#10b981);transform:scaleX(.02);transform-origin:0 50%;transition:transform .35s ease-out}
+.esp-x{min-height:44px;margin-top:4px;padding:0 20px;border:none;background:none;color:var(--text2);font:700 13px var(--sans);cursor:pointer}
+.esp.lista .esp-ok{opacity:1;transform:none}.esp.lista .esp-ok path{stroke-dashoffset:0}
+.esp.lista .esp-d{justify-content:center;text-align:center}.esp.lista .esp-n{display:none}
+.esp.lista .esp-barra{opacity:0;transition:opacity .2s}
+.esp.fuera{opacity:0;transition:opacity .2s;pointer-events:none}
+.esp.fuera .esp-caja{transform:scale(.96);transition:transform .2s;animation:none}
+@keyframes espFondo{from{opacity:0;visibility:hidden}}
+@keyframes espCaja{from{opacity:0;transform:translateY(18px) scale(.94)}}
+@keyframes espLate{from{opacity:.12;transform:scale(.45)}to{opacity:.5;transform:scale(.8)}}
+@media (prefers-reduced-motion:reduce){.esp,.esp-caja,.esp-hoja i.sigue::before{animation-duration:.01s;animation-iteration-count:1}}
 /* Aviso de poca señal en la pantalla del logo (todas tienen fondo oscuro) */
 .boot-lento{position:absolute;left:0;right:0;bottom:max(9vh,env(safe-area-inset-bottom));z-index:5;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 24px;text-align:center;color:#fff;font-family:var(--sans);animation:bootLento .4s ease both}
 .boot-lento b{font-size:16px;font-weight:800}
@@ -353,8 +415,9 @@ tbody tr:hover td{background:var(--bluelt)}
 #progArmarBody{padding-bottom:90px}
 .btn-personal-flot.btn-personal-activo{background:var(--green);box-shadow:0 6px 20px -4px rgba(5,150,105,.55)}
 /* Panel deslizable de personal */
-.panel-personal{position:fixed;inset:0;z-index:45;background:rgba(15,23,42,.45);opacity:0;pointer-events:none;transition:opacity .2s;display:flex;align-items:flex-end;justify-content:center}
-.panel-personal.open{opacity:1;pointer-events:auto}
+/* se oscurece el fondo y la hoja sube ya opaca (con todo el panel transparentándose, las letras se veían encimadas) */
+.panel-personal{position:fixed;inset:0;z-index:45;background:rgba(15,23,42,0);visibility:hidden;pointer-events:none;transition:background-color .22s,visibility 0s .25s;display:flex;align-items:flex-end;justify-content:center}
+.panel-personal.open{background:rgba(15,23,42,.45);visibility:visible;pointer-events:auto;transition:background-color .22s}
 .panel-personal-card{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;max-height:80vh;display:flex;flex-direction:column;padding:16px;transform:translateY(100%);transition:transform .25s}
 .panel-personal.open .panel-personal-card{transform:translateY(0)}
 .panel-personal-hd{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:800;margin-bottom:12px}
@@ -682,6 +745,7 @@ html:not(.tema-halloween):not(.nav-casa):not(.nav-ano) .dtile.t-a :is(.v,.l,.go)
 .fx-resumen b{color:var(--text)}
 .fx-save{height:50px;border-radius:14px;font-size:15px;font-weight:800;box-shadow:0 10px 20px -10px rgba(37,99,235,.8)}
 .fx-err{display:flex;gap:8px;align-items:center;padding:9px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;font-size:12.5px;color:#b91c1c;margin-bottom:8px}
+.fx-err.aqui{margin:10px 0 2px;animation:espFondo .25s .15s both}
 .fx-err b{width:20px;height:20px;border-radius:50%;background:#ef4444;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
 #empReg .fx-bad,#empReg textarea.fx-bad,#empReg input.fx-bad{border-color:#f87171!important;background:#fef2f2!important}
 #empReg .fx-chips.fx-bad{box-shadow:0 0 0 2px #fca5a5}
@@ -916,7 +980,7 @@ html:not(.tema-halloween):not(.nav-casa):not(.nav-ano) .dtile.t-a :is(.v,.l,.go)
 .lg-rec input:focus-visible+.lg-rec-sw{box-shadow:0 0 0 3px rgba(37,99,235,.25)}
 
 /* Resumen del mes anterior (aviso de los primeros días del mes) */
-.rm-dim{position:fixed;inset:0;z-index:999;background:rgba(15,23,42,.45);backdrop-filter:blur(3px);animation:rmFade .25s ease both}
+.rm-dim{position:fixed;inset:0;z-index:999;background:rgba(15,23,42,.55);animation:rmFade .25s ease both}
 .rm-card{position:fixed;left:50%;top:50%;z-index:1000;width:calc(100% - 32px);max-width:380px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.3);transform:translate(-50%,-50%);animation:rmPop .4s cubic-bezier(.3,1.4,.5,1) both}
 .rm-hd{padding:18px 18px 16px;color:#fff;background:linear-gradient(120deg,#1e3a5f 0%,#2563eb 100%)}
 .rm-k{font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;opacity:.75}
@@ -1091,7 +1155,7 @@ html:not(.tema-halloween):not(.nav-casa):not(.nav-ano) .dtile.t-a :is(.v,.l,.go)
 .nv-dim{position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.28);animation:rmFade .2s ease both}
 .nv-pan{position:fixed;left:10px;right:10px;max-width:400px;margin-left:auto;z-index:301;background:#fff;border-radius:18px;box-shadow:0 20px 50px rgba(15,23,42,.3);padding:12px 16px 8px;animation:nvIn .22s cubic-bezier(.2,.9,.3,1) both}
 .nv-pan:before{content:"";position:absolute;top:-6px;left:var(--ax,85%);width:14px;height:14px;background:#fff;transform:rotate(45deg);border-radius:3px}
-@keyframes nvIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes nvIn{from{opacity:0;transform:translateY(-10px)}35%{opacity:1}to{transform:none}}
 .nv-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;position:relative}
 .nv-h b{font-size:15px;color:var(--text)}
 .nv-h button{width:30px;height:30px;border-radius:50%;border:none;background:var(--gray100);color:var(--text2);font-size:13px;cursor:pointer}
