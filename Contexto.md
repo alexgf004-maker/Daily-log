@@ -772,6 +772,10 @@ espejo, unos pocos MB. Medición y comparación de pantallas antes/después en l
     (`terraza()` en `js/navidad-prog-ilu.js`: pólvora, ciudad, foquitos, baranda dorada, mesita con hielera, copas y
     reloj; la pólvora no pasa por la fecha ni por «INNOVA»), y en el cuerpo cinta de confeti y chispita en cada tarjeta
     y estrellitas en la barra lateral (`decoTarjetaAnoProg`, `decoRielAnoProg`).
+  - **En PC**: la barra lateral del admin es el cielo de la terraza (estrellas y, arriba del usuario, la ciudad con
+    ventanas encendidas). Ojo con los grises a crema: solo `.rg-mnav.claro button` (fondo claro); las flechas de mes/día
+    de los encabezados oscuros (`.rg-mnav` sin `.claro`: Asistencia, Registros, Programación) son translúcidas con la
+    flecha blanca y no deben llevar fondo crema (quedaban como cuadros sin flecha).
 
 `css/temas/<tema>.css` (uno por tema; solo se descarga el del tema activo) + `css/temas/comun.css` (lo que va siempre: pantalla de carga, "Probar animaciones" y reglas compartidas) + un script corto en el `<head>` de `index.html` (lista `TEMAS`, cada tema con `css:`; `TEMAS_V` es el número de versión de esos archivos). Cada tema
 tiene fechas `desde`/`hasta` en formato mes-día y se aplica solo cada año poniendo clases en
