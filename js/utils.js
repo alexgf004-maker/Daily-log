@@ -53,10 +53,10 @@ export function calcularHE(fecha, entrada, salida){
     const baseIni = toMins(base.ini);
     const baseFin = toMins(base.fin);
 
-    // HE antes de entrada base
-    const heAntes = entMin < baseIni ? baseIni - entMin : 0;
-    // HE después de salida base
-    const heDespues = salMin > baseFin ? salMin - baseFin : 0;
+    // HE antes de la entrada base y después de la salida base, siempre dentro de la jornada: quien trabaja de
+    // 18:00 a 22:00 lleva 4 h, no 5 (antes se contaba también de 17:00 a 18:00)
+    const heAntes = Math.max(0, Math.min(salMin, baseIni) - entMin);
+    const heDespues = Math.max(0, salMin - Math.max(entMin, baseFin));
 
     minHE = heAntes + heDespues;
 
@@ -64,11 +64,11 @@ export function calcularHE(fecha, entrada, salida){
       // HE en ambos extremos — mostrar rango completo entrada-salida
       heIni = entrada; heFin = salida;
     } else if(heAntes > 0){
-      // Solo HE antes — de entrada hasta inicio base
-      heIni = entrada; heFin = base.ini;
+      // Solo HE antes — de entrada hasta inicio base (o hasta la salida, si salió antes)
+      heIni = entrada; heFin = fromMins(Math.min(salMin, baseIni));
     } else if(heDespues > 0){
-      // Solo HE después — de fin base hasta salida
-      heIni = base.fin; heFin = salida;
+      // Solo HE después — de fin base (o de la entrada, si entró después) hasta salida
+      heIni = fromMins(Math.max(entMin, baseFin)); heFin = salida;
     }
   }
 

@@ -72,48 +72,78 @@ export function diasHabilesEmpleado(mes, uid, sabadosLaborales, hoy){
   return dias;
 }
 
-// ── TIPO DE DÍA REGISTRADO (vacaciones/incapacidad/permiso) ──
-// Recibe los registros del empleado indexados por fecha; devuelve true si ese día
-// está justificado y por tanto NO cuenta como ausencia.
-function diaJustificado(regsPorFecha, fecha){
-  const r=regsPorFecha[fecha];
-  if(!r) return false;
-  const tipo=r.tipoDia||'normal';
-  // El asueto y el día de bienestar tampoco cuentan como "no marcó"
-  return tipo==='vacaciones'||tipo==='incapacidad'||tipo==='permiso'||tipo==='asueto'||tipo==='bienestar';
+// ── ASUETOS ────────────────────────────────────────────
+// Acepta la lista del calendario ([{fecha,nombre}]), un Set de fechas o nada
+const fechasAsueto=a=>a instanceof Set?a:new Set((a||[]).map(x=>x&&x.fecha||x));
+
+// ── QUÉ JUSTIFICA UN DÍA (vacaciones/incapacidad/permiso/bienestar/asueto) ──
+const AUSENCIAS=['vacaciones','incapacidad','permiso','bienestar'];
+// Una ausencia que la oficina RECHAZÓ no justifica el día (pendiente sí, mientras la revisan)
+export const ausenciaVale=r=>!!r&&AUSENCIAS.includes(r.tipoDia)&&r.estadoEspecial!=='rechazado';
+
+// La solicitud de vacaciones se guarda con la fecha en que se pidió, pero solo es ausencia dentro de su rango
+export const solicitudFuera=r=>!!r&&r.tipoDia==='vacaciones'&&!!r.vacIni&&!!r.vacFin&&(r.fecha<r.vacIni||r.fecha>r.vacFin);
+
+// Registros de una persona indexados por fecha para el resumen del mes. Recibe TODOS sus registros: unas vacaciones
+// aprobadas cubren todos los días de su rango aunque la app todavía no haya creado los registros de cada día (eso
+// pasa cuando un admin abre el Dashboard). Si un día tiene varios registros, manda la ausencia que vale.
+export function regsDelMes(regs, mes){
+  const out={};
+  for(const r of (regs||[])){
+    if(!r||!r.fecha||!r.fecha.startsWith(mes)) continue;
+    if(solicitudFuera(r)) continue;
+    if(!out[r.fecha]||(!ausenciaVale(out[r.fecha])&&(ausenciaVale(r)||out[r.fecha].estadoEspecial==='rechazado'))) out[r.fecha]=r;
+  }
+  for(const r of (regs||[])){
+    if(!r||r.tipoDia!=='vacaciones'||r.estadoEspecial!=='aprobado'||!r.vacIni||!r.vacFin) continue;
+    for(let d=1; d<=31; d++){
+      const f=`${mes}-${String(d).padStart(2,'0')}`;
+      if(f>=r.vacIni&&f<=r.vacFin&&!ausenciaVale(out[f])) out[f]=r;
+    }
+  }
+  return out;
+}
+
+// Devuelve qué justifica ese día ('' si nada: cuenta como ausencia). El asueto sale del calendario, no de que exista
+// el registro automático; el registro de asueto solo vale si lo creó la oficina o si no se pudo leer el calendario.
+function queJustifica(r, fecha, asuetos){
+  if(ausenciaVale(r)) return r.tipoDia;
+  if(asuetos&&asuetos.has(fecha)) return 'asueto';
+  return r&&r.tipoDia==='asueto'&&(r.autoGenerado||!asuetos)?'asueto':'';
 }
 
 // ── RESUMEN MENSUAL DE UN EMPLEADO ─────────────────────
 // marcajesPorFecha: { 'YYYY-MM-DD': { entrada:{...}, salida:{...} } }
-// regsPorFecha:     { 'YYYY-MM-DD': { tipoDia, ... } }
+// regsPorFecha:     { 'YYYY-MM-DD': { tipoDia, ... } }  (ver regsDelMes)
+// asuetos:          calendario de asuetos ([{fecha}] o Set). En asueto no se evalúan las marcas: quien fue a
+//                   trabajar no tiene hora oficial, igual que un domingo
 // Devuelve { diasTarde, minTarde, salidasTemp, minTemp, noMarco, olvidoMarca, detalle:[...] }
 // olvidoMarca: días con una sola marca (marcó la entrada y no la salida, o al revés). Cuenta como incidencia
-// (lo pidió RR.HH., nov 2026). El día de hoy no cuenta: todavía puede marcar.
-export function resumenMesEmpleado(mes, uid, marcajesPorFecha, regsPorFecha, sabadosLaborales, hoy){
+// (lo pidió RR.HH., nov 2026). El día de hoy no cuenta: todavía puede marcar. Si hoy no tiene ninguna marca, en el
+// detalle va con tipo 'hoy'.
+export function resumenMesEmpleado(mes, uid, marcajesPorFecha, regsPorFecha, sabadosLaborales, hoy, asuetos){
   const dias=diasHabilesEmpleado(mes, uid, sabadosLaborales, hoy);
+  const asu=asuetos?fechasAsueto(asuetos):null;
   let diasTarde=0, minTarde=0, salidasTemp=0, minTemp=0, noMarco=0, olvidoMarca=0;
   const detalle=[];
 
   for(const fecha of dias){
-    const justificado=diaJustificado(regsPorFecha, fecha);
+    const justificado=queJustifica(regsPorFecha[fecha], fecha, asu);
     const marc=marcajesPorFecha[fecha];
     // Marca real = la que hizo la persona (lleva hora del servidor, ts). Si la oficina justificó una marca
     // olvidada, ese lado queda solo con { justificado } y no es una marca.
-    const real=x=>x&&x.ts!=null?x:null;
+    const real=x=>!x||x.ts==null?null:asu&&asu.has(fecha)?{...x,estado:'normal',minDiff:0}:x;
     const entrada=real(marc?.entrada), salida=real(marc?.salida);
 
     // Ausencia: día hábil, no justificado, sin ninguna marca
     if(!entrada && !salida){
-      if(!justificado){
-        noMarco++;
-        detalle.push({ fecha, tipo:'no_marco', justificado:false });
-      } else {
-        detalle.push({ fecha, tipo:'justificado', tipoDia:(regsPorFecha[fecha]?.tipoDia) });
-      }
+      if(justificado) detalle.push({ fecha, tipo:'justificado', tipoDia:justificado });
+      else if(fecha===hoy) detalle.push({ fecha, tipo:'hoy' });
+      else { noMarco++; detalle.push({ fecha, tipo:'no_marco', justificado:false }); }
       continue;
     }
 
-    const item={ fecha, entrada:entrada||null, salida:salida||null };
+    const item={ fecha, entrada:entrada||null, salida:salida||null, ...(asu&&asu.has(fecha)?{asueto:true}:{}) };
     // Una tardanza/salida temprana justificada por el admin no cuenta en el recuento del mes,
     // pero se sigue mostrando en el detalle (chipEstado la marca como "Justificado").
     if(entrada?.estado==='tarde' && !entrada.justificado){ diasTarde++; minTarde+=(entrada.minDiff||0); }
@@ -132,13 +162,13 @@ export function resumenMesEmpleado(mes, uid, marcajesPorFecha, regsPorFecha, sab
 // ── RESUMEN DE TODOS LOS EMPLEADOS ─────────────────────
 // empleados: array de usuarios (ya filtrados por sede y por asignación de asistente)
 // getMarcajesMes(uid) y getRegsMes(uid): funciones async que devuelven datos por fecha
-export async function resumenMesTodos(mes, empleados, getMarcajesEmpleado, getRegsEmpleado, sabadosLaborales, hoy){
+export async function resumenMesTodos(mes, empleados, getMarcajesEmpleado, getRegsEmpleado, sabadosLaborales, hoy, asuetos){
   const filas=await Promise.all(empleados.map(async u=>{
     const [marcajesPorFecha, regsPorFecha]=await Promise.all([
       getMarcajesEmpleado(u.id),
       getRegsEmpleado(u.id)
     ]);
-    const r=resumenMesEmpleado(mes, u.id, marcajesPorFecha, regsPorFecha, sabadosLaborales, hoy);
+    const r=resumenMesEmpleado(mes, u.id, marcajesPorFecha, regsPorFecha, sabadosLaborales, hoy, asuetos);
     return { ...r, nombre:u.nombre, sedeFija:u.sede||null, sedeTemp:u.sedeTemporal||null };
   }));
   // Ordenar: primero los que más incidencias tienen
@@ -150,52 +180,30 @@ export async function resumenMesTodos(mes, empleados, getMarcajesEmpleado, getRe
 // ── ASISTENCIA DE UN DÍA ESPECÍFICO ────────────────────
 // Igual que asistenciaHoy pero para cualquier fecha (para el selector de día).
 // marcajesDia: { uid: { entrada, salida } }
-export function asistenciaDia(empleados, marcajesDia, fecha, sabadosLaborales){
-  return asistenciaHoy(empleados, marcajesDia, fecha, sabadosLaborales);
+export function asistenciaDia(empleados, marcajesDia, fecha, sabadosLaborales, asuetos){
+  return asistenciaHoy(empleados, marcajesDia, fecha, sabadosLaborales, asuetos);
 }
 
 // ── DÍAS HÁBILES ANTERIORES ────────────────────────────
-// Dado hoy, devuelve las fechas hábiles inmediatamente anteriores a revisar.
-// - Si hoy es lunes: devuelve [viernes, sábado] (sábado solo si fue laboral).
-// - Otro día: devuelve [día hábil anterior].
-// No incluye domingos.
-export function diasHabilesAnteriores(hoy, sabadosLaborales){
-  const d=new Date(hoy+'T12:00:00');
-  const dow=d.getDay();
-  const fechas=[];
-  const fmtISO=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
-
-  if(dow===1){ // lunes → viernes y sábado (si laboral)
-    const vie=new Date(d); vie.setDate(d.getDate()-3);
-    const sab=new Date(d); sab.setDate(d.getDate()-2);
-    fechas.push(fmtISO(vie));
-    const sabStr=fmtISO(sab);
-    if(sabadosLaborales[sabStr]) fechas.push(sabStr);
-  } else if(dow===0){ // domingo → viernes y sábado (si laboral)
-    const vie=new Date(d); vie.setDate(d.getDate()-2);
-    const sab=new Date(d); sab.setDate(d.getDate()-1);
-    fechas.push(fmtISO(vie));
-    const sabStr=fmtISO(sab);
-    if(sabadosLaborales[sabStr]) fechas.push(sabStr);
-  } else { // martes-sábado → día anterior (si es sábado que viene de domingo, ya cubierto)
-    const ant=new Date(d); ant.setDate(d.getDate()-1);
-    const antDow=ant.getDay();
-    if(antDow===0){ // el anterior es domingo, saltar a sábado laboral o viernes
-      const sab=new Date(d); sab.setDate(d.getDate()-2);
-      const sabStr=fmtISO(sab);
-      if(sabadosLaborales[sabStr]) fechas.push(sabStr);
-      else { const vie=new Date(d); vie.setDate(d.getDate()-3); fechas.push(fmtISO(vie)); }
-    } else {
-      fechas.push(fmtISO(ant));
-    }
+// Dado hoy, devuelve las fechas a revisar: el último día hábil (lunes a viernes que no fue asueto) y los sábados
+// laborales que haya en medio. Un lunes son viernes y sábado (si fue laboral); después de un asueto, el día anterior
+// al asueto. No incluye domingos.
+export function diasHabilesAnteriores(hoy, sabadosLaborales, asuetos){
+  const asu=fechasAsueto(asuetos), fechas=[], d=new Date(hoy+'T12:00:00');
+  for(let i=0; i<15; i++){
+    d.setDate(d.getDate()-1);
+    const f=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`, dow=d.getDay();
+    if(dow===0||asu.has(f)) continue;
+    if(dow===6){ if(sabadosLaborales[f]) fechas.push(f); continue; }
+    fechas.push(f); break;
   }
   return fechas.sort();
 }
 
-// Devuelve listas con nombres: tarde, salidaTemprana, noMarcoEntrada, noMarcoSalida, aTiempo, ingresos
-export function asistenciaHoy(empleados, marcajesHoy, hoy, sabadosLaborales){
+// Devuelve listas con uid y nombre: tarde, salidaTemprana, noMarcoEntrada, noMarcoSalida, aTiempo, ingresos
+export function asistenciaHoy(empleados, marcajesHoy, hoy, sabadosLaborales, asuetos){
   const dow=new Date(hoy+'T12:00:00').getDay();
-  const esDomingo=dow===0;
+  const esDomingo=dow===0||fechasAsueto(asuetos).has(hoy);   // un asueto no es día laboral para nadie
   const esSabado=dow===6;
   const tarde=[], salidaTemprana=[], noMarcoEntrada=[], noMarcoSalida=[], aTiempo=[], ingresos=[];
 
@@ -210,14 +218,14 @@ export function asistenciaHoy(empleados, marcajesHoy, hoy, sabadosLaborales){
     const m=marcajesHoy[u.id];
     // Ingresos: todos los que marcaron entrada, con hora y estado
     if(m?.entrada){
-      ingresos.push({nombre:u.nombre, hora:m.entrada.horaStr, estado:m.entrada.estado, min:m.entrada.minDiff||0, justificado:!!m.entrada.justificado});
+      ingresos.push({uid:u.id, nombre:u.nombre, hora:m.entrada.horaStr, estado:m.entrada.estado, min:m.entrada.minDiff||0, justificado:!!m.entrada.justificado});
     }
     // Una tardanza/salida temprana justificada no cuenta en las listas/contadores del día.
-    if(m?.entrada?.estado==='tarde' && !m.entrada.justificado) tarde.push({nombre:u.nombre, min:m.entrada.minDiff||0, hora:m.entrada.horaStr});
-    else if(m?.entrada?.estado==='a_tiempo') aTiempo.push({nombre:u.nombre, hora:m.entrada.horaStr});
-    if(m?.salida?.estado==='salida_temprana' && !m.salida.justificado) salidaTemprana.push({nombre:u.nombre, min:m.salida.minDiff||0, hora:m.salida.horaStr});
-    if(!m?.entrada) noMarcoEntrada.push({nombre:u.nombre});
-    if(!m?.salida) noMarcoSalida.push({nombre:u.nombre});
+    if(m?.entrada?.estado==='tarde' && !m.entrada.justificado) tarde.push({uid:u.id, nombre:u.nombre, min:m.entrada.minDiff||0, hora:m.entrada.horaStr});
+    else if(m?.entrada?.estado==='a_tiempo') aTiempo.push({uid:u.id, nombre:u.nombre, hora:m.entrada.horaStr});
+    if(m?.salida?.estado==='salida_temprana' && !m.salida.justificado) salidaTemprana.push({uid:u.id, nombre:u.nombre, min:m.salida.minDiff||0, hora:m.salida.horaStr});
+    if(!m?.entrada) noMarcoEntrada.push({uid:u.id, nombre:u.nombre});
+    if(!m?.salida) noMarcoSalida.push({uid:u.id, nombre:u.nombre});
   }
   return { tarde, salidaTemprana, noMarcoEntrada, noMarcoSalida, noMarco:noMarcoEntrada, aTiempo, ingresos };
 }

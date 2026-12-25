@@ -248,7 +248,7 @@ exports.guardarUsuario = onCall(async req => {
     } else {
       const ref = rtdb().ref('users').push();
       id = ref.key;
-      await ref.set({ ...datos, activo: true });
+      await ref.set({ ...datos, activo: true, creadoEn: Date.now() });   // desde cuándo está: no se le anotan asuetos anteriores
     }
     // Con un PIN nuevo puesto por el admin, la persona entra ya (sin esperar los 15 min si se había bloqueado)
     if (pin) { await guardarPin(id, pin); await limpiarFallos('u_' + claveSegura(username)); }

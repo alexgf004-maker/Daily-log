@@ -58,6 +58,12 @@ export function horarioOficial(fecha){
 
 const TOLERANCIA_MIN = 0;
 
+// Fecha y hora de El Salvador (UTC−6, sin horario de verano) de un momento dado: así no depende de la zona
+// horaria que tenga puesta el celular
+const SV_MS=6*3600*1000;
+export const fechaSV=ms=>new Date(ms-SV_MS).toISOString().slice(0,10);
+export const horaSV=ms=>new Date(ms-SV_MS).toISOString().slice(11,16);
+
 function horaAminutos(horaStr){
   const [h,m]=horaStr.split(':').map(Number);
   return h*60+m;
@@ -77,6 +83,29 @@ function calcularEstado(tipo, horaStr, fecha){
     if(min>=oficial) return {estado:'a_tiempo', minDiff:0};
     return {estado:'salida_temprana', minDiff:oficial-min};
   }
+}
+
+// Al marcar se guarda primero la hora del servidor (ts) y enseguida el resultado (hora, tarde o a tiempo). Si la
+// señal se corta entre los dos pasos, la marca queda sin resultado: antes salía como «— A tiempo» y no contaba.
+// Se completa al leerla, con la misma regla.
+export function completarMarca(m, tipo, fecha){
+  if(!m||m.ts==null||m.estado) return m;
+  const horaStr=horaSV(m.ts);
+  return { ...m, horaStr, ...(fechaSV(m.ts)===fecha?calcularEstado(tipo, horaStr, fecha):{estado:'normal',minDiff:0}) };
+}
+// La hora del servidor (ts) no la puede cambiar nadie; el día y la hora con que se guarda la marca los pone el celular.
+// Devuelve cuándo llegó de verdad si no cuadran ('AAAA-MM-DD HH:MM' si fue otro día, 'HH:MM' si es otra hora), o ''
+export function marcaNoCuadra(m, fecha){
+  if(!m||m.ts==null||!m.horaStr) return '';
+  const min=h=>{ const [a,b]=h.split(':').map(Number); return a*60+b; }, real=horaSV(m.ts);
+  if(fechaSV(m.ts)!==fecha) return `${fechaSV(m.ts)} ${real}`;
+  return Math.abs(min(real)-min(m.horaStr))>2?real:'';
+}
+function completarDia(dia, fecha){
+  if(!dia) return dia;
+  const out={...dia};
+  for(const tipo of ['entrada','salida']) if(out[tipo]) out[tipo]=completarMarca(out[tipo], tipo, fecha);
+  return out;
 }
 
 // ── Ubicación para marcar ───────────────────────────────
@@ -169,8 +198,10 @@ function obtenerDispositivoId(){
 }
 
 // tipo: 'entrada' | 'salida'
-// Lanza errores con código: SIN_SEDE, DISPOSITIVO_NO_COINCIDE, SIN_GPS, PERMISO_DENEGADO, GPS_TIMEOUT, GPS_ERROR, FUERA_DE_RANGO, YA_MARCADO
-export async function marcarAsistencia(db, fns, user, tipo, hoy){
+// opciones (valores o promesas): asueto (true si hoy es asueto: la marca se guarda pero no se evalúa, igual que un
+// domingo) y fechaMal (la fecha de hoy según el servidor si la del celular no coincide, o '')
+// Lanza errores con código: SIN_SEDE, FECHA_CELULAR, DISPOSITIVO_NO_COINCIDE, SIN_GPS, PERMISO_DENEGADO, GPS_TIMEOUT, GPS_ERROR, FUERA_DE_RANGO, YA_MARCADO
+export async function marcarAsistencia(db, fns, user, tipo, hoy, {asueto=false, fechaMal=''}={}){
   const {ref,get,set,update}=fns;
   const sede=sedeEfectiva(user, hoy);
   if(!sede){ const e=new Error('Sin sede asignada'); e.code='SIN_SEDE'; throw e; }
@@ -181,12 +212,13 @@ export async function marcarAsistencia(db, fns, user, tipo, hoy){
   // Estas tres operaciones no dependen entre sí, así que se disparan juntas
   // en vez de esperarlas una por una — el GPS (lo que más tarda) se solapa
   // con las lecturas de Firebase en vez de empezar después de ellas.
-  let dispSnap, snap, pos;
+  let dispSnap, snap, pos, fechaReal, esAsueto;
   try{
-    [dispSnap, snap, pos]=await Promise.all([
+    [dispSnap, snap, pos, fechaReal, esAsueto]=await Promise.all([
       get(ref(db,`users/${user.id}/dispositivoId`)),
       get(ref(db,path)),
       ubicacionParaMarcar(user, hoy),
+      fechaMal, asueto,
     ]);
   }catch(err){
     if(err instanceof Error && ['PERMISO_DENEGADO','GPS_TIMEOUT','GPS_ERROR','SIN_GPS'].includes(err.message)){
@@ -194,6 +226,10 @@ export async function marcarAsistencia(db, fns, user, tipo, hoy){
     }
     throw err;
   }
+
+  // La marca se guarda en el día de hoy. Si el celular tiene otra fecha (mal puesta o cambiada a propósito), la marca
+  // caería en un día que no es: se pide corregirla
+  if(fechaReal){ const e=new Error('La fecha de tu celular no es la de hoy'); e.code='FECHA_CELULAR'; e.fecha=fechaReal; throw e; }
 
   // Verificar vínculo de dispositivo — evita que alguien marque desde otro celular en tu nombre
   const dispositivoRegistrado=dispSnap.exists()?dispSnap.val():null;
@@ -230,9 +266,8 @@ export async function marcarAsistencia(db, fns, user, tipo, hoy){
   // Releer para obtener la hora real que asignó el servidor
   const releido=await get(ref(db,`${path}/${tipo}`));
   const datos=releido.val();
-  const horaReal=new Date(datos.ts);
-  const horaStr=`${String(horaReal.getHours()).padStart(2,'0')}:${String(horaReal.getMinutes()).padStart(2,'0')}`;
-  const {estado,minDiff}=calcularEstado(tipo,horaStr,hoy);
+  const horaStr=horaSV(datos.ts);
+  const {estado,minDiff}=esAsueto?{estado:'normal',minDiff:0}:calcularEstado(tipo,horaStr,hoy);
 
   await update(ref(db,`${path}/${tipo}`),{ estado, horaStr, minDiff });
   detenerSeguimiento(); // ya marcó: no hace falta seguir usando el GPS
@@ -244,7 +279,7 @@ export async function marcarAsistencia(db, fns, user, tipo, hoy){
 export async function obtenerMarcajeDia(db, fns, uid, fecha){
   const {ref,get}=fns;
   const snap=await get(ref(db,`marcajes/${uid}/${fecha}`));
-  return snap.exists()?snap.val():null;
+  return snap.exists()?completarDia(snap.val(),fecha):null;
 }
 
 // ── Obtener todos los marcajes de un usuario en un mes (YYYY-MM) ──
@@ -254,7 +289,7 @@ export async function obtenerMarcajesMes(db, fns, uid, mes){
   if(!snap.exists()) return [];
   return Object.entries(snap.val())
     .filter(([fecha])=>fecha.startsWith(mes))
-    .map(([fecha,v])=>({fecha,...v}))
+    .map(([fecha,v])=>({...completarDia(v,fecha),fecha}))
     .sort((a,b)=>b.fecha.localeCompare(a.fecha));
 }
 

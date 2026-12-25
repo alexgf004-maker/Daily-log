@@ -19,7 +19,8 @@ const TRAMOS_RENTA = [
   { n: 4, hasta: Infinity, cuotaFija: 288.57, tasa: 0.30, exceso: 2038.10, label: 'Tramo IV — 30%'   },
 ];
 
-function round2(n){ return Math.round((n + Number.EPSILON) * 100) / 100; }
+// A centavos. Se quita antes el ruido de los decimales de la computadora: 750 × 7.25 % da 54.37499999… y son $54.38
+function round2(n){ return Math.round(Number((n * 100).toPrecision(12))) / 100; }
 
 export function tramoDe(baseRenta){
   return TRAMOS_RENTA.find(t => baseRenta <= t.hasta) || TRAMOS_RENTA[0];

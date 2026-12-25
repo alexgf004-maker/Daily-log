@@ -116,7 +116,8 @@ async function debeMarcarEntrada(uid, u, fecha, sabados) {
     regs.orderByChild('tipoDia').equalTo('vacaciones').once('value').then(s => Object.values(s.val() || {})),
     rtdb().ref(`suspensiones/${uid}`).once('value').then(s => Object.values(s.val() || {})),
   ]);
-  if (delDia.some(r => AUS_TIPOS.includes(r.tipoDia) && r.estadoEspecial !== 'rechazado')) return false;
+  // La solicitud de vacaciones se guarda con la fecha en que se pidió: ese día no está de vacaciones (el rango se ve abajo)
+  if (delDia.some(r => AUS_TIPOS.includes(r.tipoDia) && r.estadoEspecial !== 'rechazado' && !(r.tipoDia === 'vacaciones' && r.vacIni && r.vacFin))) return false;
   if (vacas.some(r => r.estadoEspecial !== 'rechazado' && r.vacIni && r.vacFin && fecha >= r.vacIni && fecha <= r.vacFin)) return false;
   if (susp.some(x => x && x.fecha === fecha)) return false;
   return true;
