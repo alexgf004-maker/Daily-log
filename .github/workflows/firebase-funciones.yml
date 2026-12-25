@@ -17,6 +17,10 @@ on:
       - '.github/workflows/firebase-funciones.yml'
   workflow_dispatch:
 
+# El token de GitHub de este trabajo solo puede leer el repositorio (los permisos de Firebase van aparte, en el secreto)
+permissions:
+  contents: read
+
 concurrency:
   group: firebase-funciones
   cancel-in-progress: false
