@@ -88,7 +88,9 @@ técnicos y comerciales de INNOVA.
     guardado. Si el nuevo no coincide cuenta como fallo normal: sin eso, con un PIN viejo conocido se podría adivinar el
     de ahora sin límite.
   - **Campos de PIN nuevo**: son `type="text"` tapados con CSS (`PIN_TAPADO`, `.pin-tapado`), no `type="password"`: ahí
-    Chrome ofrecía inventar una contraseña con letras y símbolos, que no sirve como PIN.
+    Chrome ofrecía inventar una contraseña con letras y símbolos, que no sirve como PIN. Para vaciarlos, taparlos o
+    destaparlos: `taparPin`, nunca `type='password'` a mano (lo revisa `tests/pin.test.mjs`). La mascota se tapa los ojos
+    con los dos tipos de campo (`privateField`).
   - El login y el ingreso de mantenimiento son `<form>` de verdad (los navegadores los reconocen) **sin `name`** en los
     campos: así nada puede terminar en la dirección. Un ingreso a la vez (`unIngreso`, «Entrando…»): antes cada toque era
     un intento.
@@ -125,8 +127,11 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /js/acceso.js          → lo que el teléfono guarda para entrar: la sesión y el PIN en el navegador
 /js/verificacion.js    → App Check con mala señal: reintentar y no esperar sin límite
 /js/pin.js             → PIN demasiado fáciles (la misma regla que functions/pin.js)
-/js/lib/               → librerías de Excel e imágenes (xlsx, exceljs, html2canvas), se cargan solo al exportar. Van en la
-                         propia app y no desde un servidor ajeno; versiones y origen en js/lib/LEEME.md
+/js/espera.js          → lo que se ve mientras algo tarda: ventanita con avance (Excel) y ruedita tranquila (listas)
+/js/asistencia-graficas.js → dibuja las gráficas del Excel de asistencia en un lienzo fuera de la pantalla
+/js/asistencia-excel.js    → arma ese Excel en segundo plano (Web Worker; si el navegador no puede, en la página)
+/js/lib/               → librerías de Excel (xlsx, exceljs), se cargan solo al exportar. Van en la propia app y no
+                         desde un servidor ajeno; versiones y origen en js/lib/LEEME.md
 /tests/                → pruebas (`node --test tests/*.cjs tests/*.mjs`): asistencia, horas extra, calculadora, PIN,
                          sesión, App Check y temas
 /sw.js                 → service worker: solo muestra los avisos y abre la app al tocarlos (no guarda caché)
@@ -290,10 +295,15 @@ de `.validate`** o la base lo rechaza.
   Un `<select class="sx-oculto">` se muestra como tarjetas en su `.sx-ops[data-for]` (`sxPintarOps`,
   se redibuja solo al abrir la ventana). Los atajos de fecha son `.he-chips[data-fecha]` + `sxFecha`.
   Si agregas una ventana nueva, usa ese mismo patrón.
-- **Excel de Asistencia** (`exportarAsistencia`): usa ExcelJS + html2canvas (en `js/lib`, se cargan solo al
-  exportar; el resto de exports sigue con SheetJS, `prepararExcel`). Hojas: Gráficas (capturas de las tarjetas del
-  grupo con `agCapturar`), Mapa del mes (celdas de colores con letra T/S/X/J/F y nota con las horas),
-  Por persona (frase + gráficas de entrada/salida), Resumen y Detalle.
+- **Excel de Asistencia** (`exportarAsistencia`): la página prepara los datos, `js/asistencia-graficas.js` dibuja las
+  gráficas en un lienzo que nunca entra a la página y `js/asistencia-excel.js` (Web Worker) las comprime y arma el
+  archivo con ExcelJS. Hojas: Gráficas, Mapa del mes (celdas de colores con letra T/S/X/J/F y nota con las horas), Por
+  persona (frase + gráficas de entrada/salida), Resumen y Detalle. **Nunca volver a fotografiar la página**: antes se
+  metían cajas de 900 px en `<body>` y html2canvas copiaba la app entera por cada foto; en el teléfono la pantalla se
+  encogía y se congelaba 1–3 s por persona. Si cambia una gráfica de la app (`agVistaGrupo`, `agDiaPersona`,
+  `agSemana`), cambiar también su dibujo. Los demás Excel siguen con SheetJS.
+- **Ventanita de espera** (`conEspera` + `js/espera.js`): todo Excel la usa. Dice por dónde va, se puede cancelar, avisa
+  «Excel listo» y, si falla, lo dice ahí mismo con «Volver a intentar». Mientras está abierta, otro toque no hace nada.
 
 ---
 
@@ -937,9 +947,8 @@ Los colores de estado (verde a tiempo, rojo tarde, etc.) no se tocan en los tema
     (`.nvc-santa`) solo se muestra mientras Santa vuela; la nieve `.nv-amb` no sale cuando ya está el «Valle nevado».
   - Lienzos a 30 cuadros por segundo y resolución tope ≤1.5× (la pólvora de Año Nuevo iba a 60 y 1.5×: ahora 30 y
     1.25×). La mecha del botón de Año Nuevo se mueve con `transform` (usaba `left`).
-  - **Entrada limpia** (`entradaConTema` en index.html + `html.nv-entrando`): al abrir la app con Navidad, el contenido
-    espera a que los módulos terminen de decorar (220 ms sin cambios, tope 1.3 s) y aparece de una vez; antes se veía
-    la app normal, luego la Navidad encima y luego las luces («se abre un tema sobre otro»).
+  - **Entrada limpia**: ver «App fluida» (vale para todos los temas y sin tema). Los adornos se ponen en el mismo cuadro
+    en que aparece el encabezado (los módulos `*-dentro.js` decoran sin esperar cuando `falta()`).
   - Resultado (×4, app quieta, ocupado %): Pre login 86→76, Pre adentro 76→~68, Casa login 80→65, Año login 99→97
     (34→44 cps; a ×2: 77→58 %). Con la app en reposo (25 s sin tocar) todo lo nuestro queda en 0 %.
   - **La mascota** (green-actor/navidad-companero, de Codex; cambios mínimos autorizados por la usuaria): animaba a 60 cps
@@ -1199,6 +1208,29 @@ Seguridad, funcionamiento y estética, probados en una copia local con emuladore
   pestañas del técnico tienen que caber en 360 px.
 - Todo campo lleva `<label for>` o `aria-label`.
 - Año Nuevo: el cielo no dibuja estrellas ni luces encima de textos ni botones (`zonasTexto` en `js/navidad-ano-dentro.js`).
+
+### App fluida (25 dic 2026)
+Queja: «que la app se vea fluida, que no se vean errores». Se filmó cada botón en tamaño de teléfono y se quitó lo que
+parpadeaba, brincaba o se armaba por pedazos. Cómo funciona ahora (casi todo en `index.html`, junto a `screen()`):
+
+- **Entrar y reabrir** (`entrarSuave`): la pantalla de antes (logo o login) se queda encima (`.encima`) hasta que la de
+  adentro está completa, y se funde. Lo que pinte algo al abrir se anota con `alAbrir(promesa)`; si no, aparece tarde y
+  empuja lo demás. Espera 1.6 s como máximo: con poca señal entra igual y lo que falta deja su hueco (`.armando`,
+  `.hueco`). Lo que abra ventanas al entrar espera `entradaLista` y revisa `hayEncima()`. Solo puede haber una
+  `.screen.active` (los temas la buscan así).
+- **Antes del logo** (`html.abre`, lo quita `screen()`): la página ya trae el fondo del tema; antes salía un cuadro casi blanco.
+- **Pestañas** (`cambiarVista`): el botón se marca al instante; la primera vez, el contenido cambia cuando ya está
+  dibujado (o a los 200 ms). Los botones pasan `1` como último dato (`tocada`); llamadas desde el código, sin él.
+- **Listas que cargan** (`cargando(el)`): deja lo que se veía y pone la ruedita solo si pasa un cuarto de segundo; a los
+  5 s dice que hay poca señal. No escribir `<div class="spin">` a mano antes de leer.
+- **Quitar algo de la página** (`quitar(el)`): se desvanece. **Avisos que abren espacio** (`conAlto`): empujan suave.
+- **Ventanas** (`.mo`): solo poner o quitar `open`; entran y salen solas. Con una abierta, lo de atrás no se desliza (táctil).
+  Los desenfoques de pantalla completa van solo en computadora.
+- **Nada puede ensanchar la página**: el teléfono encoge toda la pantalla. `#employeeScreen` y `#adminScreen` llevan
+  `overflow-x:clip`; lo que se mida o dibuje aparte, en un lienzo que no esté en la página.
+- **Escenas del login**: miden la tarjeta sin su animación de entrada (`subida()`) y antes de dibujarse (`encuadrar`).
+
+Al agregar algo: tocarlo en tamaño de teléfono, con y sin tema, y mirar el **movimiento**, no solo cómo queda.
 
 ---
 

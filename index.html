@@ -2542,7 +2542,7 @@ function abrirPerfil(){
   $('perfilSede').textContent=sedeP?sedeP.nombre+(sedeP.temporal?' · temporal':''):'Sin sede asignada';
   const avisos=pintarAvisos('perfil');
   $('perfilAlert').innerHTML='';
-  ['pinActual','pinNuevo','pinConfirm'].forEach(id=>{ const e=$(id); e.value=''; e.type='password'; });
+  ['pinActual','pinNuevo','pinConfirm'].forEach(id=>{ const e=$(id); e.value=''; taparPin(e,true); });
   document.querySelectorAll('#empPerfil .pf-ver').forEach(b=>b.classList.remove('visible'));
   const box=$('perfilPinBox'); if(box) box.open=false;
   // Estado del celular vinculado (se lee al momento, por si Madelyn lo reactivó)
@@ -4149,7 +4149,7 @@ function abrirPerfilAdmin(){
   $('adPerfilUsername').textContent='@'+(me.username||'');
   if($('adPerfilSede')) $('adPerfilSede').value=me.sede||'';
   $('adPerfilAlert').innerHTML='';
-  ['adPinActual','adPinNuevo','adPinConfirm'].forEach(id=>{const e=$(id);if(e){e.value='';e.type='password';}});
+  ['adPinActual','adPinNuevo','adPinConfirm'].forEach(id=>{const e=$(id);if(e){e.value='';taparPin(e,true);}});
   document.querySelectorAll('#adPerfil .pf-ver').forEach(b=>b.classList.remove('visible'));
   const box=$('adPerfilPinBox'); if(box) box.open=false;
   const aud=$('auditoriaResult'); if(aud){ aud.style.display='none'; aud.innerHTML=''; }
@@ -5212,6 +5212,7 @@ async function conEspera(titulo,trabajo){
     await esp.fin('Excel listo','Búscalo en tus descargas');
   }catch(e){
     if(esp.cancelado) return;
+    esp.alCancelar?.();   // lo que siguiera en segundo plano, se apaga
     if(e.aviso) return esp.falla('No hay nada que exportar',e.aviso);
     esp.falla('No se pudo hacer el Excel','Revisa tu conexión e inténtalo de nuevo',()=>conEspera(titulo,trabajo));
   }
@@ -7028,7 +7029,7 @@ window.quitarSabado=async()=>{
 const cargarScript=(src,global)=>window[global]?Promise.resolve():new Promise((res,rej)=>{
   const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('No se pudo cargar '+src)); document.head.appendChild(s);
 });
-const sinEtiquetas=h=>String(h||'').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
+const sinEtiquetas=h=>String(h||'').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
 function bajarExcel(buf,nombre){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));

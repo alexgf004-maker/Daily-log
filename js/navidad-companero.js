@@ -22,7 +22,8 @@ function theme(){var t=window.__temas;return t?.activo?.id==='navidad'?t.etapaDe
 function selected(){return document.querySelector('#employeeScreen.active,#adminScreen.active');}
 function header(s){return Array.from(s.querySelectorAll('.content '+HERO.split(',').join(',.content '))).find(visible)||null;}
 function focusedField(){var el=document.activeElement;return el&&screen?.contains(el)&&el.matches('input,textarea,select,[contenteditable="true"]')?el:null;}
-function privateField(){return focusedField()?.type==='password';}
+// Un PIN: el del login es password; los de «Cambiar PIN» van tapados con CSS (.pin-tapado, ver taparPin en index.html)
+function privateField(){var c=focusedField();return !!c&&(c.type==='password'||!!c.classList?.contains('pin-tapado'));}
 function typing(){return !!focusedField()&&(editing||privateField());}
 function covered(){return Array.from(document.querySelectorAll(MODAL)).some(function(el){
   if(!visible(el)||el.getAttribute?.('aria-hidden')==='true')return false;
