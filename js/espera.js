@@ -1,6 +1,6 @@
 // Lo que la app enseña mientras algo tarda.
 //  · abrirEspera(): ventanita con el avance, para lo que tarda de verdad (armar un Excel). Tapa la pantalla para que
-//    nada se toque dos veces, dice por dónde va y al final avisa que ya está.
+//    nada se toque dos veces, dice por dónde va y al final avisa que ya está o que no se pudo.
 //  · cargando(): para listas y tarjetas. Deja lo que ya se veía y solo pone la ruedita si pasa un cuarto de segundo:
 //    casi siempre los datos ya están en el teléfono, y la ruedita de un parpadeo hacía brincar la pantalla.
 
@@ -20,6 +20,7 @@ export function abrirEspera({titulo='Un momento',texto='Preparando los datos'}={
     <div class="esp-t" id="espT"></div>
     <div class="esp-d"><span class="esp-p" role="status"></span><b class="esp-n" aria-hidden="true"></b></div>
     <div class="esp-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="espT"><i></i></div>
+    <button type="button" class="esp-otra" hidden>Volver a intentar</button>
     <button type="button" class="esp-x">Cancelar</button>
   </div>`;
   const q=s=>capa.querySelector(s), celdas=[...capa.querySelectorAll('.esp-hoja i')];
@@ -48,19 +49,29 @@ export function abrirEspera({titulo='Un momento',texto='Preparando los datos'}={
     E.paso(detalle,1); q('.esp-t').textContent=t; capa.classList.add('lista'); fuera=r;
     q('.esp-x').textContent='Cerrar'; capa.onclick=E.cerrar; setTimeout(E.cerrar,2600);
   });
+  // No se pudo: lo dice aquí mismo y se queda hasta que la persona cierre o vuelva a intentar
+  E.falla=(t,detalle,otraVez)=>new Promise(r=>{
+    if(cerrada) return r();
+    q('.esp-t').textContent=t; q('.esp-p').textContent=detalle; capa.classList.add('lista','mal'); fuera=r;
+    celdas.forEach(c=>c.classList.remove('sigue')); q('.esp-ok path').setAttribute('d','M22 12.5v11.5M22 31v.6');
+    q('.esp-x').textContent='Cerrar'; const o=q('.esp-otra');
+    if(otraVez){ o.hidden=false; o.onclick=()=>{ E.cerrar(); otraVez(); }; o.focus({preventScroll:true}); }
+  });
   q('.esp-x').onclick=()=>{ if(!fuera){ E.cancelado=true; E.alCancelar?.(); } E.cerrar(); };
-  const tecla=e=>{ if(e.key==='Tab'){ e.preventDefault(); q('.esp-x').focus(); } else if(e.key==='Escape') e.stopPropagation(); };
+  const tecla=e=>{ if(e.key==='Tab'){ e.preventDefault(); const L=[...capa.querySelectorAll('button:not([hidden])')]; L[(L.indexOf(document.activeElement)+1)%L.length].focus(); } else if(e.key==='Escape') e.stopPropagation(); };
   document.addEventListener('keydown',tecla,true);
   document.body.appendChild(capa); capa.focus({preventScroll:true}); E.paso(texto,0);
   return actual=E;
 }
+
+export const esperando=()=>!!actual;
 
 export function cargando(el,{vaciar=false}={}){   // vaciar: lo que se veía es de otra persona o de otro día y no debe quedarse
   if(!el) return;
   el._carga?.();
   let t=0; const obs=new MutationObserver(()=>fin()), mirar=()=>obs.observe(el,{childList:true});
   const fin=()=>{ clearTimeout(t); obs.disconnect(); el.style.minHeight=''; el._carga=null; };
-  const rueda=clase=>{ obs.disconnect(); const alto=el.offsetHeight; el.innerHTML=`<div class="spin${clase}"></div>`; el.style.minHeight=alto+'px'; mirar(); };   // guarda la altura: nada brinca
+  const rueda=clase=>{ obs.disconnect(); const alto=el.offsetHeight; el.innerHTML=`<div class="spin${clase}"></div><p class="spin-tx">Con poca señal tarda un poco más…</p>`; el.style.minHeight=alto+'px'; mirar(); };   // guarda la altura: nada brinca
   el._carga=fin;
   if(vaciar) rueda(''); else{ mirar(); t=setTimeout(()=>rueda(' ya'),250); }
 }

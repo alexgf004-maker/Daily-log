@@ -60,6 +60,10 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
 .hueco i{display:block;height:88px;border-radius:16px;background:rgba(148,163,184,.26);animation:huecoLate 1s ease-in-out infinite alternate}
 .hueco.dos{grid-template-columns:1fr 1fr}
 @keyframes huecoLate{from{opacity:.55}}
+/* Si de verdad tarda, lo dice (a los 4 s en el hueco, a los 5 s debajo de la ruedita): que nadie crea que se trabó */
+.hueco::after,.spin-tx{width:fit-content;margin:4px auto;padding:7px 15px;border-radius:99px;background:rgba(255,255,255,.92);color:#475569;font-size:12.5px;font-weight:600;animation:espFondo .4s 5s both}
+.hueco::after{content:'Cargando… con poca señal tarda un poco más';grid-column:1/-1;justify-self:center;animation-delay:4s}
+.spin-tx{margin:-8px auto 24px}
 .armando .hueco{display:grid}
 .armando :is(#marcajeCard,#progEmpCard,#dashAlertaAyer,#dashObsCard,#dashAsistCard){display:none!important}
 #loginScreen{z-index:50}
@@ -279,6 +283,9 @@ tbody tr:hover td{background:var(--bluelt)}
 .esp-barra{height:8px;border-radius:8px;background:var(--gray100);overflow:hidden}
 .esp-barra i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--blue),#10b981);transform:scaleX(.02);transform-origin:0 50%;transition:transform .35s ease-out}
 .esp-x{min-height:44px;margin-top:4px;padding:0 20px;border:none;background:none;color:var(--text2);font:700 13px var(--sans);cursor:pointer}
+.esp-otra{width:100%;min-height:46px;margin-top:6px;border:none;border-radius:13px;background:linear-gradient(135deg,var(--top),var(--blue));color:#fff;font:800 14px var(--sans);cursor:pointer}
+:is(.esp-otra,.esp-x):focus-visible{outline:3px solid rgba(37,99,235,.35);outline-offset:2px}
+.esp.mal .esp-hoja :is(b,i,u){opacity:.4}.esp.mal .esp-ok circle{fill:#dc2626}.esp.mal .esp-barra{display:none}
 .esp.lista .esp-ok{opacity:1;transform:none}.esp.lista .esp-ok path{stroke-dashoffset:0}
 .esp.lista .esp-d{justify-content:center;text-align:center}.esp.lista .esp-n{display:none}
 .esp.lista .esp-barra{opacity:0;transition:opacity .2s}
@@ -1566,9 +1573,6 @@ button.ag-mn:hover{color:var(--blue)}
   .ag-dp{margin-left:42px;height:160px}
   .ag-dp-x{margin:16px 0 0 42px}
 }
-/* captura para el Excel: sin controles de la app */
-.ag-export .ag-mini,.ag-export .ag-app{display:none!important}
-.ag-export .ag-card{box-shadow:none}
 .rg-hero-btn:disabled{opacity:.75;cursor:wait}
 .ag-pt em.der{left:auto;right:-4px;transform:none}
 .ag-pt em.izq{left:-4px;transform:none}
@@ -1826,7 +1830,8 @@ button.ag-mn:hover{color:var(--blue)}
 #empAsistMia .ai-bo{margin-top:12px}
 
 /* ── PIN más seguro: ventana obligatoria al entrar con un PIN fácil (pedirPinNuevo en index.html) ── */
-.pn-capa{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:rmFade .25s ease both}
+.pn-capa{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.6);animation:rmFade .25s ease both}
+@media (hover:hover) and (pointer:fine){.pn-capa{background:rgba(15,23,42,.55);backdrop-filter:blur(4px)}}
 .pn-card{width:100%;max-width:380px;max-height:calc(100dvh - 32px);overflow-y:auto;background:#fff;border-radius:20px;padding:22px 18px 14px;box-shadow:0 24px 60px rgba(15,23,42,.35);animation:pnEntra .4s cubic-bezier(.3,1.4,.5,1) both}
 @keyframes pnEntra{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
 .pn-ic{width:52px;height:52px;border-radius:16px;background:var(--bluelt,#eff6ff);color:var(--blue);display:flex;align-items:center;justify-content:center;margin-bottom:10px}

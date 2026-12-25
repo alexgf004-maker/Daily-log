@@ -82,9 +82,11 @@
     }
     function programar(){if(!pendiente)pendiente=requestAnimationFrame(medir);}
     if(typeof ResizeObserver==='function'){ro=new ResizeObserver(programar);ro.observe(ls);ro.observe(panel);}
+    // Al aparecer el login se mide antes de que la escena se dibuje (por eso va primero): si no, se dibuja con otro alto y brinca
+    var mo=typeof MutationObserver==='function'?new MutationObserver(medir):null;if(mo)mo.observe(ls,{attributes:true,attributeFilter:['class']});
     window.addEventListener('resize',programar);medir();
     return function(){
-      if(ro)ro.disconnect();if(pendiente)cancelAnimationFrame(pendiente);
+      if(ro)ro.disconnect();if(mo)mo.disconnect();if(pendiente)cancelAnimationFrame(pendiente);
       window.removeEventListener('resize',programar);ls.style.removeProperty('--nv-escena-alto');ls.style.removeProperty('--nv-mascota-apoyo');
     };
   }
@@ -433,12 +435,12 @@
     var f=dia(et), capa=document.createElement('div');
     capa.className='nv-capa nv-'+et.id; if(et.id!=='casa') capa.setAttribute('aria-hidden','true');
     ls.insertBefore(capa,ls.firstChild);
+    soltarMedida=encuadrar(ls,capa);
     if(et.id==='pre') armarPre(capa,f); else if(et.id==='casa'){ armarCasa(capa,f); cuenta(et,f); } else { armarAno(capa,f); cuenta(et,f); }
     // Pre-Navidad: nieve suave dentro de la app (CSS la esconde mientras el login está a la vista)
     if(et.id==='pre'&&!reducido&&document.body){ var amb=document.createElement('div'), cc=''; amb.className='nv-extra nv-amb'; amb.setAttribute('aria-hidden','true');
       for(var k=0;k<10;k++) cc+='<i style="left:'+(4+k*9.6).toFixed(1)+'%;animation-duration:'+(15+(k*7)%9)+'s;animation-delay:-'+((k*5.3)%17).toFixed(1)+'s"></i>';
       amb.innerHTML=cc; document.body.appendChild(amb); }
-    soltarMedida=encuadrar(ls,capa);
     armada=et.id;
     window.__pintarSaludo&&window.__pintarSaludo();
   };

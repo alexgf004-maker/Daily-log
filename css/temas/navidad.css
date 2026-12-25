@@ -945,7 +945,8 @@ html.nvd-con-valle .nv-amb{display:none}
 .nvp-adv.demo .nvp-adv-tx em::after{content:' · vista previa';color:#8aa5bd;font-weight:600}
 
 /* la puertita abierta (y el editor del admin) */
-.nvp-modal{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,20,40,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:0;transition:opacity .25s}
+.nvp-modal{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,20,40,.6);opacity:0;transition:opacity .25s}
+@media (hover:hover) and (pointer:fine){.nvp-modal{backdrop-filter:blur(4px)}}
 .nvp-modal.abre{opacity:1}.nvp-modal.sale{opacity:0}
 .nvp-modal-in{position:relative;width:100%;max-width:360px;border-radius:22px;background:linear-gradient(180deg,#fff,#f4f9ff);box-shadow:0 30px 60px -20px rgba(3,20,40,.6);overflow:hidden;font-family:var(--sans)}
 .nvp-hojas{position:absolute;inset:0;z-index:2;display:flex;pointer-events:none;perspective:900px}
@@ -1359,7 +1360,7 @@ html.nav-ano :is(#employeeScreen,#adminScreen) :is(.card,.fx-card,.mk3){backgrou
 /* ventanas: la cinta de confeti arriba; avisos del mes con cielo estrellado (el cierre conserva su urgencia:
    naranja de mecha si faltan días, rojo si cierra mañana u hoy; antes quedaba morado); el día que se toca en el
    calendario se resalta en durazno (era azul) */
-html.nav-ano :is(.mo .modal,.us-sheet){background:repeating-linear-gradient(90deg,#ffb02e 0 10px,#0000 10px 16px,#e8433a 16px 26px,#0000 26px 32px,#7a3fb0 32px 42px,#0000 42px 48px,#3ec98a 48px 58px,#0000 58px 64px) 0 0/100% 3px no-repeat,#fff}
+html.nav-ano :is(.mo .modal,.us-sheet,.esp-caja){background:repeating-linear-gradient(90deg,#ffb02e 0 10px,#0000 10px 16px,#e8433a 16px 26px,#0000 26px 32px,#7a3fb0 32px 42px,#0000 42px 48px,#3ec98a 48px 58px,#0000 58px 64px) 0 0/100% 3px no-repeat,#fff}
 html.nav-ano .pn-card{background:repeating-linear-gradient(90deg,#ffb02e 0 10px,#0000 10px 16px,#e8433a 16px 26px,#0000 26px 32px,#7a3fb0 32px 42px,#0000 42px 48px,#3ec98a 48px 58px,#0000 58px 64px) 0 0/100% 3px no-repeat,linear-gradient(180deg,#fffaf3,#fff)}
 html.nav-ano .rm-card{background:linear-gradient(180deg,#fffaf3,#fff)}
 html.nav-ano .rm-hd{background:radial-gradient(1px 1px at 8% 22%,#fff 98%,#0000),radial-gradient(1.2px 1.2px at 21% 70%,#fffc 98%,#0000),radial-gradient(1px 1px at 37% 14%,#fffa 98%,#0000),radial-gradient(1.4px 1.4px at 55% 48%,#fff 98%,#0000),radial-gradient(1px 1px at 68% 18%,#fffc 98%,#0000),radial-gradient(1.2px 1.2px at 82% 64%,#fffa 98%,#0000),radial-gradient(1px 1px at 93% 30%,#fff 98%,#0000),linear-gradient(120deg,#07061c 0%,#3a1f6b 100%)}
