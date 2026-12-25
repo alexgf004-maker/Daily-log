@@ -108,7 +108,8 @@ function probarReaccion(){
 // 2) Saca algo de su bota (Navidad en casa): mete la mano, saca un bastón de dulce o un carbón y reacciona.
 var DULCE='<svg viewBox="0 0 20 34"><path d="M6 32V11a5 5 0 0 1 10 0v2" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M6 32V11a5 5 0 0 1 10 0v2" fill="none" stroke="#d51f37" stroke-width="5" stroke-linecap="round" stroke-dasharray="3 4"/></svg>';
 var CARBON='<svg viewBox="0 0 24 20"><path d="M3 12l3-7 8-3 7 4 1 8-6 5-9-1z" fill="#2a2420"/><path d="M6 6l8-3M8 13l6 2" stroke="#5a4c42" stroke-width="1.5"/><circle cx="9" cy="8" r="1.4" fill="#ff8a3a" opacity=".7"/></svg>';
-function soltarBolsa(){if(bolsa){var n=bolsa.node;n.style.transition='opacity .4s';n.style.opacity='0';setTimeout(function(){n.remove();},420);bolsa=null;}}
+// Puede llamarse cuando apenas metió la mano (aún no hay nada que soltar): sin revisarlo fallaba y el personaje se quedaba trabado
+function soltarBolsa(){if(!bolsa)return;var n=bolsa.node;bolsa=null;if(!n)return;n.style.transition='opacity .4s';n.style.opacity='0';setTimeout(function(){n.remove();},420);}
 function bota(){
   if(!allowed()||ice||stage!=='casa'||!ornament?.start())return false;
   var p=NavidadEntorno.point(actor.svg,ornament.target());if(!p){ornament.restore();return false;}

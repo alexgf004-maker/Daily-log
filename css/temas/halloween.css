@@ -288,7 +288,7 @@ html.tema-halloween{--green:#2f7f1b;--greenlt:#f1fbea;--danger:#a31515;--warn:#c
 :where(.tema-halloween) .rg-hero{background:linear-gradient(120deg,#050307 0%,#3b0a10 100%);box-shadow:0 10px 24px -12px rgba(185,28,28,.5)}
 :where(.tema-halloween) .rg-st.b{background:linear-gradient(135deg,#050307,#3b0a10)}
 :where(.tema-halloween) .rg-st.g{background:linear-gradient(135deg,#10240a,#3a9d23)}
-:where(.tema-halloween) .rg-st.a{background:linear-gradient(135deg,#3b1503,#d4590a)}
+:where(.tema-halloween) .rg-st.a{background:linear-gradient(135deg,#3b1503,#d4590a);color:#fff}
 :where(.tema-halloween) .rg-emp-n{background:linear-gradient(160deg,#050307,#3b0a10)}
 :where(.tema-halloween) .rg-emp-m b.g{color:#2f7f1b}
 :where(.tema-halloween) .rg-emp-m b.a{color:#c2510a}
@@ -303,13 +303,13 @@ html.tema-halloween{--green:#2f7f1b;--greenlt:#f1fbea;--danger:#a31515;--warn:#c
 :where(.tema-halloween) .rg-pend-ic{background:#e8650c}
 :where(.tema-halloween) .rg-pend-go{color:#9a3d08}
 :where(.tema-halloween) .rg-cd.ok{background:#3f0d12}
-:where(.tema-halloween) .rg-cd.vi{background:#3a9d23}
+:where(.tema-halloween) .rg-cd.vi{background:#2f7f1b}
 :where(.tema-halloween) .rg-cd.he{background:#e8650c}
 :where(.tema-halloween) .rg-cd.aus{background:#8040c0}
 :where(.tema-halloween) .rg-cd.falta{color:#a31515}
 :where(.tema-halloween) .rg-cd.hoy{box-shadow:0 0 0 2px #fff,0 0 0 4px #450a0a}
 :where(.tema-halloween) .rg-cal-ley i.ok{background:#3f0d12}
-:where(.tema-halloween) .rg-cal-ley i.vi{background:#3a9d23}
+:where(.tema-halloween) .rg-cal-ley i.vi{background:#2f7f1b}
 :where(.tema-halloween) .rg-cal-ley i.he{background:#e8650c}
 :where(.tema-halloween) .rg-cal-ley i.aus{background:#8040c0}
 :where(.tema-halloween) .rg-it.pend{box-shadow:inset 3px 0 0 #e8650c}
@@ -372,10 +372,10 @@ html.tema-halloween{--green:#2f7f1b;--greenlt:#f1fbea;--danger:#a31515;--warn:#c
 :where(.tema-halloween) .as-emp-n.ok{background:linear-gradient(160deg,#10240a,#3a9d23)}
 :where(.tema-halloween) .as-emp-m b.r{color:#a31515}
 :where(.tema-halloween) .as-emp-m b.a{color:#c2510a}
-:where(.tema-halloween) .rg-cd.as-ok{background:#3a9d23}
+:where(.tema-halloween) .rg-cd.as-ok{background:#2f7f1b}
 :where(.tema-halloween) .rg-cd.as-t{background:#c81e1e}
 :where(.tema-halloween) .rg-cd.as-s{background:#e8650c}
-:where(.tema-halloween) .rg-cal-ley i.as-ok{background:#3a9d23}
+:where(.tema-halloween) .rg-cal-ley i.as-ok{background:#2f7f1b}
 :where(.tema-halloween) .rg-cal-ley i.as-t{background:#c81e1e}
 :where(.tema-halloween) .rg-cal-ley i.as-s{background:#e8650c}
 :where(.tema-halloween) .mk3-pt.recien .mk3-dot.ok::after{border-color:#3a9d23}
@@ -423,7 +423,8 @@ html.tema-halloween{--green:#2f7f1b;--greenlt:#f1fbea;--danger:#a31515;--warn:#c
 :where(.tema-halloween) .hl-it.pend:before{background:#e8650c}
 :where(.tema-halloween) .hl-it.aus:before{background:#8040c0}
 :where(.tema-halloween) .hl-it.mal:before{background:#c81e1e}
-:where(.tema-halloween) .hl-f{color:#450a0a}
+:where(.tema-halloween) .hl-f{color:#ffc9c2}
+:where(.tema-halloween) .hl-f span{color:#c4aeab}
 :where(.tema-halloween) .hl-h small{color:#c2510a}
 :where(.tema-halloween) .hl-nota{color:#9a3d08}
 :where(.tema-halloween) .hl-dot.ok{background:#3a9d23}
@@ -446,11 +447,11 @@ html.tema-halloween{--green:#2f7f1b;--greenlt:#f1fbea;--danger:#a31515;--warn:#c
 :where(.tema-halloween) .pd-av.v{background:linear-gradient(135deg,#1f0a33,#6b2fa8)}
 :where(.tema-halloween) .pd-all{color:#2f7f1b;background:#f1fbea;border:1px solid #c9ecb3}
 :where(.tema-halloween) .pd-x b small{color:#c2510a}
-:where(.tema-halloween) .pd-ib.ok{background:#3a9d23}
+:where(.tema-halloween) .pd-ib.ok{background:#2f7f1b}
 :where(.tema-halloween) .pd-ib.no{color:#c81e1e}
 :where(.tema-halloween) .pd-anu{color:#a31515}
 :where(.tema-halloween) .pd-cita{border-left:3px solid #e6d3f7}
-:where(.tema-halloween) .pd-b1{background:#3a9d23}
+:where(.tema-halloween) .pd-b1{background:#2f7f1b}
 :where(.tema-halloween) .pd-dia b{color:#450a0a}
 :where(.tema-halloween) .tab-bd{background:#c81e1e}
 @media(max-width:899px){:where(.tema-halloween) #adminScreen .tab.active{background:linear-gradient(120deg,#050307,#3b0a10);box-shadow:0 4px 10px rgba(185,28,28,.28)}}
@@ -518,7 +519,7 @@ html.tema-halloween{--green:#2f7f1b;--greenlt:#f1fbea;--danger:#a31515;--warn:#c
 :where(.tema-halloween) .he-dif.g{background:#f1fbea;color:#26661a}
 :where(.tema-halloween) .he-dif.a{background:#fff5ea;color:#9a3d08}
 :where(.tema-halloween) .he-nota.falta{border-color:#e8650c;background:#fff5ea}
-:where(.tema-halloween) .he-b1{background:#3a9d23}
+:where(.tema-halloween) .he-b1{background:#2f7f1b}
 :where(.tema-halloween) .c-ok{background:#3a9d23}
 :where(.tema-halloween) .c-tarde{background:#c81e1e}
 :where(.tema-halloween) .c-temp{background:#e8650c}

@@ -102,7 +102,7 @@
 <script src="js/navidad-ano.js?v=2" defer></script>
 <script src="js/navidad-ano-polvora.js?v=2" defer></script>
 <script src="js/navidad-ano-hora.js?v=1" defer></script>
-<script src="js/navidad-ano-dentro.js?v=5" defer></script>
+<script src="js/navidad-ano-dentro.js?v=6" defer></script>
 <script src="js/navidad.js?v=22" defer></script>
 <script src="js/navidad-dentro.js?v=7" defer></script>
 <script src="js/navidad-sorpresas.js?v=1" defer></script>
@@ -116,7 +116,7 @@
 <script src="js/navidad-mascota-escenas.js?v=2" defer></script>
 <script src="js/navidad-tarjeta.js?v=2" defer></script>
 <script src="js/navidad-mascota.js?v=22" defer></script>
-<script src="js/navidad-companero.js?v=13" defer></script>
+<script src="js/navidad-companero.js?v=14" defer></script>
 <script>
 // ── Temas de temporada ──
 // Se aplican solos según la fecha (mes-día, cualquier año). Para agregar otro tema:
@@ -581,8 +581,8 @@
       <summary>Soy administrador</summary>
       <div class="mt-adm-box">
         <div id="maintAlert"></div>
-        <input type="text" id="maintUser" placeholder="Usuario" autocomplete="off" autocapitalize="off">
-        <input type="password" id="maintPin" placeholder="••••" maxlength="8" inputmode="numeric">
+        <input type="text" id="maintUser" aria-label="Usuario" placeholder="Usuario" autocomplete="off" autocapitalize="off">
+        <input type="password" id="maintPin" aria-label="PIN de acceso" placeholder="••••" maxlength="8" inputmode="numeric">
         <button class="mt-adm-btn" onclick="maintLogin()">Ingresar</button>
       </div>
     </details>
@@ -1201,9 +1201,9 @@ function renderEmployee(nombre){
             <summary class="pf-row"><span class="pf-ic a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span><span class="pf-tx"><b>Cambiar PIN</b><span>Toca para cambiarlo</span></span><span class="chev"></span></summary>
             <div class="pf-pin-form">
               <div id="perfilAlert"></div>
-              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="pinActual" placeholder="PIN actual" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
-              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="pinNuevo" placeholder="PIN nuevo (4 a 8 dígitos)" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
-              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="pinConfirm" placeholder="Repite el PIN nuevo" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="pinActual" aria-label="PIN actual" placeholder="PIN actual" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="pinNuevo" aria-label="PIN nuevo" placeholder="PIN nuevo (4 a 8 dígitos)" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="pinConfirm" aria-label="Repite el PIN nuevo" placeholder="Repite el PIN nuevo" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
               <button class="btn btn-p btn-full pf-btn" onclick="cambiarPin()">Actualizar PIN</button>
             </div>
           </details>
@@ -1301,7 +1301,7 @@ function renderAdmin(){
           <div id="regsStats"></div>
           <div class="rg-search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-            <input type="text" id="empSearch" placeholder="Buscar empleado..." oninput="filtrarEmps()">
+            <input type="text" id="empSearch" aria-label="Buscar empleado" placeholder="Buscar empleado..." oninput="filtrarEmps()">
           </div>
           <div id="adEmpList"><div class="spin"></div></div>
         </div>
@@ -1378,7 +1378,7 @@ function renderAdmin(){
                 <span id="panelPersonalTit">Personal libre</span>
                 <span class="panel-personal-x" onclick="cerrarPanelPersonal()">✕</span>
               </div>
-              <input type="text" id="panelBuscar" class="panel-buscar" placeholder="Buscar por nombre…" oninput="renderPanelPersonal()">
+              <input type="text" id="panelBuscar" aria-label="Buscar por nombre" class="panel-buscar" placeholder="Buscar por nombre…" oninput="renderPanelPersonal()">
               <div id="panelPersonalLista" class="panel-personal-lista"></div>
               <div id="panelNoDisp" class="panel-nodisp"></div>
             </div>
@@ -1414,7 +1414,7 @@ function renderAdmin(){
         </div>
         <div class="rg-search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-          <input type="text" id="usrSearch" placeholder="Buscar por nombre o usuario..." oninput="pintarUsrs()">
+          <input type="text" id="usrSearch" aria-label="Buscar por nombre o usuario" placeholder="Buscar por nombre o usuario..." oninput="pintarUsrs()">
         </div>
         <div class="us-fil" id="usrFil">
           <button class="on" data-f="todos" onclick="filtrarUsrs('todos')">Todos</button>
@@ -1467,9 +1467,9 @@ function renderAdmin(){
             <summary class="pf-row"><span class="pf-ic a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span><span class="pf-tx"><b>Cambiar PIN</b><span>Toca para cambiarlo</span></span><span class="chev"></span></summary>
             <div class="pf-pin-form">
               <div id="adPerfilAlert"></div>
-              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="adPinActual" placeholder="PIN actual" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
-              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="adPinNuevo" placeholder="PIN nuevo (4 a 8 dígitos)" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
-              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="adPinConfirm" placeholder="Repite el PIN nuevo" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="adPinActual" aria-label="PIN actual" placeholder="PIN actual" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="adPinNuevo" aria-label="PIN nuevo" placeholder="PIN nuevo (4 a 8 dígitos)" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="adPinConfirm" aria-label="Repite el PIN nuevo" placeholder="Repite el PIN nuevo" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
               <button class="btn btn-p btn-full pf-btn" onclick="cambiarPinAdmin()">Actualizar PIN</button>
             </div>
           </details>
@@ -1551,18 +1551,18 @@ function renderAdmin(){
           <div class="card-title">Agregar asueto personalizado</div>
           <div id="asuetoAlert"></div>
           <div class="tr2">
-            <div class="fg"><label class="fl">Fecha</label><input type="date" id="asuetoFecha"></div>
-            <div class="fg"><label class="fl">Nombre</label><input type="text" id="asuetoNombre" placeholder="Ej: Día de la empresa"></div>
+            <div class="fg"><label class="fl" for="asuetoFecha">Fecha</label><input type="date" id="asuetoFecha"></div>
+            <div class="fg"><label class="fl" for="asuetoNombre">Nombre</label><input type="text" id="asuetoNombre" placeholder="Ej: Día de la empresa"></div>
           </div>
           <button class="btn btn-p btn-sm" onclick="agregarAsueto()">+ Agregar</button>
         </div>
         <!-- Lista de asuetos del año -->
         <div class="card">
-          <div class="card-title" style="justify-content:space-between;display:flex;align-items:center">
+          <div class="card-title">
             <span>Asuetos <span id="asuetoAnio"></span></span>
-            <div style="display:flex;gap:8px">
-              <button class="btn btn-gh btn-xs" onclick="cambiarAnioAsueto(-1)">‹</button>
-              <button class="btn btn-gh btn-xs" onclick="cambiarAnioAsueto(1)">›</button>
+            <div class="der">
+              <button class="btn btn-gh btn-xs" onclick="cambiarAnioAsueto(-1)" aria-label="Año anterior">‹</button>
+              <button class="btn btn-gh btn-xs" onclick="cambiarAnioAsueto(1)" aria-label="Año siguiente">›</button>
             </div>
           </div>
           <div id="asuetosList"></div>
@@ -1602,7 +1602,7 @@ function modalsHTML(){
       </select>
       <div class="sx-ops c3" data-for="obsTipo"></div>
       <div class="he-k2">Detalle</div>
-      <textarea id="obsDetalle" class="he-nota" maxlength="2000" placeholder="Describe tu observación..."></textarea>
+      <textarea id="obsDetalle" aria-label="Detalle de la observación" class="he-nota" maxlength="2000" placeholder="Describe tu observación..."></textarea>
       <div class="sx-aviso"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 003.4 0"/></svg><span>Madelyn la verá en Observaciones.</span></div>
       <div class="he-acts">
         <button type="button" class="he-b2" onclick="closeModal('moObs')">Cancelar</button>
@@ -1635,10 +1635,10 @@ function modalsHTML(){
       <div id="moSuspAlert"></div>
       <div id="moSuspNombre"></div>
       <div class="he-k2">Fecha</div>
-      <input type="date" id="suspFecha">
+      <input type="date" id="suspFecha" aria-label="Fecha de la suspensión">
       <div class="he-chips" data-fecha="suspFecha"><button type="button" data-x="0" onclick="sxFecha('suspFecha','0')">Hoy</button><button type="button" data-x="1" onclick="sxFecha('suspFecha','1')">Mañana</button></div>
       <div class="he-k2">Motivo</div>
-      <textarea id="suspMotivo" class="he-nota" maxlength="2000" placeholder="Describe el motivo de la suspensión..."></textarea>
+      <textarea id="suspMotivo" aria-label="Motivo de la suspensión" class="he-nota" maxlength="2000" placeholder="Describe el motivo de la suspensión..."></textarea>
       <div class="he-acts">
         <button type="button" class="he-b2" onclick="closeModal('moSusp')">Cancelar</button>
         <button type="button" class="he-b1 r" onclick="guardarSuspension()">Registrar suspensión</button>
@@ -1652,15 +1652,15 @@ function modalsHTML(){
       <div class="ds-t" id="moUsrTitle">Nuevo usuario</div>
       <div id="moUsrAlert"></div>
       <div class="he-k2" style="margin-top:4px">Nombre completo</div>
-      <input type="text" id="uNom" placeholder="Juan Pérez">
+      <input type="text" id="uNom" aria-label="Nombre completo" placeholder="Juan Pérez">
       <div class="he-k2">Nombre corto (opcional)</div>
-      <input type="text" id="uNomCorto" placeholder="Juan Pérez" autocomplete="off">
+      <input type="text" id="uNomCorto" aria-label="Nombre corto (opcional)" placeholder="Juan Pérez" autocomplete="off">
       <div class="sx-hint">Se usa en la programación para ahorrar espacio. Si lo dejas vacío, se usa el nombre completo.</div>
       <div class="he-k2">Cargo / puesto</div>
-      <input type="text" id="uCargo" placeholder="Técnico en medidores" autocomplete="off">
+      <input type="text" id="uCargo" aria-label="Cargo o puesto" placeholder="Técnico en medidores" autocomplete="off">
       <div class="sx-row">
-        <div><div class="he-k2">Usuario</div><input type="text" id="uUsr" placeholder="juan.perez" autocomplete="off"></div>
-        <div><div class="he-k2">PIN (4–8 dígitos)</div><input type="password" id="uPin" placeholder="••••" maxlength="8" inputmode="numeric"></div>
+        <div><div class="he-k2">Usuario</div><input type="text" id="uUsr" aria-label="Usuario" placeholder="juan.perez" autocomplete="off"></div>
+        <div><div class="he-k2">PIN (4–8 dígitos)</div><input type="password" id="uPin" aria-label="PIN de 4 a 8 dígitos" placeholder="••••" maxlength="8" inputmode="numeric"></div>
       </div>
       <div class="sx-hint">Al editar, deja el PIN vacío para no cambiarlo.</div>
       <div class="he-k2">Rol</div>
@@ -1676,7 +1676,7 @@ function modalsHTML(){
       </div>
       <div id="secSede" style="display:none">
         <div class="he-k2">Sede para marcar asistencia</div>
-        <select id="uSede">
+        <select id="uSede" aria-label="Sede para marcar asistencia">
           <option value="">Sin asignar</option>
           <option value="plantel">Plantel Central</option>
           <option value="gestionmedida">Plantel Central · Gestión de la medida</option>
@@ -1701,7 +1701,7 @@ function modalsHTML(){
       <div id="rejInfo"></div>
       <div class="he-k2">Motivo</div>
       <div class="he-chips" id="rejChips" style="margin:0 0 10px"></div>
-      <textarea id="rejMotivo" class="he-nota" maxlength="2000" placeholder="Explica el motivo..." oninput="rejPintar()"></textarea>
+      <textarea id="rejMotivo" aria-label="Motivo del rechazo" class="he-nota" maxlength="2000" placeholder="Explica el motivo..." oninput="rejPintar()"></textarea>
       <div class="sx-aviso" id="rejAviso"></div>
       <div class="he-acts">
         <button type="button" class="he-b2" onclick="closeModal('moRej')">Cancelar</button>
@@ -1723,7 +1723,7 @@ function modalsHTML(){
       </div>
       <div class="he-chips" id="extChipsDias"><button type="button" data-n="7" onclick="extDiasFijar(7)">7 días</button><button type="button" data-n="15" onclick="extDiasFijar(15)">15 días</button><button type="button" data-n="20" onclick="extDiasFijar(20)">20 días</button><button type="button" data-n="30" onclick="extDiasFijar(30)">30 días</button></div>
       <div class="he-k2">Válido hasta</div>
-      <input type="date" id="extHasta" onchange="extPintar()">
+      <input type="date" id="extHasta" aria-label="Válido hasta" onchange="extPintar()">
       <div class="he-chips" data-fecha="extHasta"><button type="button" data-x="0" onclick="sxFecha('extHasta','0')">Hoy</button><button type="button" data-x="7" onclick="sxFecha('extHasta','7')">1 semana</button><button type="button" data-x="14" onclick="sxFecha('extHasta','14')">2 semanas</button><button type="button" data-x="fin" onclick="sxFecha('extHasta','fin')">Fin de mes</button></div>
       <div class="sx-res" id="extRes"></div>
       <div class="he-acts">
@@ -1750,7 +1750,7 @@ function modalsHTML(){
       </select>
       <div class="sx-ops lista" data-for="sedeTempSede"></div>
       <div class="he-k2">Válido hasta</div>
-      <input type="date" id="sedeTempHasta">
+      <input type="date" id="sedeTempHasta" aria-label="Válido hasta">
       <div class="he-chips" data-fecha="sedeTempHasta"><button type="button" data-x="0" onclick="sxFecha('sedeTempHasta','0')">Hoy</button><button type="button" data-x="7" onclick="sxFecha('sedeTempHasta','7')">1 semana</button><button type="button" data-x="14" onclick="sxFecha('sedeTempHasta','14')">2 semanas</button><button type="button" data-x="fin" onclick="sxFecha('sedeTempHasta','fin')">Fin de mes</button></div>
       <div class="he-acts">
         <button type="button" class="he-b2" onclick="closeModal('moSedeTemp')">Cancelar</button>
@@ -1768,7 +1768,7 @@ function modalsHTML(){
       <div id="moSabadoAlert"></div>
       <div class="he-k2">Fecha del sábado</div>
       <div class="he-chips" id="sabChips" style="margin:0 0 8px"></div>
-      <input type="date" id="sabadoFecha" onchange="onSabadoFechaChange()">
+      <input type="date" id="sabadoFecha" aria-label="Fecha del sábado" onchange="onSabadoFechaChange()">
       <div class="sx-k2r"><div class="he-k2">Quién trabaja <span id="sabCuenta"></span></div><span><button type="button" onclick="sxTodos('sabadoEmpleados',true)">Todos</button><button type="button" onclick="sxTodos('sabadoEmpleados',false)">Ninguno</button></span></div>
       <div id="sabadoEmpleados" class="sx-lista" onchange="sxCuenta('sabadoEmpleados','sabCuenta')"><div class="sx-vacio">Elige primero el sábado.</div></div>
       <div class="he-acts">
@@ -1802,7 +1802,7 @@ function modalsHTML(){
       <div class="ds-t" id="moVehiculoTitle">Nuevo vehículo</div>
       <div id="moVehiculoAlert"></div>
       <div class="he-k2" style="margin-top:4px">Nombre / placa</div>
-      <input type="text" id="vehNombre" placeholder="Ej: CPT-160" autocomplete="off">
+      <input type="text" id="vehNombre" aria-label="Nombre o placa" placeholder="Ej: CPT-160" autocomplete="off">
       <div class="he-k2">Tipo</div>
       <select id="vehTipo" class="sx-oculto">
         <option value="carro" data-ic="carro">Carro</option>
@@ -1834,7 +1834,7 @@ function modalsHTML(){
       <div class="ds-t" id="moCampaniaTitle">Nueva campaña</div>
       <div id="moCampaniaAlert"></div>
       <div class="he-k2" style="margin-top:4px">Nombre</div>
-      <input type="text" id="campNombre" placeholder="Ej: Inspección de acometidas" autocomplete="off">
+      <input type="text" id="campNombre" aria-label="Nombre de la campaña" placeholder="Ej: Inspección de acometidas" autocomplete="off">
       <div class="he-k2">Área</div>
       <select id="campArea" class="sx-oculto">
         <option value="campo" data-ic="ruta">Campo</option>
@@ -1856,7 +1856,7 @@ function modalsHTML(){
       <div class="ds-t">Registrar ausencia</div>
       <div id="moAusenciaAlert"></div>
       <div class="he-k2" style="margin-top:4px">Empleado</div>
-      <select id="ausEmpleado"></select>
+      <select id="ausEmpleado" aria-label="Empleado"></select>
       <div class="he-k2">Tipo</div>
       <select id="ausTipo" class="sx-oculto" onchange="onAusTipoChange()">
         <option value="incapacidad" data-ic="cruz">Incapacidad</option>
@@ -1867,13 +1867,13 @@ function modalsHTML(){
       </select>
       <div class="sx-ops c3" data-for="ausTipo"></div>
       <div class="sx-row">
-        <div><div class="he-k2" id="ausIniLbl">Desde</div><input type="date" id="ausIni" onchange="ausPintar()"></div>
-        <div id="ausDiasWrap"><div class="he-k2">Días</div><div class="sx-mini"><button type="button" onclick="ausMover(-1)" aria-label="Un día menos">−</button><input type="number" id="ausDias" min="1" value="1" inputmode="numeric" oninput="ausPintar()"><button type="button" onclick="ausMover(1)" aria-label="Un día más">+</button></div></div>
-        <div id="ausFinWrap" style="display:none"><div class="he-k2">Hasta</div><input type="date" id="ausFin" onchange="ausPintar()"></div>
+        <div><div class="he-k2" id="ausIniLbl">Desde</div><input type="date" id="ausIni" aria-label="Desde" onchange="ausPintar()"></div>
+        <div id="ausDiasWrap"><div class="he-k2">Días</div><div class="sx-mini"><button type="button" onclick="ausMover(-1)" aria-label="Un día menos">−</button><input type="number" id="ausDias" aria-label="Días" min="1" value="1" inputmode="numeric" oninput="ausPintar()"><button type="button" onclick="ausMover(1)" aria-label="Un día más">+</button></div></div>
+        <div id="ausFinWrap" style="display:none"><div class="he-k2">Hasta</div><input type="date" id="ausFin" aria-label="Hasta" onchange="ausPintar()"></div>
       </div>
       <div class="sx-res" id="ausRes"></div>
       <div class="he-k2">Nota (opcional)</div>
-      <input type="text" id="ausNota" placeholder="Ej: Incapacidad ISSS" autocomplete="off">
+      <input type="text" id="ausNota" aria-label="Nota (opcional)" placeholder="Ej: Incapacidad ISSS" autocomplete="off">
       <div class="he-acts">
         <button type="button" class="he-b2" onclick="closeModal('moAusencia')">Cancelar</button>
         <button type="button" class="he-b1 b" onclick="guardarAusenciaUI()">Registrar ausencia</button>
@@ -1898,7 +1898,7 @@ function modalsHTML(){
       <div class="he-chips" id="heChips"></div>
       <div class="he-dif" id="heDif"></div>
       <div class="he-k2" id="heNotaK">Motivo del ajuste</div>
-      <textarea id="heAprobNota" class="he-nota" maxlength="2000" placeholder="Ej.: solo se autorizó hasta las 4:00 p.m." oninput="hePintar()"></textarea>
+      <textarea id="heAprobNota" aria-label="Motivo del ajuste" class="he-nota" maxlength="2000" placeholder="Ej.: solo se autorizó hasta las 4:00 p.m." oninput="hePintar()"></textarea>
       <div class="he-acts">
         <button class="he-b2" onclick="closeModal('moAprobarHE')">Cancelar</button>
         <button class="he-b1" id="heBtnOk" onclick="confirmarAprobarHE()">✓ Aprobar</button>
@@ -2047,8 +2047,8 @@ function pedirPinNuevo(motivo,enviar){
       <div class="pn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
       <div class="pn-t" id="pnT">Elige un PIN más seguro</div>
       <p class="pn-p">Tu PIN actual es muy fácil de adivinar${PN_MOTIVO[motivo]?' porque '+escHtml(PN_MOTIVO[motivo]):''}. Para proteger tu cuenta, cámbialo antes de entrar; solo toma un momento.</p>
-      <div class="pf-inp">${candado}<input type="password" id="pnNuevo" placeholder="PIN nuevo" maxlength="8" inputmode="numeric" autocomplete="new-password">${ojo}</div>
-      <div class="pf-inp">${candado}<input type="password" id="pnConf" placeholder="Repite el PIN nuevo" maxlength="8" inputmode="numeric" autocomplete="new-password">${ojo}</div>
+      <div class="pf-inp">${candado}<input type="password" id="pnNuevo" aria-label="PIN nuevo" placeholder="PIN nuevo" maxlength="8" inputmode="numeric" autocomplete="new-password">${ojo}</div>
+      <div class="pf-inp">${candado}<input type="password" id="pnConf" aria-label="Repite el PIN nuevo" placeholder="Repite el PIN nuevo" maxlength="8" inputmode="numeric" autocomplete="new-password">${ojo}</div>
       <ul class="pn-reglas"><li data-r="largo">De 4 a 8 números</li><li data-r="facil">Que no sea fácil: nada de 1234, 1111, 1212 ni un año</li><li data-r="igual">Los dos iguales</li></ul>
       <div class="pn-err" id="pnErr" role="alert"></div>
       <button type="button" class="btn btn-p btn-full pf-btn" id="pnOk" disabled>Guardar y entrar</button>
@@ -2505,6 +2505,7 @@ function showToastEmp(msg, duration=3500){
     document.body.appendChild(t);
   }
   t.textContent=msg;
+  t.style.bottom=document.querySelector('.btn-personal-flot')?.getClientRects().length?'86px':'24px';   // en Programación tapaba «Personal libre»
   t.style.opacity='1';
   t.style.display='block';
   toastEmpTimer=setTimeout(()=>{
@@ -4611,7 +4612,7 @@ window.cargarPerfilEmpleado=async()=>{
   const totalMin=items.filter(r=>r.he&&r.estadoHE==='aprobado').reduce((a,r)=>a+minHEde(r),0);
   const pendHE=items.filter(r=>r.he&&r.estadoHE==='pendiente').length;
   const pendEsp=items.filter(r=>r.tipoDia&&r.tipoDia!=='normal'&&r.tipoDia!=='asueto'&&r.estadoEspecial==='pendiente').length;
-  const partes=[pendHE&&`<b>${pendHE} ${pendHE===1?'hora extra':'horas extra'}</b>`, pendEsp&&`<b>${pendEsp} ${pendEsp===1?'solicitud':'solicitudes'}</b>`].filter(Boolean);
+  const partes=[pendHE&&`<b>${pendHE} ${pendHE===1?'día':'días'} con horas extra</b>`, pendEsp&&`<b>${pendEsp} ${pendEsp===1?'solicitud':'solicitudes'}</b>`].filter(Boolean);
   $('adEmpResumen').innerHTML=`
     <div class="rg-stats">
       <div class="rg-st b"><div class="v">${registrados}/${habiles}</div><div class="l">Días registrados</div></div>
@@ -4798,7 +4799,7 @@ window.editarAdviento=async()=>{
     <p class="nvp-x">Escoge un día y escribe el mensaje que verán todos al abrir esa puertita. Los días con punto ya tienen mensaje.</p>
     <div class="nvp-ed-dias">${lista()}</div>
     <div class="nvp-ed-k" id="nvpEdDia">Día 1</div>
-    <textarea id="nvpEdTx" maxlength="280" rows="4" placeholder="Ej.: Hoy a las 4 p. m. es el convivio. ¡Los esperamos!"></textarea>
+    <textarea id="nvpEdTx" aria-label="Mensaje del día" maxlength="280" rows="4" placeholder="Ej.: Hoy a las 4 p. m. es el convivio. ¡Los esperamos!"></textarea>
     <div class="nvp-ed-bt"><button type="button" class="borrar" id="nvpEdBorrar">Quitar mensaje</button><button type="button" class="guardar" id="nvpEdGuardar">Guardar</button></div>
     <button type="button" class="nvp-cerrar">Cerrar</button></div>`;
   document.body.appendChild(w);
@@ -6290,7 +6291,7 @@ window.cargarAsistencia=async()=>{
         <span class="as-emp-n ${inc?'mal':'ok'}"><b>${inc}</b><small>incid.</small></span>
         <span class="as-emp-b">
           <span class="as-emp-nom">${escHtml(f.nombre)}</span>
-          <span class="as-emp-m"><span><b class="r">${f.diasTarde}</b> tarde</span><span><b class="a">${f.salidasTemp}</b> salidas</span><span><b class="n">${f.noMarco}</b> sin marcar</span><span><b class="n">${f.olvidoMarca||0}</b> olvidó marca</span></span>
+          <span class="as-emp-m"><span><b class="r">${f.diasTarde}</b> tarde</span><span><b class="a">${f.salidasTemp}</b> ${f.salidasTemp===1?'salida':'salidas'}</span><span><b class="n">${f.noMarco}</b> sin marcar</span><span><b class="n">${f.olvidoMarca||0}</b> ${f.olvidoMarca===1?'olvido':'olvidos'}</span></span>
           <span class="as-emp-c">${min?hmAsist(min)+' perdidos':'Sin minutos perdidos'}</span>
         </span>
       </button>`;
@@ -6725,7 +6726,7 @@ window.abrirAsistEmp=(uid,mantenerScroll)=>{
     celdas+=`<span class="rg-cd ${cls==='tarde'?'as-t':cls==='temp'?'as-s':cls==='ok'?'as-ok':cls}${fe===hoy?' hoy':''}"${tap}>${d}</span>`;
   }
   const puedeJustificar=isAdmin();
-  const btnJ=(tipo,fecha,ya)=>puedeJustificar?`<button class="btn btn-gh btn-xs" onclick="justificarTardanzaUI('${f.uid}','${fecha}','${tipo}',${ya})">${ya?'Quitar justificación':'Justificar'}</button>`:'';
+  const btnJ=(tipo,fecha,ya,cual)=>puedeJustificar?`<button class="btn btn-gh btn-xs" onclick="justificarTardanzaUI('${f.uid}','${fecha}','${tipo}',${ya})">${ya?'Quitar justificación':'Justificar'}${cual?(ya?` (${tipo})`:' '+tipo):''}</button>`:'';
   const fechaCol=fe=>{ const d=new Date(fe+'T12:00:00'); return `<div class="rg-it-d"><b>${d.getDate()}</b><span>${DIAS_CORTOS[d.getDay()]}</span></div>`; };
   const incid=[];
   [...f.detalle].sort((a,b)=>b.fecha.localeCompare(a.fecha)).forEach(d=>{
@@ -6745,7 +6746,8 @@ window.abrirAsistEmp=(uid,mantenerScroll)=>{
   const dias=fechasMes.map(fe=>{
     const x=diaPersona(f,fe);
     const sinMarca=!x.m?.entrada&&!x.m?.salida;
-    const btns=[x.m?.entrada?.estado==='tarde'?btnJ('entrada',fe,!!x.m.entrada.justificado):'', x.m?.salida?.estado==='salida_temprana'?btnJ('salida',fe,!!x.m.salida.justificado):'', x.det?.olvido?btnJ(x.det.olvido,fe,!!x.det.olvidoJust):''].filter(Boolean).join('');
+    const aJust=[x.m?.entrada?.estado==='tarde'&&['entrada',!!x.m.entrada.justificado], x.m?.salida?.estado==='salida_temprana'&&['salida',!!x.m.salida.justificado], x.det?.olvido&&[x.det.olvido,!!x.det.olvidoJust]].filter(Boolean);
+    const btns=aJust.map(([tipo,ya])=>btnJ(tipo,fe,ya,aJust.length>1)).join('');
     const notas=[x.m?.entrada?.justificado?.nota,x.m?.salida?.justificado?.nota].filter(Boolean).map(n=>`<span class="as-it-nota">${escHtml(n)}</span>`).join('');
     return `<div class="rg-it as-it" id="asd-${fe}">${fechaCol(fe)}<div class="rg-it-b">
       ${sinMarca?`<div class="as-it-tags" style="margin-top:2px">${x.nota}</div>`
@@ -7221,6 +7223,7 @@ const limpiarGrupoProg=g=>{
   const out={...g, campania:String(g.campania||''), area:g.area||'campo', empleados:pares.map(x=>x[0]), empleadosNombres:pares.map(x=>String(x[1]??'')),
     vehiculo:g.vehiculo||'', vehiculoNombre:String(g.vehiculoNombre||'')};
   if(g.zona!=null) out.zona=String(g.zona);
+  delete out.__n;   // el número de grupo lo pone la pantalla: no es un cambio ni se guarda
   return out;
 };
 async function persistProg(){
@@ -7295,7 +7298,7 @@ function escucharProgEnVivo(fecha){
     if(JSON.stringify(nuevos.map(limpiarGrupoProg))===JSON.stringify(progGrupos.map(limpiarGrupoProg))&&!progVaciado(v)) return;
     progGrupos=JSON.parse(JSON.stringify(nuevos));
     progNoDisp={personal:[...(v.noDisponibles?.personal||[])], vehiculos:[...(v.noDisponibles?.vehiculos||[])]};
-    const quien=(progUsuarios.find(u=>u.id===v.por)||{}).nombre||'otra persona';
+    const quien=v.por&&v.por===me?.id?'tu otro dispositivo':(progUsuarios.find(u=>u.id===v.por)||{}).nombre||'otra persona';
     if($('moVehGrupo')?.classList.contains('open')) closeModal('moVehGrupo');
     renderArmar(); estadoGuardadoProg('remoto',quien);
     showToastEmp(`↻ La programación se actualizó con cambios de ${quien}.`, 4000);
@@ -7410,7 +7413,7 @@ function renderArmar(){
         <b>Grupo ${(g.__n||0)}</b>
         <div class="pg-g-hd-r">${vehSelector(idx,g)}<span class="pg-g-del" onclick="event.stopPropagation();progEliminarGrupo(${idx})" title="Quitar grupo">×</span></div>
       </div>
-      <input type="text" class="pg-zona${g.area==='campo'?'':' nota'}" maxlength="160" placeholder="${g.area==='campo'?'📍 Zona o detalle':'📝 Qué harán o comentario'}" value="${(g.zona||'').replace(/"/g,'&quot;')}" onclick="event.stopPropagation()" onchange="progSetZona(${idx},this.value)">
+      <input type="text" class="pg-zona${g.area==='campo'?'':' nota'}" aria-label="${g.area==='campo'?'Zona o detalle':'Qué harán o comentario'}" maxlength="160" placeholder="${g.area==='campo'?'📍 Zona o detalle':'📝 Qué harán o comentario'}" value="${(g.zona||'').replace(/"/g,'&quot;')}" onclick="event.stopPropagation()" onchange="progSetZona(${idx},this.value)">
       <div class="pg-g-pp">${personas}<button class="pg-add" onclick="event.stopPropagation();progAgregarPersona(${idx})">+ Persona</button></div>
     </div>`;
   };

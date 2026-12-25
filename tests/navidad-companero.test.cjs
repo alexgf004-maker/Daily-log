@@ -121,3 +121,8 @@ test('un modal, la pestaña oculta y salir del tema detienen la iniciativa del e
  f.doc.hidden=true;f.sync();const count=f.actors[0].plays.length;f.advance(90);assert.equal(f.actors[0].plays.length,count);assert.equal(f.timers.size,0);
  f.setTheme('muertos');f.sync();assert.equal(f.timers.size,0);assert.equal(f.actors[0].destroyed,true);
 });
+test('soltar lo de la bota no falla cuando la mano todavía no sacó nada',()=>{
+ // pasaba si el teléfono giraba o alguien marcaba en ese segundo: el error dejaba al personaje trabado
+ const fn=read('js/navidad-companero.js').match(/function soltarBolsa\(\)\{.*\}\n/)[0];
+ const ctx={bolsa:{node:null},setTimeout(){}};vm.runInNewContext(fn+'soltarBolsa();soltarBolsa();',ctx);assert.equal(ctx.bolsa,null);
+});
