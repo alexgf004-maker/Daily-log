@@ -4,7 +4,7 @@
 
 export const today   = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 export const ago     = n  => { const d=new Date(); d.setDate(d.getDate()-n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-export const fmt     = d  => { if(!d) return ''; const[y,m,day]=d.split('-'); return `${day}/${m}/${y}`; };
+export const fmt     = d  => { const f=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||''); return f?`${f[3]}/${f[2]}/${f[1]}`:''; };
 export const fmtLong = d  => d ? new Date(d+'T12:00:00').toLocaleDateString('es-SV',{weekday:'long',year:'numeric',month:'long',day:'numeric'}) : '';
 
 export function mesCerrado(fecha){

@@ -999,7 +999,7 @@ async function get(r){
   return getFirebase(r);
 }
 
-let me=null, editUID=null, rejKey=null, filtRegs=[], tipoDia='normal';
+let me=null, editUID=null, rejKey=null, tipoDia='normal';
 const AUS_TIPO_LABEL={incapacidad:'Incapacidad',vacaciones:'Vacaciones',permiso:'Permiso',bienestar:'Día de bienestar',injustificado:'Permiso injustificado'};
 const AUS_TIPOS=['vacaciones','incapacidad','permiso','bienestar','injustificado'];
 
@@ -1012,6 +1012,9 @@ function escHtml(v){
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
+// Texto que va entre comillas simples dentro de un onclick="…": comillas, barras, < > y & van como \uXXXX, así un
+// nombre con apóstrofo (o algo escrito con mala intención) nunca se sale del texto ni se vuelve código
+const escJs=v=>String(v??'').replace(/[\\'"`<>&\r\n\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
 // Despierta el servidor del login (si nadie entró en un rato tarda unos segundos en arrancar):
 // se hace al mostrar el login y al tocar el usuario, así ya está listo al terminar el PIN
 let _despertadoEn=0;
@@ -1099,12 +1102,12 @@ function renderEmployee(nombre){
             </div>
             <div id="heBox" style="display:none" class="fx-just">
               <label class="fl" for="heJust">Justificación de horas extra</label>
-              <textarea id="heJust" placeholder="¿Por qué te quedaste más tiempo?"></textarea>
+              <textarea id="heJust" maxlength="4000" placeholder="¿Por qué te quedaste más tiempo?"></textarea>
             </div>
           </div>
           <div class="fx-card">
             <label class="fx-k" for="empActs">Actividades</label>
-            <textarea id="empActs" class="fx-ta" placeholder="Describe las actividades del día..." oninput="pintarAvisoPrellenado();aplicarViaticoAuto()"></textarea>
+            <textarea id="empActs" class="fx-ta" maxlength="4000" placeholder="Describe las actividades del día..." oninput="pintarAvisoPrellenado();aplicarViaticoAuto()"></textarea>
             <div class="fx-prell" id="empActsProg" style="display:none">Tomado de tu programación · corrige o agrega lo que hiciste</div>
           </div>
           <div class="fx-viat-wrap">
@@ -1122,15 +1125,15 @@ function renderEmployee(nombre){
           <!-- Vacaciones: rango de fechas -->
           <div id="camposVacaciones" style="display:none">
             <div class="tr2">
-              <div class="fg"><label class="fl">Fecha inicio</label><input type="date" id="vacIni" oninput="actualizarResumenVac()"></div>
-              <div class="fg"><label class="fl">Fecha fin</label><input type="date" id="vacFin" oninput="actualizarResumenVac()"></div>
+              <div class="fg"><label class="fl" for="vacIni">Fecha inicio</label><input type="date" id="vacIni" oninput="actualizarResumenVac()"></div>
+              <div class="fg"><label class="fl" for="vacFin">Fecha fin</label><input type="date" id="vacFin" oninput="actualizarResumenVac()"></div>
             </div>
             <div id="vacResumen" style="font-size:12px;color:var(--text2);margin-bottom:8px"></div>
-            <div class="fg" style="margin-bottom:0"><label class="fl">Nota (opcional)</label><textarea id="empNota" placeholder="Agrega una nota..."></textarea></div>
+            <div class="fg" style="margin-bottom:0"><label class="fl" for="empNota">Nota (opcional)</label><textarea id="empNota" maxlength="4000" placeholder="Agrega una nota..."></textarea></div>
           </div>
           <!-- Otros días especiales: solo nota -->
           <div id="camposOtroEspecial" style="display:none">
-            <div class="fg" style="margin-bottom:0"><label class="fl">Nota (opcional)</label><textarea id="empNotaOtro" placeholder="Agrega una nota si lo deseas..."></textarea></div>
+            <div class="fg" style="margin-bottom:0"><label class="fl" for="empNotaOtro">Nota (opcional)</label><textarea id="empNotaOtro" maxlength="4000" placeholder="Agrega una nota si lo deseas..."></textarea></div>
           </div>
         </div>
 
@@ -1594,7 +1597,7 @@ function modalsHTML(){
       </select>
       <div class="sx-ops c3" data-for="obsTipo"></div>
       <div class="he-k2">Detalle</div>
-      <textarea id="obsDetalle" class="he-nota" placeholder="Describe tu observación..."></textarea>
+      <textarea id="obsDetalle" class="he-nota" maxlength="2000" placeholder="Describe tu observación..."></textarea>
       <div class="sx-aviso"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 003.4 0"/></svg><span>Madelyn la verá en Observaciones.</span></div>
       <div class="he-acts">
         <button type="button" class="he-b2" onclick="closeModal('moObs')">Cancelar</button>
@@ -1630,7 +1633,7 @@ function modalsHTML(){
       <input type="date" id="suspFecha">
       <div class="he-chips" data-fecha="suspFecha"><button type="button" data-x="0" onclick="sxFecha('suspFecha','0')">Hoy</button><button type="button" data-x="1" onclick="sxFecha('suspFecha','1')">Mañana</button></div>
       <div class="he-k2">Motivo</div>
-      <textarea id="suspMotivo" class="he-nota" placeholder="Describe el motivo de la suspensión..."></textarea>
+      <textarea id="suspMotivo" class="he-nota" maxlength="2000" placeholder="Describe el motivo de la suspensión..."></textarea>
       <div class="he-acts">
         <button type="button" class="he-b2" onclick="closeModal('moSusp')">Cancelar</button>
         <button type="button" class="he-b1 r" onclick="guardarSuspension()">Registrar suspensión</button>
@@ -1693,7 +1696,7 @@ function modalsHTML(){
       <div id="rejInfo"></div>
       <div class="he-k2">Motivo</div>
       <div class="he-chips" id="rejChips" style="margin:0 0 10px"></div>
-      <textarea id="rejMotivo" class="he-nota" placeholder="Explica el motivo..." oninput="rejPintar()"></textarea>
+      <textarea id="rejMotivo" class="he-nota" maxlength="2000" placeholder="Explica el motivo..." oninput="rejPintar()"></textarea>
       <div class="sx-aviso" id="rejAviso"></div>
       <div class="he-acts">
         <button type="button" class="he-b2" onclick="closeModal('moRej')">Cancelar</button>
@@ -1890,7 +1893,7 @@ function modalsHTML(){
       <div class="he-chips" id="heChips"></div>
       <div class="he-dif" id="heDif"></div>
       <div class="he-k2" id="heNotaK">Motivo del ajuste</div>
-      <textarea id="heAprobNota" class="he-nota" placeholder="Ej.: solo se autorizó hasta las 4:00 p.m." oninput="hePintar()"></textarea>
+      <textarea id="heAprobNota" class="he-nota" maxlength="2000" placeholder="Ej.: solo se autorizó hasta las 4:00 p.m." oninput="hePintar()"></textarea>
       <div class="he-acts">
         <button class="he-b2" onclick="closeModal('moAprobarHE')">Cancelar</button>
         <button class="he-b1" id="heBtnOk" onclick="confirmarAprobarHE()">✓ Aprobar</button>
@@ -2461,7 +2464,7 @@ window.trabajeEnAsueto=function(nombreAsueto){
   show('camposNormal'); hide('camposEspecial');
   const empAlert=$('empAlert');
   if(empAlert) empAlert.innerHTML=`<div class="alert" style="background:var(--warnlt);color:var(--warn);border-left:3px solid var(--warn);margin-bottom:12px">
-    ⚠️ Asueto (<b>${nombreAsueto}</b>) — todas las horas que registres contarán como horas extras.
+    ⚠️ Asueto (<b>${escHtml(nombreAsueto)}</b>) — todas las horas que registres contarán como horas extras.
   </div>`;
   const f=$('empFecha');
   if(f&&f.value){
@@ -2504,6 +2507,29 @@ function showToastEmp(msg, duration=3500){
     t.style.opacity='0';
     setTimeout(()=>t.style.display='none', 300);
   }, duration);
+}
+
+// Cambios que hace la oficina (aprobar, rechazar, justificar, sedes, asuetos…). Firebase los muestra en la pantalla al
+// instante y los envía cuando hay señal, pero si la app se cierra antes de que lleguen se pierden, y antes no se decía
+// nada: la ventana se quedaba abierta sin responder. Ahora, si el servidor no contesta en 5 s se avisa (y la pantalla
+// sigue), al llegar se confirma, y si no se pudo guardar se dice por qué. Devuelve false solo si no se guardó.
+let cambiosEnCamino=0;
+function enviarCambio(pr){
+  let lento=false, t;
+  cambiosEnCamino++;
+  const fin=pr.then(()=>{ if(lento) showToastEmp('✓ El cambio ya se guardó.'); return true; },
+    e=>{ console.warn('[oficina] no se guardó',e); showToastEmp('⚠️ No se guardó el cambio. '+motivoErrorProg(e),6000); return false; })
+    .finally(()=>{ cambiosEnCamino--; clearTimeout(t); });
+  const espera=new Promise(res=>{ t=setTimeout(()=>{ lento=true; showToastEmp('📶 Hay poca señal: el cambio se está enviando. No cierres la app hasta que diga que se guardó.',600000); res(true); },5000); });
+  return Promise.race([fin,espera]);
+}
+// Después de aprobar o rechazar se vuelve a pintar la pantalla que está abierta (antes, rechazar desde el perfil de
+// una persona volvía a pintar Pendientes y el perfil se quedaba con el dato viejo)
+function refrescarVista(){
+  const abierta=id=>{ const e=$(id); return !!e&&e.style.display!=='none'; };
+  if(abierta('adRegs')&&abierta('adEmpPerfil')) return cargarPerfilEmpleado();
+  if(abierta('adPend')) return loadPend();
+  if(abierta('adDash')) return loadDash();
 }
 
 window.setTipoDia=function(tipo,btn){
@@ -3210,7 +3236,7 @@ window.marcarAsistenciaUI=async function(tipo){
       case 'YA_MARCADO':
         html=avisoMarcaje('info',ICO_INFO,`Ya marcaste tu ${tipo} hoy`,''); break;
       default:
-        html=avisoMarcaje('mal',ICO_INFO,'No se pudo marcar',e.message||'Intenta de nuevo');
+        html=avisoMarcaje('mal',ICO_INFO,'No se pudo marcar',escHtml(e.message||'Intenta de nuevo'));
     }
     if(al) al.innerHTML=html;
   }
@@ -3277,7 +3303,7 @@ window.onFechaChange = async function(){
       <div style="background:var(--bluelt);border:1px solid var(--bluemid);border-radius:var(--r);padding:16px;text-align:center">
         <div style="font-weight:700;font-size:15px;margin-bottom:4px">${escHtml(asueto.nombre)}</div>
         <div style="font-size:13px;color:var(--text2);margin-bottom:14px">Este día es asueto. Si no trabajaste, no necesitas registrar nada.</div>
-        <button class="btn btn-gh" onclick="trabajeEnAsueto('${asueto.nombre}')">Trabajé este día →</button>
+        <button class="btn btn-gh" onclick="trabajeEnAsueto('${escJs(asueto.nombre)}')">Trabajé este día →</button>
       </div>`;
     return;
   }
@@ -3739,7 +3765,7 @@ async function loadHist(){
   const res=$('empResumenMes');res.innerHTML='';
   const snap=await get(ref(db,`registros/${me.id}`));
   const raw=snap.exists()?snap.val():{};
-  const allItems=Object.entries(raw).map(([k,v])=>({key:k,...v})).filter(r=>r.fecha);
+  const allItems=Object.entries(raw).map(([k,v])=>({...v,key:k})).filter(r=>r.fecha);
   allItems.sort((a,b)=>b.fecha.localeCompare(a.fecha));
 
   // Mes seleccionado — por defecto el actual
@@ -3818,7 +3844,7 @@ async function loadHist(){
     const punto=(label,dato)=>{
       if(!dato||dato.ts==null) return `<span><i class="hl-dot"></i>${label} <b>—</b>${dato?.justificado?' <em>justificado</em>':''}</span>`;
       const c=chipEstado(dato), cls=c.color==='ba'?'ok':c.color==='br'?'mal':'';
-      return `<span><i class="hl-dot ${cls}"></i>${label} <b>${dato.horaStr}</b>${cls==='mal'?` <em>${c.texto}</em>`:''}</span>`;
+      return `<span><i class="hl-dot ${cls}"></i>${label} <b>${escHtml(dato.horaStr||'—')}</b>${cls==='mal'?` <em>${c.texto}</em>`:''}</span>`;
     };
     l.innerHTML='<div class="hl">'+items.map(r=>{
       const esEspecial=r.tipoDia&&r.tipoDia!=='normal';
@@ -3829,7 +3855,7 @@ async function loadHist(){
         const remPill=(r.tipoDia==='permiso'&&est==='aprobado')?(r.remunerado===false?'<span class="rg-pill r">No remunerado</span>':'<span class="rg-pill g">Remunerado</span>'):'';
         return `<div class="hl-it aus"${idH(r.fecha)} onclick="openDet('${me.id}','${r.key}',false)">
           <div class="hl-f">${diaTxt(r.fecha)}</div>
-          <div class="hl-c"><div class="hl-top"><span class="hl-h">${label}</span><span class="hl-tags">${estPill}${remPill}</span></div>
+          <div class="hl-c"><div class="hl-top"><span class="hl-h">${escHtml(label)}</span><span class="hl-tags">${estPill}${remPill}</span></div>
           ${r.nota?`<div class="hl-a">${escHtml(r.nota)}</div>`:''}</div>
         </div>`;
       }
@@ -3843,13 +3869,13 @@ async function loadHist(){
       const heMin=r.he&&eh!=='rechazado'?minHEde(r):0;
       const cls=(r.he&&eh==='pendiente')?'pend':(ev==='rechazado'||eh==='rechazado')?'mal':'';
       const notas=[
-        r.heAjustada&&r.notaAjusteHE?`<div class="hl-nota">HE ajustada a ${fmtMin(minHEde(r))}: ${r.notaAjusteHE}</div>`:'',
+        r.heAjustada&&r.notaAjusteHE?`<div class="hl-nota">HE ajustada a ${fmtMin(minHEde(r))}: ${escHtml(r.notaAjusteHE)}</div>`:'',
         r.motivoRechazoHE?`<div class="hl-nota r">HE rechazada: ${escHtml(r.motivoRechazoHE)}</div>`:'',
         r.motivoRechazoViatico?`<div class="hl-nota r">Viático anulado: ${escHtml(r.motivoRechazoViatico)}</div>`:''
       ].join('');
       const marc=marcajesPorFecha[r.fecha];
       return `<div class="hl-it ${cls}"${idH(r.fecha)} onclick="openDet('${me.id}','${r.key}',false)">
-        <div class="hl-f">${diaTxt(r.fecha)}${r.horaEntrada&&r.horaSalida?`<span>${r.horaEntrada} – ${r.horaSalida}</span>`:''}</div>
+        <div class="hl-f">${diaTxt(r.fecha)}${r.horaEntrada&&r.horaSalida?`<span>${escHtml(r.horaEntrada)} – ${escHtml(r.horaSalida)}</span>`:''}</div>
         <div class="hl-c">
           <div class="hl-top"><span class="hl-h">${dur?fmtMin(dur):'Registro'}${heMin?`<small>+${fmtMin(heMin)} extra</small>`:''}</span><span class="hl-tags">${tags}</span></div>
           <div class="hl-a">${escHtml(r.actividades||'')}</div>
@@ -3938,7 +3964,7 @@ async function getAllRegs(forzar=true){
   for(const [uid,regs] of Object.entries(raw)){
     if(regs && typeof regs==='object'){
       for(const [k,v] of Object.entries(regs)){
-        if(v && typeof v==='object') a.push({key:k,userId:uid,...v});
+        if(v && typeof v==='object') a.push({...v,key:k,userId:uid});   // la clave y el dueño salen de la base, no del registro
       }
     }
   }
@@ -4127,10 +4153,10 @@ async function loadDash(){
               <div style="padding:10px 0;border-bottom:1px solid var(--gray100);display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
                 <div style="flex:1;min-width:0">
                   <span class="badge by" style="font-size:10px">${tipoLabels[o.tipo]||''}</span>
-                  <span style="font-size:11px;color:var(--text2);margin-left:4px">${o.asistente||''}</span>
+                  <span style="font-size:11px;color:var(--text2);margin-left:4px">${escHtml(o.asistente||'')}</span>
                   <div style="font-size:13px;color:var(--text);margin-top:3px">${escHtml(o.detalle)}</div>
                 </div>
-                <button class="btn btn-gh btn-xs" style="flex-shrink:0" onclick="marcarLeida('${o.key}')">✓ Leída</button>
+                <button class="btn btn-gh btn-xs" style="flex-shrink:0" onclick="marcarLeida('${escJs(o.obsId)}')">✓ Leída</button>
               </div>`).join('')+
               (noLeidas.length>5?`<div style="font-size:12px;color:var(--text2);padding-top:8px">+${noLeidas.length-5} más en la pestaña Observaciones</div>`:'');
           } else card.style.display='none';
@@ -4204,7 +4230,6 @@ function pintarAvisoCierre(he,sol){
 function pintarPend(){
   const l=$('pendList'); if(!l||!pendDatos) return;
   const admin=isAdmin();
-  const esc=t=>String(t??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
   const vacio=t=>`<div class="empty"><div class="ei">✅</div><div class="et">${t}</div></div>`;
   const mesHoy=today().slice(0,7);
   const diaCol=f=>{ const d=new Date(f+'T12:00:00'); return `<div class="pd-d"><b>${d.getDate()}</b><span>${DIAS_CORTOS[d.getDay()]}${f.slice(0,7)!==mesHoy?' '+MESES_FX[d.getMonth()]:''}</span></div>`; };
@@ -4223,16 +4248,16 @@ function pintarPend(){
       return `<div class="pd-gp">
         <div class="pd-hd"><div class="pd-av">${escHtml(inicialesDe(nombre))}</div>
           <div class="pd-n"><b>${escHtml(nombre)}</b><span>${rs.length} ${rs.length===1?'pendiente':'pendientes'} · ${fmtMin(tot)}</span></div>
-          ${admin?`<button class="pd-all" onclick="aprobarTodasHE('${uid}')">✓ Todas</button>`:''}</div>
+          ${admin?`<button class="pd-all" onclick="aprobarTodasHE('${escJs(uid)}')">✓ Todas</button>`:''}</div>
         ${rs.map(r=>`<div class="pd-rw">
           ${diaCol(r.fecha)}
-          <div class="pd-x" onclick="openDet('${uid}','${r.key}',true)">
-            <b>${minHEPend(r)?fmtMin(minHEPend(r)):'Horas extra'}<small>${minHEPend(r)?'extra':''}${r.heInicio&&r.heFin?`${minHEPend(r)?' · ':''}${r.heInicio}–${r.heFin}`:''}</small></b>
+          <div class="pd-x" onclick="openDet('${escJs(uid)}','${escJs(r.key)}',true)">
+            <b>${minHEPend(r)?fmtMin(minHEPend(r)):'Horas extra'}<small>${minHEPend(r)?'extra':''}${r.heInicio&&r.heFin?`${minHEPend(r)?' · ':''}${escHtml(r.heInicio)}–${escHtml(r.heFin)}`:''}</small></b>
             <div class="${r.heJustif?'':'sin'}">${escHtml(r.heJustif||'Sin justificación')}</div>
           </div>
           ${admin
-            ?`<button class="pd-ib no" onclick="openRej('${uid}','${r.key}','he')" aria-label="Rechazar">✕</button><button class="pd-ib ok" onclick="aprobarHE('${uid}','${r.key}')" aria-label="Aprobar">✓</button>`
-            :`<button class="pd-obs" onclick="openObs('${uid}','${r.key}','${esc(nombre)}','${r.fecha}')">Observación</button>`}
+            ?`<button class="pd-ib no" onclick="openRej('${escJs(uid)}','${escJs(r.key)}','he')" aria-label="Rechazar">✕</button><button class="pd-ib ok" onclick="aprobarHE('${escJs(uid)}','${escJs(r.key)}')" aria-label="Aprobar">✓</button>`
+            :`<button class="pd-obs" onclick="openObs('${escJs(uid)}','${escJs(r.key)}','${escJs(nombre)}','${escJs(r.fecha)}')">Observación</button>`}
         </div>`).join('')}
       </div>`;
     }).join('')+`<div class="pd-tip">Toca un día para ver el detalle${admin?' · con ✓ puedes ajustar las horas':''}</div>`;
@@ -4247,17 +4272,17 @@ function pintarPend(){
       const uid=r.userId, nombre=r.userName||uid;
       const dias=(r.tipoDia==='vacaciones'&&r.vacIni&&r.vacFin)?Math.round((new Date(r.vacFin+'T12:00:00')-new Date(r.vacIni+'T12:00:00'))/864e5)+1:0;
       const cuando=dias?`Del ${fechaCortaFx(r.vacIni)} al ${fechaCortaFx(r.vacFin)} · ${dias} ${dias===1?'día':'días'}`:fechaLarga(r.fecha);
-      const aprobar=r.tipoDia==='permiso'?`abrirAprobarPermiso('${uid}','${r.key}','${esc(nombre)}','${r.fecha}')`
-        :r.tipoDia==='vacaciones'?`aprobarVacacionesPend('${uid}','${r.key}')`:`aprobarEspecialPend('${uid}','${r.key}')`;
+      const aprobar=r.tipoDia==='permiso'?`abrirAprobarPermiso('${escJs(uid)}','${escJs(r.key)}','${escJs(nombre)}','${escJs(r.fecha)}')`
+        :r.tipoDia==='vacaciones'?`aprobarVacacionesPend('${escJs(uid)}','${escJs(r.key)}')`:`aprobarEspecialPend('${escJs(uid)}','${escJs(r.key)}')`;
       return `<div class="pd-gp">
         <div class="pd-hd"><div class="pd-av v">${escHtml(inicialesDe(nombre))}</div>
           <div class="pd-n"><b>${escHtml(nombre)}</b><span>${cuando}</span></div>
-          <span class="rg-pill v">${tipoLabels[r.tipoDia]||r.tipoDia}</span></div>
+          <span class="rg-pill v">${escHtml(tipoLabels[r.tipoDia]||r.tipoDia)}</span></div>
         <div class="pd-sol">
           ${r.nota?`<div class="pd-cita">${escHtml(r.nota)}</div>`:''}
           <div class="pd-bt">${admin
-            ?`<button class="pd-b2" onclick="openRejEspecial('${uid}','${r.key}');rejCallback=loadPend">Rechazar</button><button class="pd-b1" onclick="${aprobar}">✓ Aprobar</button>`
-            :`<button class="pd-b2" onclick="openObs('${uid}','${r.key}','${esc(nombre)}','${r.fecha}')">Observación</button>`}</div>
+            ?`<button class="pd-b2" onclick="openRejEspecial('${escJs(uid)}','${escJs(r.key)}')">Rechazar</button><button class="pd-b1" onclick="${aprobar}">✓ Aprobar</button>`
+            :`<button class="pd-b2" onclick="openObs('${escJs(uid)}','${escJs(r.key)}','${escJs(nombre)}','${escJs(r.fecha)}')">Observación</button>`}</div>
         </div>
       </div>`;
     }).join('');
@@ -4272,9 +4297,9 @@ function pintarPend(){
   l.innerHTML=Object.keys(porDia).sort().reverse().map(f=>`<div class="pd-gp">
       <div class="pd-dia"><b>${fechaLarga(f)}</b><span>${porDia[f].length} ${porDia[f].length===1?'viático':'viáticos'}</span></div>
       ${porDia[f].sort((a,b)=>(a.userName||'').localeCompare(b.userName||'')).map(r=>`<div class="pd-rw">
-        <div class="pd-av sm">${inicialesDe(r.userName||r.userId)}</div>
-        <div class="pd-x" onclick="openDet('${r.userId}','${r.key}',true)"><b>${escHtml(r.userName||r.userId)}</b><div>${escHtml(r.actividades||'')}</div></div>
-        <button class="pd-anu" onclick="openRej('${r.userId}','${r.key}','viatico')">Anular</button>
+        <div class="pd-av sm">${escHtml(inicialesDe(r.userName||r.userId))}</div>
+        <div class="pd-x" onclick="openDet('${escJs(r.userId)}','${escJs(r.key)}',true)"><b>${escHtml(r.userName||r.userId)}</b><div>${escHtml(r.actividades||'')}</div></div>
+        <button class="pd-anu" onclick="openRej('${escJs(r.userId)}','${escJs(r.key)}','viatico')">Anular</button>
       </div>`).join('')}
     </div>`).join('')+'<div class="pd-tip">Viáticos del último mes · toca uno para ver el detalle</div>';
 }
@@ -4293,17 +4318,17 @@ window.aprobarTodasHE=async(uid)=>{
     upd[`${p}/revisadoHEEn`]=ahora;
     upd[`${p}/minHEAprobado`]=minHEPend(r);
   });
-  await update(ref(db),upd);
+  await enviarCambio(update(ref(db),upd));
   loadPend();
 };
 
 window.aprobarVacacionesPend=async(uid,key)=>{
-  await update(ref(db,`registros/${uid}/${key}`),{estadoEspecial:'aprobado',revisadoEspEn:Date.now()});
+  await enviarCambio(update(ref(db,`registros/${uid}/${key}`),{estadoEspecial:'aprobado',revisadoEspEn:Date.now()}));
   loadPend();
 };
 
 window.aprobarEspecialPend=async(uid,key)=>{
-  await update(ref(db,`registros/${uid}/${key}`),{estadoEspecial:'aprobado',revisadoEspEn:Date.now()});
+  await enviarCambio(update(ref(db,`registros/${uid}/${key}`),{estadoEspecial:'aprobado',revisadoEspEn:Date.now()}));
   loadPend();
 };
 
@@ -4321,27 +4346,15 @@ window.selRemun=(val)=>{
 };
 window.confirmarAprobarPermiso=async()=>{
   if(!permisoKey) return;
-  await update(ref(db,`registros/${permisoKey.uid}/${permisoKey.key}`),{
+  await enviarCambio(update(ref(db,`registros/${permisoKey.uid}/${permisoKey.key}`),{
     estadoEspecial:'aprobado', remunerado:permisoRemunerado, revisadoEspEn:Date.now()
-  });
+  }));
   closeModal('moAprobarPermiso');
   if(permisoCallback) await permisoCallback();
 };
 
-// También cargar viáticos aprobados para que admin pueda anularlos
-async function loadViaticos(){
-  const all=await getAllRegs();
-  return all.filter(r=>r.viatico&&r.estadoViatico==='aprobado');
-}
-
-window.aprobarHE=async(uid,key)=>{
-  await update(ref(db,`registros/${uid}/${key}`),{estadoHE:'aprobado',revisadoHEEn:Date.now()});
-  loadPend();
-};
-let rejCallback = null;
 window.openRej=(uid,key,tipo)=>{
   rejKey={uid,key,tipo};
-  rejCallback=null;
   rejPreparar();
 };
 // Ventana de rechazo: textos y motivos rápidos según lo que se rechaza; el registro se carga aparte
@@ -4361,9 +4374,9 @@ function rejPreparar(){
     if(rejKey!==k||!snap.exists()) return;
     const r=snap.val(), nombre=r.userName||k.uid, d=new Date(r.fecha+'T12:00:00');
     const minHE=r.minHE||(r.heInicio&&r.heFin?minutosEntre(r.heInicio,r.heFin):0);
-    const det=k.tipo==='he'?[r.heInicio&&r.heFin?`${r.heInicio}–${r.heFin}`:(r.horaEntrada&&r.horaSalida?`${r.horaEntrada}–${r.horaSalida}`:''),minHE?fmtMin(minHE)+' extra':'Horas extra'].filter(Boolean).join(' · ')
+    const det=k.tipo==='he'?[r.heInicio&&r.heFin?`${escHtml(r.heInicio)}–${escHtml(r.heFin)}`:(r.horaEntrada&&r.horaSalida?`${escHtml(r.horaEntrada)}–${escHtml(r.horaSalida)}`:''),minHE?fmtMin(minHE)+' extra':'Horas extra'].filter(Boolean).join(' · ')
       :k.tipo==='viatico'?escHtml(r.actividades||'Viático')
-      :(AUS_TIPO_LABEL[r.tipoDia]||r.tipoDia||'Solicitud')+(r.vacIni&&r.vacFin?` · del ${fechaCortaFx(r.vacIni)} al ${fechaCortaFx(r.vacFin)}`:'');
+      :escHtml(AUS_TIPO_LABEL[r.tipoDia]||r.tipoDia||'Solicitud')+(r.vacIni&&r.vacFin?` · del ${fechaCortaFx(r.vacIni)} al ${fechaCortaFx(r.vacFin)}`:'');
     $('rejInfo').innerHTML=`<div class="sx-reg"><div class="sx-dia"><b>${d.getDate()}</b><span>${DIAS_CORTOS[d.getDay()]}</span></div><div class="sx-reg-t"><b>${escHtml(nombre)}</b><span>${det}</span></div></div>`;
     $('rejAviso').innerHTML=`${SX_BELL}<span>${escHtml(nombre.split(' ')[0])} verá este motivo en su campanita.</span>`;
   }).catch(()=>{});
@@ -4384,10 +4397,9 @@ window.confirmRej=async()=>{
   if(rejKey.tipo==='he') updates={estadoHE:'rechazado',motivoRechazoHE:m,revisadoHEEn:Date.now()};
   else if(rejKey.tipo==='especial') updates={estadoEspecial:'rechazado',motivoRechazoEspecial:m,revisadoEspEn:Date.now()};
   else updates={estadoViatico:'rechazado',motivoRechazoViatico:m,revisadoViaticEn:Date.now()};
-  await update(ref(db,`registros/${rejKey.uid}/${rejKey.key}`),updates);
+  await enviarCambio(update(ref(db,`registros/${rejKey.uid}/${rejKey.key}`),updates));
   closeModal('moRej');
-  if(rejCallback) await rejCallback();
-  else loadPend();
+  await refrescarVista();
 };
 
 let perfilEmpUID = null;
@@ -4580,9 +4592,8 @@ window.cargarPerfilEmpleado=async()=>{
   ]);
   if(perfilEmpUID!==uid||($('adEmpMes')?.value||mesActualStr())!==mes) return; // cambió mientras cargaba
 
-  const todos=snap.exists()?Object.entries(snap.val()).map(([k,v])=>({key:k,...v})):[];
+  const todos=snap.exists()?Object.entries(snap.val()).map(([k,v])=>({...v,key:k})):[];
   const items=todos.filter(r=>r.fecha&&r.fecha.startsWith(mes)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
-  filtRegs=items.map(r=>({...r,userId:uid}));
 
   // ── Resumen ──
   const cal=calendarioMes({mes, uid, todos, sabados, asuetos, tocarDia:f=>`rgIrDia('${f}')`});
@@ -4629,25 +4640,25 @@ window.cargarPerfilEmpleado=async()=>{
       return `<div class="rg-it${pendEspecial?' pend':''}"${idDia(r.fecha)}>
         ${fechaCol(r.fecha)}
         <div class="rg-it-b">
-          <div class="rg-it-top"><span class="rg-pill v">${label}</span><span class="rg-it-tags">
+          <div class="rg-it-top"><span class="rg-pill v">${escHtml(label)}</span><span class="rg-it-tags">
             <span class="rg-pill ${est==='pendiente'?'a':est==='aprobado'?'g':'r'}">${est==='pendiente'?'Pendiente':est==='aprobado'?'Aprobado':'Rechazado'}</span>${remPill}</span></div>
           ${rangoVac}
           ${r.nota?`<div class="rg-it-a">${escHtml(r.nota)}</div>`:''}
           ${r.motivoRechazoEspecial?`<div class="rg-it-nota r"><b>Motivo rechazo:</b> ${escHtml(r.motivoRechazoEspecial)}</div>`:''}
           ${isAdmin()&&pendEspecial?`<div class="rg-it-acc">
             ${r.tipoDia==='permiso'
-              ?`<button class="btn btn-g btn-xs" onclick="abrirAprobarPermiso('${uid}','${r.key}','${(r.userName||'').replace(/'/g,"\\'")}','${r.fecha}',cargarPerfilEmpleado)">✓ Aprobar</button>`
+              ?`<button class="btn btn-g btn-xs" onclick="abrirAprobarPermiso('${uid}','${escJs(r.key)}','${escJs(r.userName||'')}','${escJs(r.fecha)}',cargarPerfilEmpleado)">✓ Aprobar</button>`
               :r.tipoDia==='vacaciones'
-              ?`<button class="btn btn-g btn-xs" onclick="aprobarVacaciones('${uid}','${r.key}')">✓ Aprobar vacaciones</button>`
-              :`<button class="btn btn-g btn-xs" onclick="aprobarEspecial('${uid}','${r.key}')">✓ Aprobar</button>`}
-            <button class="btn btn-gh btn-xs" onclick="openRejEspecial('${uid}','${r.key}')">Rechazar</button>
+              ?`<button class="btn btn-g btn-xs" onclick="aprobarVacaciones('${uid}','${escJs(r.key)}')">✓ Aprobar vacaciones</button>`
+              :`<button class="btn btn-g btn-xs" onclick="aprobarEspecial('${uid}','${escJs(r.key)}')">✓ Aprobar</button>`}
+            <button class="btn btn-gh btn-xs" onclick="openRejEspecial('${uid}','${escJs(r.key)}')">Rechazar</button>
           </div>`:''}
         </div>
       </div>`;
     }
 
     const pendiente=r.he&&eh==='pendiente';
-    const horario=r.horaEntrada&&r.horaSalida?`${r.horaEntrada} – ${r.horaSalida}`:'—';
+    const horario=r.horaEntrada&&r.horaSalida?`${escHtml(r.horaEntrada)} – ${escHtml(r.horaSalida)}`:'—';
     const heMin=minHEde(r);
     const heStr=heMin>0?`${hmCorto(heMin)} extra`:'';
     const tags=[
@@ -4655,19 +4666,19 @@ window.cargarPerfilEmpleado=async()=>{
       r.he?`<span class="rg-pill ${eh==='aprobado'?'g':eh==='rechazado'?'r':'a'}">${eh==='aprobado'?'HE aprobada':eh==='rechazado'?'HE rechazada':'HE pendiente'}</span>`:''
     ].join('');
     const acciones=[
-      isAdmin()&&pendiente?`<button class="btn btn-g btn-xs" onclick="aprobarHEyRefresh('${uid}','${r.key}')">✓ Aprobar HE</button><button class="btn btn-gh btn-xs" onclick="openRej('${uid}','${r.key}','he');rejCallback=cargarPerfilEmpleado">Rechazar HE</button>`:'',
-      isAdmin()&&r.he&&eh==='aprobado'?`<button class="btn btn-gh btn-xs" onclick="aprobarHEyRefresh('${uid}','${r.key}')">Ajustar horas</button>`:'',
-      isAdmin()&&r.viatico&&ev!=='rechazado'?`<button class="btn btn-gh btn-xs" onclick="openRej('${uid}','${r.key}','viatico');rejCallback=cargarPerfilEmpleado">Anular viático</button>`:'',
-      !isAdmin()?`<button class="btn btn-gh btn-xs" onclick="openObs('${uid}','${r.key}','${(r.userName||'').replace(/'/g,"\\'")}','${r.fecha}')">Observación</button>`:''
+      isAdmin()&&pendiente?`<button class="btn btn-g btn-xs" onclick="aprobarHEyRefresh('${uid}','${escJs(r.key)}')">✓ Aprobar HE</button><button class="btn btn-gh btn-xs" onclick="openRej('${uid}','${escJs(r.key)}','he')">Rechazar HE</button>`:'',
+      isAdmin()&&r.he&&eh==='aprobado'?`<button class="btn btn-gh btn-xs" onclick="aprobarHEyRefresh('${uid}','${escJs(r.key)}')">Ajustar horas</button>`:'',
+      isAdmin()&&r.viatico&&ev!=='rechazado'?`<button class="btn btn-gh btn-xs" onclick="openRej('${uid}','${escJs(r.key)}','viatico')">Anular viático</button>`:'',
+      !isAdmin()?`<button class="btn btn-gh btn-xs" onclick="openObs('${uid}','${escJs(r.key)}','${escJs(r.userName||'')}','${escJs(r.fecha)}')">Observación</button>`:''
     ].join('');
     return `<div class="rg-it${pendiente?' pend':''}"${idDia(r.fecha)}>
       ${fechaCol(r.fecha)}
       <div class="rg-it-b">
         <div class="rg-it-top"><span class="rg-it-h">${horario}${heStr?` · <b>${heStr}</b>`:''}</span><span class="rg-it-tags">${tags}</span></div>
         <div class="rg-it-a">${escHtml(r.actividades||'')}</div>
-        <div class="cmp-fila" data-cmp="${r.key}"></div>
+        <div class="cmp-fila" data-cmp="${escHtml(r.key)}"></div>
         ${r.he&&r.heJustif?`<div class="rg-it-nota"><b>Justif. HE:</b> ${escHtml(r.heJustif)}</div>`:''}
-        ${r.notaAjusteHE?`<div class="rg-it-nota a"><b>Ajuste HE:</b> ${r.notaAjusteHE} (${hmCorto(r.minHEAprobado||0)} aprobados)</div>`:''}
+        ${r.notaAjusteHE?`<div class="rg-it-nota a"><b>Ajuste HE:</b> ${escHtml(r.notaAjusteHE)} (${hmCorto(r.minHEAprobado||0)} aprobados)</div>`:''}
         ${r.motivoRechazoViatico?`<div class="rg-it-nota r"><b>Anulación viático:</b> ${escHtml(r.motivoRechazoViatico)}</div>`:''}
         ${r.motivoRechazoHE?`<div class="rg-it-nota r"><b>Rechazo HE:</b> ${escHtml(r.motivoRechazoHE)}</div>`:''}
         ${acciones?`<div class="rg-it-acc">${acciones}</div>`:''}
@@ -4677,7 +4688,7 @@ window.cargarPerfilEmpleado=async()=>{
   // Con quién anduvo cada día (se completa después, sin frenar la lista)
   if(esOficina()) items.filter(r=>!r.tipoDia||r.tipoDia==='normal').forEach(r=>companerosDe(uid,r).then(lista=>{
     if(perfilEmpUID!==uid) return;
-    const el=document.querySelector(`#adEmpRegs [data-cmp="${r.key}"]`);
+    const el=document.querySelector(`#adEmpRegs [data-cmp="${CSS.escape(r.key)}"]`);
     if(el&&lista.length) el.innerHTML=`<span class="cmp-lbl">Anduvo con</span>${chipsCompaneros(lista,r.fecha)}`;
   }));
 };
@@ -4975,7 +4986,7 @@ async function abrirAprobarHE(uid,key,cb){
   $('moHEKicker').textContent=heYaAprobada?'YA APROBADAS · AJUSTE':'HORAS EXTRA';
   $('moHETitulo').textContent=heYaAprobada?'Ajustar horas extra':'Aprobar horas extra';
   $('moHEInfo').innerHTML=`<div class="he-per"><span class="pd-av">${escHtml(inicialesDe(nombre))}</span>
-      <span class="he-per-tx"><b>${escHtml(nombre)}</b><span>${f.charAt(0).toUpperCase()+f.slice(1)} · ${r.horaEntrada||''}–${r.horaSalida||''}</span></span>
+      <span class="he-per-tx"><b>${escHtml(nombre)}</b><span>${f.charAt(0).toUpperCase()+f.slice(1)} · ${escHtml(r.horaEntrada||'')}–${escHtml(r.horaSalida||'')}</span></span>
       <span class="he-reg"><small>Registró</small><b>${fmtMin(heOriginal)}</b></span></div>
     ${r.heJustif?`<div class="ds-just" style="margin:12px 0 4px">${escHtml(r.heJustif)}</div>`:''}`;
   const chips=[heOriginal,heOriginal-30,heOriginal-60,120,60].filter((v,i,a)=>v>0&&a.indexOf(v)===i).slice(0,4);
@@ -4997,8 +5008,8 @@ window.hePintar=()=>{
   const b=$('heBtnOk'); b.disabled=falta||v<=0;
   b.textContent=v<=0?'Indica las horas':falta?'Escribe el motivo':heYaAprobada?`Guardar ${fmtMin(v)}`:`✓ Aprobar ${fmtMin(v)}`;
 };
-window.aprobarHE=(uid,key)=>abrirAprobarHE(uid,key,loadPend);
-window.aprobarHEyRefresh=(uid,key)=>abrirAprobarHE(uid,key,cargarPerfilEmpleado);
+window.aprobarHE=(uid,key)=>abrirAprobarHE(uid,key,refrescarVista);
+window.aprobarHEyRefresh=window.aprobarHE;
 
 window.confirmarAprobarHE=async()=>{
   if(!heAprobKey) return;
@@ -5020,28 +5031,21 @@ window.confirmarAprobarHE=async()=>{
   if(snap.exists()&&snap.val().estadoHE==='aprobado'&&fechaReg&&mesCerrado(fechaReg)
      &&!confirm('Ese día es de un mes que ya se cerró. ¿Cambiar de todas formas las horas aprobadas?')) return;
 
-  await update(ref(db,`registros/${heAprobKey.uid}/${heAprobKey.key}`),{
+  await enviarCambio(update(ref(db,`registros/${heAprobKey.uid}/${heAprobKey.key}`),{
     estadoHE:'aprobado',
     revisadoHEEn:Date.now(),
     minHEAprobado:minAprobados,
     ...(modificado?{notaAjusteHE:nota,heAjustada:true}:{notaAjusteHE:null,heAjustada:null})
-  });
+  }));
   closeModal('moAprobarHE');
   if(heAprobCallback) await heAprobCallback();
 };
 
-window.aprobarVacaciones=async(uid,key)=>{
-  const snap=await get(ref(db,`registros/${uid}/${key}`));
-  if(!snap.exists()) return;
-  const r=snap.val();
-  await update(ref(db,`registros/${uid}/${key}`),{estadoEspecial:'aprobado',revisadoEspEn:Date.now()});
-  await cargarPerfilEmpleado();
-};
-
 window.aprobarEspecial=async(uid,key)=>{
-  await update(ref(db,`registros/${uid}/${key}`),{estadoEspecial:'aprobado',revisadoEspEn:Date.now()});
+  await enviarCambio(update(ref(db,`registros/${uid}/${key}`),{estadoEspecial:'aprobado',revisadoEspEn:Date.now()}));
   await cargarPerfilEmpleado();
 };
+window.aprobarVacaciones=window.aprobarEspecial;
 window.openRejEspecial=(uid,key)=>{
   rejKey={uid,key,tipo:'especial'};
   rejPreparar();
@@ -5050,20 +5054,20 @@ window.openRejEspecial=(uid,key)=>{
 // Compatibilidad: antes había dos vistas ("por empleado" y "por mes"); ahora es una sola
 window.switchVistaRegs=()=>loadFiltEmps();
 window.cargarReporteMes=()=>loadFiltEmps();
+// La librería que arma los Excel va en la propia app (js/lib): si se bajara de un servidor ajeno, quien lo controlara
+// podría meter código en la pantalla de la oficina. Se baja solo al exportar.
+async function prepararExcel(){
+  try{ await cargarScript('js/lib/xlsx-0.18.5.min.js','XLSX'); return true; }
+  catch(e){ alert('No se pudo preparar el Excel. Revisa tu conexión e inténtalo de nuevo.'); return false; }
+}
 window.exportarEmpleadoIndividual=async()=>{
   if(!perfilEmpUID){alert('Selecciona un empleado primero.');return;}
   const mes=$('adEmpMes')?.value;
   if(!mes){alert('Selecciona un mes primero.');return;}
-  if(!window.XLSX){
-    await new Promise((res,rej)=>{
-      const s=document.createElement('script');
-      s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-      s.onload=res;s.onerror=rej;document.head.appendChild(s);
-    });
-  }
+  if(!await prepararExcel()) return;
   const snap=await get(ref(db,`registros/${perfilEmpUID}`));
   if(!snap.exists()){alert('Sin registros para exportar.');return;}
-  const items=Object.entries(snap.val()).map(([k,v])=>({key:k,...v}))
+  const items=Object.entries(snap.val()).map(([k,v])=>({...v,key:k}))
     .filter(r=>r.fecha&&r.fecha.startsWith(mes));
   if(!items.length){alert('Sin registros en este mes.');return;}
 
@@ -5104,13 +5108,7 @@ window.exportarEmpleadoIndividual=async()=>{
 window.exportarMesCompleto=async()=>{
   const mes=$('mesReporteGlobal')?.value;
   if(!mes){alert('Selecciona un mes primero.');return;}
-  if(!window.XLSX){
-    await new Promise((res,rej)=>{
-      const s=document.createElement('script');
-      s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-      s.onload=res;s.onerror=rej;document.head.appendChild(s);
-    });
-  }
+  if(!await prepararExcel()) return;
   const [users,allRegs]=await Promise.all([getUsers(),getAllRegs()]);
   let emps=users.filter(u=>u.role==='empleado'&&(u.activo===true||u.activo==='true'));
   emps.sort((a,b)=>a.nombre.localeCompare(b.nombre));
@@ -5510,7 +5508,7 @@ window.enviarObservacion=async()=>{
   const detalle=($('obsDetalle')?.value||'').trim();
   if(!detalle){alert('Escribe el detalle de la observación.');return;}
   if(!obsRegKey?.uid||!obsRegKey?.key){alert('Error: registro no identificado.');return;}
-  await push(ref(db,'observaciones'),{
+  await enviarCambio(push(ref(db,'observaciones'),{
     uid:obsRegKey.uid,
     key:obsRegKey.key,
     tipo,
@@ -5519,7 +5517,7 @@ window.enviarObservacion=async()=>{
     asistenteId:me.id||'',
     creadoEn:Date.now(),
     leida:false
-  });
+  }));
   closeModal('moObs');
 };
 
@@ -5540,12 +5538,12 @@ async function loadObservaciones(){
           <span class="badge by" style="font-size:11px">${tipoLabels[o.tipo]||'General'}</span>
           ${!o.leida?'<span class="badge bp" style="font-size:10px;margin-left:4px">Nueva</span>':''}
         </div>
-        <div style="font-size:11px;color:var(--text2);white-space:nowrap">${o.asistente||'—'}</div>
+        <div style="font-size:11px;color:var(--text2);white-space:nowrap">${escHtml(o.asistente||'—')}</div>
       </div>
       <div style="font-size:13px;color:var(--text);margin-bottom:8px">${escHtml(o.detalle||'—')}</div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        ${o.uid&&o.key?`<button class="btn btn-gh btn-xs" onclick="verRegObs('${o.uid}','${o.key}')">Ver registro</button>`:''}
-       ${!o.leida?`<button class="btn btn-gh btn-xs" onclick="marcarLeida('${o.obsId}')">Marcar leída</button>`:'<span style="font-size:11px;color:var(--gray400)">✓ Leída</span>'}
+        ${o.uid&&o.key?`<button class="btn btn-gh btn-xs" onclick="verRegObs('${escJs(o.uid)}','${escJs(o.key)}')">Ver registro</button>`:''}
+       ${!o.leida?`<button class="btn btn-gh btn-xs" onclick="marcarLeida('${escJs(o.obsId)}')">Marcar leída</button>`:'<span style="font-size:11px;color:var(--gray400)">✓ Leída</span>'}
       </div>
     </div>`;
   }).filter(Boolean).join('')+`</div>`;
@@ -5566,7 +5564,7 @@ window.verRegObs=async(uid,key)=>{
 };
 window.marcarLeida=async(key)=>{
   try{
-    await set(ref(db,`observaciones/${key}/leida`), true);
+    if(!await enviarCambio(set(ref(db,`observaciones/${key}/leida`), true))) return;
     const obsSnap=await get(ref(db,'observaciones'));
     const badge=$('obsBadge');
     const card=$('dashObsCard');
@@ -5583,10 +5581,10 @@ window.marcarLeida=async(key)=>{
             <div style="padding:10px 0;border-bottom:1px solid var(--gray100);display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
               <div style="flex:1;min-width:0">
                 <span class="badge by" style="font-size:10px">${tipoLabels[o.tipo]||''}</span>
-                <span style="font-size:11px;color:var(--text2);margin-left:4px">${o.asistente||''}</span>
+                <span style="font-size:11px;color:var(--text2);margin-left:4px">${escHtml(o.asistente||'')}</span>
                 <div style="font-size:13px;color:var(--text);margin-top:3px">${escHtml(o.detalle)}</div>
               </div>
-              <button class="btn btn-gh btn-xs" style="flex-shrink:0" onclick="marcarLeida('${o.key}')">✓ Leída</button>
+              <button class="btn btn-gh btn-xs" style="flex-shrink:0" onclick="marcarLeida('${escJs(o.obsId)}')">✓ Leída</button>
             </div>`).join('')+
             (noLeidas.length>5?`<div style="font-size:12px;color:var(--text2);padding-top:8px">+${noLeidas.length-5} más en la pestaña Observaciones</div>`:'');
         } else card.style.display='none';
@@ -5604,7 +5602,7 @@ window.marcarLeida=async(key)=>{
 
 async function getAsuetosBD(){
   try{ const snap=await get(ref(db,'asuetos')); if(!snap.exists()) return [];
-    return Object.entries(snap.val()).map(([k,v])=>({key:k,...v,oficial:false}));
+    return Object.entries(snap.val()).map(([k,v])=>({...v,key:k,oficial:false}));
   }catch(e){return [];}
 }
 
@@ -5659,71 +5657,6 @@ window.eliminarAsueto=async(key)=>{
   asuetosCacheAnio=-1; loadAsuetos();
 };
 
-window.exportar=async()=>{
-  if(!filtRegs.length){alert('Primero selecciona un empleado y un mes.');return;}
-
-  // Load SheetJS dynamically
-  if(!window.XLSX){
-    await new Promise((res,rej)=>{
-      const s=document.createElement('script');
-      s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-      s.onload=res; s.onerror=rej; document.head.appendChild(s);
-    });
-  }
-
-  const wb=XLSX.utils.book_new();
-
-  // ── Hoja 1: Detalle ──
-  const headers=['Fecha','Empleado','Cargo','Entrada','Salida','Actividades',
-    'Viático','Estado Viático','Horas Extras','Mins HE','Justificación HE',
-    'Estado HE','Motivo Anulación Viático','Motivo Rechazo HE'];
-
-  const rows=filtRegs.map(r=>[
-    r.fecha, r.userName||r.userId, r.cargo||'',
-    r.horaEntrada||'', r.horaSalida||'', r.actividades,
-    r.viatico?'Sí':'No', r.estadoViatico||'—',
-    r.he?'Sí':'No', r.estadoHE==='aprobado'?(r.minHEAprobado!==undefined?r.minHEAprobado:(r.minHE||0)):0,
-    r.heJustif||'', r.estadoHE||'—',
-    r.motivoRechazoViatico||'', r.motivoRechazoHE||''
-  ]);
-
-  const ws1=XLSX.utils.aoa_to_sheet([headers,...rows]);
-  // Column widths
-  ws1['!cols']=[{wch:12},{wch:30},{wch:32},{wch:9},{wch:9},{wch:45},
-    {wch:9},{wch:16},{wch:9},{wch:10},{wch:35},{wch:16},{wch:30},{wch:30}];
-  XLSX.utils.book_append_sheet(wb, ws1, 'Detalle');
-
-  // ── Hoja 2: Resumen por empleado ──
-  const totMap={};
-  for(const r of filtRegs){
-    const n=r.userName||r.userId;
-    if(!totMap[n]) totMap[n]={nombre:n,cargo:r.cargo||'',viaticos:0,heDias:0,minHE:0};
-    if(r.viatico&&r.estadoViatico!=='rechazado') totMap[n].viaticos++;
-    if(r.he&&r.estadoHE==='aprobado'){
-      totMap[n].heDias++;
-      totMap[n].minHE+=(r.minHEAprobado!==undefined?r.minHEAprobado:(r.minHE||0));
-    }
-  }
-  const resHeaders=['Empleado','Cargo','Viáticos','Días con HE aprobada','Total horas extras'];
-  const resRows=Object.values(totMap).map(t=>{
-    const hrs=Math.floor(t.minHE/60), mins=t.minHE%60;
-    return [t.nombre, t.cargo, t.viaticos, t.heDias, hrs>0?`${hrs}h ${mins}m`:(mins>0?`${mins}m`:'—')];
-  });
-  // Fila de totales
-  const totalViat=Object.values(totMap).reduce((a,t)=>a+t.viaticos,0);
-  const totalHEDias=Object.values(totMap).reduce((a,t)=>a+t.heDias,0);
-  const totalMinAll=Object.values(totMap).reduce((a,t)=>a+t.minHE,0);
-  const thrs=Math.floor(totalMinAll/60), tmins=totalMinAll%60;
-  const totalsRow=['TOTAL GENERAL','',totalViat,totalHEDias,thrs>0?`${thrs}h ${tmins}m`:(tmins>0?`${tmins}m`:'0')];
-  const sepRow=['','','','',''];
-  const ws2=XLSX.utils.aoa_to_sheet([resHeaders,...resRows,sepRow,totalsRow]);
-  ws2['!cols']=[{wch:32},{wch:32},{wch:10},{wch:22},{wch:18}];
-  XLSX.utils.book_append_sheet(wb, ws2, 'Resumen');
-
-  const nombre=filtRegs[0]?.userName||'empleado';
-  XLSX.writeFile(wb, `registro-planilla-${nombre.split(' ')[0]}-${today()}.xlsx`);
-};
-
 // ── Compañeros del día (solo oficina) ──
 // Con quién anduvo alguien un día: los de su grupo en la Programación de ese día y las personas que
 // nombra en sus actividades ("anduve con Carlos Pérez"). Tocar a uno muestra al momento lo que puso
@@ -5764,24 +5697,24 @@ window.verCompanero=async(uid,fecha)=>{
   document.body.appendChild(mo);
   const [users, snap, marc]=await Promise.all([getUsers(), get(ref(db,`registros/${uid}`)), obtenerMarcajeDia(db,{ref,get},uid,fecha).catch(()=>null)]);
   const u=users.find(x=>x.id===uid);
-  const regs=snap.exists()?Object.entries(snap.val()).map(([k,v])=>({key:k,...v})).filter(x=>x&&x.fecha===fecha):[];
+  const regs=snap.exists()?Object.entries(snap.val()).map(([k,v])=>({...v,key:k})).filter(x=>x&&x.fecha===fecha):[];
   const r=regs[0];
   const c=$('moCompC'); if(!c) return;
   const d=new Date(fecha+'T12:00:00');
-  const horaMarc=(lbl,m)=>m?`${lbl} ${m.horaStr}${chipEstado(m).color==='br'?` (${chipEstado(m).texto})`:''}`:'';
+  const horaMarc=(lbl,m)=>m?`${lbl} ${escHtml(m.horaStr||'—')}${chipEstado(m).color==='br'?` (${chipEstado(m).texto})`:''}`:'';
   const marca=[horaMarc('Marcó entrada',marc?.entrada),horaMarc('salida',marc?.salida)].filter(Boolean).join(' · ');
   const etiq={asueto:'Asueto',vacaciones:'Vacaciones',incapacidad:'Incapacidad',permiso:'Permiso',bienestar:'Día de bienestar',injustificado:'Permiso injustificado'};
   let cuerpo;
   if(!r) cuerpo=`<div class="ds-box cmp-nada">No hizo registro de este día.</div>`;
-  else if(r.tipoDia&&r.tipoDia!=='normal') cuerpo=`<div class="ds-chips"><span class="ds-chip v">${etiq[r.tipoDia]||r.tipoDia}</span></div>${r.nota?`<div class="ds-k">Nota</div><div class="ds-box">${escHtml(r.nota)}</div>`:''}`;
+  else if(r.tipoDia&&r.tipoDia!=='normal') cuerpo=`<div class="ds-chips"><span class="ds-chip v">${escHtml(etiq[r.tipoDia]||r.tipoDia)}</span></div>${r.nota?`<div class="ds-k">Nota</div><div class="ds-box">${escHtml(r.nota)}</div>`:''}`;
   else cuerpo=`<div class="ds-chips">${r.viatico?(r.estadoViatico==='rechazado'?'<span class="ds-chip r">Viático anulado</span>':'<span class="ds-chip g">Viático</span>'):'<span class="ds-chip n">Sin viático</span>'}${r.he?`<span class="ds-chip ${r.estadoHE==='aprobado'?'g':r.estadoHE==='rechazado'?'r':'a'}">${fmtMin(minHEde(r))} extra</span>`:''}</div>
     <div class="ds-k">Actividades</div><div class="ds-box">${escHtml(r.actividades||'')}</div>
     ${r.he&&r.heJustif?`<div class="ds-k">Justificación de horas extra</div><div class="ds-just">${escHtml(r.heJustif)}</div>`:''}`;
   c.innerHTML=`<div class="ds-emp">${escHtml(u?.nombre||uid)}</div>
     <div class="ds-t">${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]} ${d.getDate()} de ${MESES_FX[d.getMonth()]}</div>
-    <div class="ds-s">${[r?.horaEntrada&&r?.horaSalida?`Registró ${r.horaEntrada} – ${r.horaSalida}`:'', marca].filter(Boolean).join(' · ')||'Sin marcaje este día'}</div>
+    <div class="ds-s">${[r?.horaEntrada&&r?.horaSalida?`Registró ${escHtml(r.horaEntrada)} – ${escHtml(r.horaSalida)}`:'', marca].filter(Boolean).join(' · ')||'Sin marcaje este día'}</div>
     ${cuerpo}
-    ${r?`<button class="btn btn-gh btn-sm cmp-abrir" onclick="document.getElementById('moComp').remove();openDet('${uid}','${r.key}',true)">Ver registro completo</button>`:''}`;
+    ${r?`<button class="btn btn-gh btn-sm cmp-abrir" onclick="document.getElementById('moComp').remove();openDet('${escJs(uid)}','${escJs(r.key)}',true)">Ver registro completo</button>`:''}`;
 };
 
 window.openDet=async(uid,key,fromAdmin)=>{
@@ -5795,16 +5728,16 @@ window.openDet=async(uid,key,fromAdmin)=>{
   let titulo=fmtLong(r.fecha).replace(',','');
   if(r.fecha.slice(0,4)===today().slice(0,4)) titulo=titulo.replace(/ de \d{4}$/,'');
   titulo=titulo.charAt(0).toUpperCase()+titulo.slice(1);
-  const horaMarc=(lbl,d)=>{ if(!d) return ''; const c=chipEstado(d); return `${lbl} ${d.horaStr}${c.color==='br'?` (${c.texto})`:''}`; };
+  const horaMarc=(lbl,d)=>{ if(!d) return ''; const c=chipEstado(d); return `${lbl} ${escHtml(d.horaStr||'—')}${c.color==='br'?` (${c.texto})`:''}`; };
   const sub=esEsp?[]:[
-    r.horaEntrada&&r.horaSalida?`${r.horaEntrada} – ${r.horaSalida}`:'',
+    r.horaEntrada&&r.horaSalida?`${escHtml(r.horaEntrada)} – ${escHtml(r.horaSalida)}`:'',
     r.horaEntrada&&r.horaSalida?fmtMin(minutosEntre(r.horaEntrada,r.horaSalida)):'',
     horaMarc('Entrada',marc?.entrada), horaMarc('Salida',marc?.salida)
   ].filter(Boolean);
   let chips='', cuerpo='';
   if(esEsp){
     const est=r.estadoEspecial||'aprobado';
-    chips=`<span class="ds-chip v">${etiq[r.tipoDia]||r.tipoDia}</span>`
+    chips=`<span class="ds-chip v">${escHtml(etiq[r.tipoDia]||r.tipoDia)}</span>`
       +`<span class="ds-chip ${est==='pendiente'?'a':est==='rechazado'?'r':'g'}">${est==='pendiente'?'⏳ Pendiente':est==='rechazado'?'✗ Rechazado':'✓ Aprobado'}</span>`
       +((r.tipoDia==='permiso'&&est==='aprobado')?`<span class="ds-chip n">${r.remunerado===false?'No remunerado':'Remunerado'}</span>`:'');
     if(r.tipoDia==='vacaciones'&&r.vacIni&&r.vacFin) sub.push(`Del ${fmt(r.vacIni)} al ${fmt(r.vacFin)}`);
@@ -5820,8 +5753,8 @@ window.openDet=async(uid,key,fromAdmin)=>{
           :`<span class="ds-chip a">⏳ ${fmtMin(minHEde(r))} extra · pendiente</span>`)
         :'');
     cuerpo=`<div class="ds-k">Actividades</div><div class="ds-box">${escHtml(r.actividades||'')}</div>`
-      +(r.he?`<div class="ds-k">Justificación de horas extra${r.heInicio&&r.heFin?` · ${r.heInicio} a ${r.heFin}`:''}</div><div class="ds-just">${escHtml(r.heJustif||'Sin justificación')}</div>`:'')
-      +(r.he&&r.heAjustada?`<div class="ds-k">Horas extra ajustadas</div><div class="ds-just">Aprobadas ${fmtMin(r.minHEAprobado||0)} de ${fmtMin(r.minHE||0)} registradas${r.notaAjusteHE?` · ${r.notaAjusteHE}`:''}</div>`:'')
+      +(r.he?`<div class="ds-k">Justificación de horas extra${r.heInicio&&r.heFin?` · ${escHtml(r.heInicio)} a ${escHtml(r.heFin)}`:''}</div><div class="ds-just">${escHtml(r.heJustif||'Sin justificación')}</div>`:'')
+      +(r.he&&r.heAjustada?`<div class="ds-k">Horas extra ajustadas</div><div class="ds-just">Aprobadas ${fmtMin(r.minHEAprobado||0)} de ${fmtMin(r.minHE||0)} registradas${r.notaAjusteHE?` · ${escHtml(r.notaAjusteHE)}`:''}</div>`:'')
       +(r.he&&r.motivoRechazoHE?`<div class="ds-k">Motivo del rechazo de horas extra</div><div class="ds-just r">${escHtml(r.motivoRechazoHE)}</div>`:'')
       +(r.viatico&&r.motivoRechazoViatico?`<div class="ds-k">Motivo de anulación del viático</div><div class="ds-just r">${escHtml(r.motivoRechazoViatico)}</div>`:'');
   }
@@ -5834,17 +5767,18 @@ window.openDet=async(uid,key,fromAdmin)=>{
     ${cuerpo}
     ${esOficina()&&!esEsp?'<div id="moDetComp"></div>':''}`;
   if(esOficina()&&!esEsp) companerosDe(uid,r).then(l=>{ const el=$('moDetComp'); if(el&&l.length) el.innerHTML=`<div class="ds-k">Anduvo con · toca para ver lo que puso</div><div class="cmp-fila">${chipsCompaneros(l,r.fecha)}</div>`; });
-  const puedeActuar=isAdmin()||fromAdmin===true;
-$('moDetActs').innerHTML=puedeActuar?(
+  const puedeActuar=isAdmin();   // la asistente ve el detalle, pero no aprueba ni rechaza
+  const U=escJs(uid), K=escJs(key);
+  $('moDetActs').innerHTML=puedeActuar?(
     (r.he&&eh==='pendiente')
-      ?`<button class="btn btn-g btn-sm" onclick="aprobarHE('${uid}','${key}');closeModal('moDet')">✓ Aprobar HE</button>
-         <button class="btn btn-d btn-sm" onclick="closeModal('moDet');openRej('${uid}','${key}','he')">✗ Rechazar HE</button>`
+      ?`<button class="btn btn-g btn-sm" onclick="aprobarHE('${U}','${K}');closeModal('moDet')">✓ Aprobar HE</button>
+         <button class="btn btn-d btn-sm" onclick="closeModal('moDet');openRej('${U}','${K}','he')">✗ Rechazar HE</button>`
       :(r.he&&eh==='aprobado')
-      ?`<button class="btn btn-gh btn-sm" onclick="closeModal('moDet');aprobarHEyRefresh('${uid}','${key}')">️ Ajustar HE</button>
-         <button class="btn btn-d btn-sm" onclick="closeModal('moDet');openRej('${uid}','${key}','he')">✗ Rechazar HE</button>
-         ${r.viatico&&ev!=='rechazado'?`<button class="btn btn-gh btn-sm" onclick="closeModal('moDet');openRej('${uid}','${key}','viatico')">✗ Anular viático</button>`:''}`
+      ?`<button class="btn btn-gh btn-sm" onclick="closeModal('moDet');aprobarHEyRefresh('${U}','${K}')">Ajustar HE</button>
+         <button class="btn btn-d btn-sm" onclick="closeModal('moDet');openRej('${U}','${K}','he')">✗ Rechazar HE</button>
+         ${r.viatico&&ev!=='rechazado'?`<button class="btn btn-gh btn-sm" onclick="closeModal('moDet');openRej('${U}','${K}','viatico')">✗ Anular viático</button>`:''}`
       :(r.viatico&&ev!=='rechazado')
-      ?`<button class="btn btn-d btn-sm" onclick="closeModal('moDet');openRej('${uid}','${key}','viatico')">✗ Anular viático</button>`
+      ?`<button class="btn btn-d btn-sm" onclick="closeModal('moDet');openRej('${U}','${K}','viatico')">✗ Anular viático</button>`
       :''
   ):'';
   $('moDet').classList.add('open')
@@ -5863,7 +5797,7 @@ function usrInfo(u){
   const activo=u.activo===true||u.activo==='true';
   const ext=u.extension, extActiva=!!(ext&&ext.hasta&&ext.hasta>=today());
   const st=u.sedeTemporal, sedeTempActiva=!!(st&&st.hasta&&st.hasta>=today());
-  const sedeLabel=sedeTempActiva?`${NOMBRE_SEDES[st.sede]||st.sede} · temporal`:(u.sede?NOMBRE_SEDES[u.sede]||u.sede:'Sin sede');
+  const sedeLabel=escHtml(sedeTempActiva?`${NOMBRE_SEDES[st.sede]||st.sede} · temporal`:(u.sede?NOMBRE_SEDES[u.sede]||u.sede:'Sin sede'));
   return {activo, ext, extActiva, st, sedeTempActiva, sedeLabel};
 }
 
@@ -5910,7 +5844,7 @@ window.pintarUsrs=()=>{
     if(i.extActiva) tags.push(`<span class="us-t b">+${i.ext.dias} días hasta ${fmt(i.ext.hasta).slice(0,5)}</span>`);
     if(u.role==='empleado'&&u.dispositivoId) tags.push('<span class="us-t v">Celular vinculado</span>');
     return `<button class="us-u" onclick="abrirUsrSheet('${u.id}')">
-      <span class="us-av${i.activo?'':' off'}">${inicialesDe(u.nombre)}</span>
+      <span class="us-av${i.activo?'':' off'}">${escHtml(inicialesDe(u.nombre))}</span>
       <span class="us-tx"><b>${escHtml(u.nombre)}</b><span class="s">${sub}</span><span class="us-tags">${tags.join('')}</span></span>
       <span class="chev"></span>
     </button>`;
@@ -5920,7 +5854,7 @@ window.pintarUsrs=()=>{
 window.abrirUsrSheet=(uid)=>{
   const u=usrTodos.find(x=>x.id===uid); if(!u) return;
   const i=usrInfo(u);
-  const nom=(u.nombre||'').replace(/'/g,"\\'");
+  const nom=escJs(u.nombre||'');
   const acc=(ico,tono,titulo,sub,fn)=>`<button class="us-ac ${tono}" onclick="${fn}"><span class="us-aic ${tono}">${US_ICO[ico]}</span><span class="us-actx"><b>${titulo}</b><span>${sub}</span></span><span class="chev"></span></button>`;
   let cuerpo='';
   if(isAdmin()){
@@ -5938,7 +5872,7 @@ window.abrirUsrSheet=(uid)=>{
   const sh=$('usrSheet');
   sh.dataset.uid=uid;
   sh.innerHTML=`<div class="us-grab"></div>
-    <div class="us-sh-hd"><span class="us-av lg${i.activo?'':' off'}">${inicialesDe(u.nombre)}</span>
+    <div class="us-sh-hd"><span class="us-av lg${i.activo?'':' off'}">${escHtml(inicialesDe(u.nombre))}</span>
       <div><div class="us-sh-n">${escHtml(u.nombre)}</div><div class="us-sh-s">${u.role==='asistente'?'Asistente':escHtml(u.cargo||'Técnico')} · @${escHtml(u.username)} · ${i.activo?'Activo':'Inactivo'}</div></div></div>
     ${cuerpo}`;
   sh.querySelectorAll('.us-ac:not([onclick]), .us-ac[onclick=""]').forEach(b=>{ b.disabled=true; });
@@ -5953,7 +5887,7 @@ window.usrActivo=async(uid,activo)=>{
   await togActivo(uid,activo);
 };
 
-window.togActivo=async(uid,a)=>{await update(ref(db,`users/${uid}`),{activo:!a});loadUsrs();};
+window.togActivo=async(uid,a)=>{ await enviarCambio(update(ref(db,`users/${uid}`),{activo:!a})); loadUsrs(); };
 
 let suspUID=null;
 window.openSuspension=(uid,nombre)=>{
@@ -5969,7 +5903,7 @@ window.guardarSuspension=async()=>{
   const fecha=$('suspFecha').value;
   const motivo=$('suspMotivo').value.trim();
   if(!fecha||!motivo){al.innerHTML='<div class="alert ae">Completa fecha y motivo.</div>';return;}
-  await push(ref(db,`suspensiones/${suspUID}`),{fecha,motivo,creadoEn:Date.now()});
+  if(!await enviarCambio(push(ref(db,`suspensiones/${suspUID}`),{fecha,motivo,creadoEn:Date.now()}))) return;
   closeModal('moSusp');
   al.innerHTML='';
   loadUsrs();
@@ -6018,11 +5952,11 @@ window.guardarExtension=async()=>{
   const hasta=$('extHasta').value;
   if(!dias||dias<4||!hasta){alert('Completa los campos. Mínimo 4 días.');return;}
   if(hasta<today()){alert('La fecha de vencimiento debe ser hoy o en el futuro.');return;}
-  await update(ref(db,`users/${extUID}`),{extension:{dias,hasta}});
+  if(!await enviarCambio(update(ref(db,`users/${extUID}`),{extension:{dias,hasta}}))) return;
   closeModal('moExt');loadUsrs();
 };
 window.quitarExtension=async()=>{
-  await update(ref(db,`users/${extUID}`),{extension:null});
+  if(!await enviarCambio(update(ref(db,`users/${extUID}`),{extension:null}))) return;
   closeModal('moExt');loadUsrs();
 };
 
@@ -6046,11 +5980,11 @@ window.guardarSedeTemp=async()=>{
   const hasta=$('sedeTempHasta').value;
   if(!sede||!hasta){alert('Completa los campos.');return;}
   if(hasta<today()){alert('La fecha de vencimiento debe ser hoy o en el futuro.');return;}
-  await update(ref(db,`users/${sedeTempUID}`),{sedeTemporal:{sede,hasta}});
+  if(!await enviarCambio(update(ref(db,`users/${sedeTempUID}`),{sedeTemporal:{sede,hasta}}))) return;
   closeModal('moSedeTemp');loadUsrs();
 };
 window.quitarSedeTemp=async()=>{
-  await update(ref(db,`users/${sedeTempUID}`),{sedeTemporal:null});
+  if(!await enviarCambio(update(ref(db,`users/${sedeTempUID}`),{sedeTemporal:null}))) return;
   closeModal('moSedeTemp');loadUsrs();
 };
 
@@ -6135,11 +6069,11 @@ function pintarDetalleTile(){
   const titulos={ok:'A tiempo',tarde:'Llegaron tarde',sin:'Sin marcar entrada',temp:'Salieron temprano',pend:'Por aprobar'};
   const tipoPend=r=>(r.he&&r.estadoHE==='pendiente')?'Horas extra':(r.tipoDia||'').replace(/^\w/,c=>c.toUpperCase());
   const fila=x=>{
-    if(dashTileSel==='ok')    return `<div class="dt-row"><span>${x.nombre}</span><span class="dt-r"><b>${x.hora}</b>${etiquetaEstado('ok','A tiempo','sm')}</span></div>`;
-    if(dashTileSel==='tarde') return `<div class="dt-row"><span>${x.nombre}</span><span class="dt-r"><b>${x.hora}</b>${etiquetaEstado('mal',fmtMin(x.min)+' tarde','sm')}</span></div>`;
-    if(dashTileSel==='temp')  return `<div class="dt-row"><span>${x.nombre}</span><span class="dt-r"><b>${x.hora}</b>${etiquetaEstado('mal',fmtMin(x.min)+' antes','sm')}</span></div>`;
-    if(dashTileSel==='pend')  return `<div class="dt-row"><span>${x.userName||x.userId}</span><span class="dt-r"><span class="badge bp" style="font-size:10px">${tipoPend(x)}</span><span style="font-size:12px;color:var(--text2)">${fmt(x.fecha)}</span></span></div>`;
-    return `<div class="dt-row"><span>${x.nombre}</span></div>`;
+    if(dashTileSel==='ok')    return `<div class="dt-row"><span>${escHtml(x.nombre)}</span><span class="dt-r"><b>${escHtml(x.hora||'—')}</b>${etiquetaEstado('ok','A tiempo','sm')}</span></div>`;
+    if(dashTileSel==='tarde') return `<div class="dt-row"><span>${escHtml(x.nombre)}</span><span class="dt-r"><b>${escHtml(x.hora||'—')}</b>${etiquetaEstado('mal',fmtMin(x.min)+' tarde','sm')}</span></div>`;
+    if(dashTileSel==='temp')  return `<div class="dt-row"><span>${escHtml(x.nombre)}</span><span class="dt-r"><b>${escHtml(x.hora||'—')}</b>${etiquetaEstado('mal',fmtMin(x.min)+' antes','sm')}</span></div>`;
+    if(dashTileSel==='pend')  return `<div class="dt-row"><span>${escHtml(x.userName||x.userId)}</span><span class="dt-r"><span class="badge bp" style="font-size:10px">${escHtml(tipoPend(x))}</span><span style="font-size:12px;color:var(--text2)">${fmt(x.fecha)}</span></span></div>`;
+    return `<div class="dt-row"><span>${escHtml(x.nombre)}</span></div>`;
   };
   const irPend=(dashTileSel==='pend'&&lista.length&&$('tabPend'))
     ?`<button class="btn btn-p btn-sm" style="margin-top:12px;width:100%" onclick="adTab('pend',document.getElementById('tabPend'))">Ir a Pendientes</button>`:'';
@@ -6373,7 +6307,7 @@ function marcaTxt(m, tipo){
   const pill=!mala?etiquetaEstado('ok',tipo==='entrada'?'A tiempo':'A su hora','sm')
     :m.justificado?etiquetaEstado('neutro','Justificado','sm')
     :etiquetaEstado('mal',fmtMin(m.minDiff||0)+(tipo==='entrada'?' tarde':' antes'),'sm');
-  return `<span class="as-h"><b>${m.horaStr||'—'}</b>${pill}</span>`;
+  return `<span class="as-h"><b>${escHtml(m.horaStr||'—')}</b>${pill}</span>`;
 }
 // Lo que pasó un día con una persona: marcas, o por qué no hay
 function diaPersona(f, fecha){
@@ -6628,7 +6562,7 @@ function agDiaPersona(p, fechas, tipo){
     const mal=ent?v>0:v<0, just=mal&&m.justificado;
     const cl=!mal?'c-ok':just?'just':(ent?'c-tarde':'c-temp');
     const det=ent?agDifTxt(v,'antes','tarde'):agDifTxt(v,'antes de su hora','después de su hora');
-    const rot=peor&&peor.fe===fe?`<em class="${y(v)>78?'bajo':''}${x>88?' der':x<12?' izq':''}">${m.horaStr}</em>`:'';
+    const rot=peor&&peor.fe===fe?`<em class="${y(v)>78?'bajo':''}${x>88?' der':x<12?' izq':''}">${escHtml(m.horaStr)}</em>`:'';
     return `<i class="ag-pt ${cl}" style="left:${x}%;bottom:${y(v)}%"${agTip(agFecha(fe),`${ent?'Entrada':'Salida'} ${m.horaStr} · ${det}`,`Hora oficial ${ent?h.entrada:h.salida}`,just?`Justificado${m.justificado.nombre?' por '+m.justificado.nombre:''}`:'')}>${rot}</i>`;
   }).join('');
   // línea que une los días seguidos con marca
@@ -6648,7 +6582,7 @@ function agDiaPersona(p, fechas, tipo){
     <div class="ag-dp-x">${agEjeX(fechas)}</div>
     <div class="ag-ley"><span><i class="c-ok r"></i>${ent?'A tiempo':'A su hora o después'}</span><span><i class="${ent?'c-tarde':'c-temp'} r"></i>${ent?'Tarde':'Antes de su hora'}</span><span><i class="just r"></i>Justificado</span><span><i class="c-falta"></i>Sin marcar</span>${sabs?`<span>Sábados: contra su hora (${ent?'6:00':'14:00'})</span>`:''}</div>
   </div>`;
-  function it2(q){ const m=p.dias[q.fe].d[ent?'entrada':'salida']; return `${m.horaStr} el ${agFecha(q.fe)}`; }
+  function it2(q){ const m=p.dias[q.fe].d[ent?'entrada':'salida']; return `${escHtml(m.horaStr)} el ${agFecha(q.fe)}`; }
 }
 function agFrase(p){
   const pl=p.pl, nE=p.dl.length;
@@ -6665,7 +6599,7 @@ function agVistaPersona(D,p){
   const fechas=Object.keys(p.dias).sort();
   const k={ent:nE,tarde:p.tarde,minTarde:p.minT,temp:p.temp,minTemp:p.minS,pl};
   return `<div class="ag-per">
-      <div class="rg-av lg">${inicialesDe(p.nombre)}</div>
+      <div class="rg-av lg">${escHtml(inicialesDe(p.nombre))}</div>
       <div class="ag-per-b"><div class="ag-per-n">${agEsc(p.nombre)}</div><div class="ag-per-f">${frase}</div></div>
       <button class="btn btn-gh btn-xs" onclick="abrirAsistEmp('${p.uid}')">Ver marcas</button>
     </div>
@@ -6685,7 +6619,7 @@ function pintarAsistGraf(){
   const orden=[...D.personas].sort((a,b)=>a.nombre.localeCompare(b.nombre));
   const sel=`<div class="ag-sel">
     <button class="ag-chip${!p?' on':''}" onclick="agVer(null)"><span class="ag-av g"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14a6 6 0 013.5 6"/></svg></span>Todo el grupo</button>
-    ${orden.map(x=>`<button class="ag-chip${p&&p.uid===x.uid?' on':''}" onclick="agVer('${x.uid}')"><span class="ag-av">${inicialesDe(x.nombre)}</span>${agEsc(agCorto(x.nombre))}</button>`).join('')}
+    ${orden.map(x=>`<button class="ag-chip${p&&p.uid===x.uid?' on':''}" onclick="agVer('${x.uid}')"><span class="ag-av">${escHtml(inicialesDe(x.nombre))}</span>${agEsc(agCorto(x.nombre))}</button>`).join('')}
   </div>`;
   document.querySelector('.ag-tip')?.classList.remove('on');
   cont.innerHTML=sel+(p?agVistaPersona(D,p):agVistaGrupo(D));
@@ -6765,10 +6699,10 @@ window.abrirAsistEmp=(uid,mantenerScroll)=>{
       return;
     }
     if(d.olvido){ const j=asistCache.marcs?.[f.uid]?.[d.fecha]?.[d.olvido]?.justificado;
-      incid.push(`<div class="rg-it as-it">${fechaCol(d.fecha)}<div class="rg-it-b"><div class="as-it-row"><div><div class="rg-it-a" style="margin-top:0">${d.olvido==='salida'?`Entrada <b>${d.entrada?.horaStr||'—'}</b> · no marcó la salida`:`No marcó la entrada · salida <b>${d.salida?.horaStr||'—'}</b>`}</div><div class="as-it-tags">${d.olvidoJust?etiquetaEstado('neutro','Justificado','sm'):'<span class="rg-pill n">Marca olvidada</span>'}${j?.nota?`<span class="as-it-nota">${escHtml(j.nota)}</span>`:''}</div></div>${btnJ(d.olvido,d.fecha,!!d.olvidoJust)}</div></div></div>`); }
+      incid.push(`<div class="rg-it as-it">${fechaCol(d.fecha)}<div class="rg-it-b"><div class="as-it-row"><div><div class="rg-it-a" style="margin-top:0">${d.olvido==='salida'?`Entrada <b>${escHtml(d.entrada?.horaStr||'—')}</b> · no marcó la salida`:`No marcó la entrada · salida <b>${escHtml(d.salida?.horaStr||'—')}</b>`}</div><div class="as-it-tags">${d.olvidoJust?etiquetaEstado('neutro','Justificado','sm'):'<span class="rg-pill n">Marca olvidada</span>'}${j?.nota?`<span class="as-it-nota">${escHtml(j.nota)}</span>`:''}</div></div>${btnJ(d.olvido,d.fecha,!!d.olvidoJust)}</div></div></div>`); }
     const partes=[];
-    if(d.entrada?.estado==='tarde') partes.push({tipo:'entrada',m:d.entrada,txt:`Entrada <b>${d.entrada.horaStr}</b>`,pill:d.entrada.justificado?etiquetaEstado('neutro','Justificado','sm'):etiquetaEstado('mal',fmtMin(d.entrada.minDiff||0)+' tarde','sm')});
-    if(d.salida?.estado==='salida_temprana') partes.push({tipo:'salida',m:d.salida,txt:`Salida <b>${d.salida.horaStr}</b>`,pill:d.salida.justificado?etiquetaEstado('neutro','Justificado','sm'):etiquetaEstado('mal',fmtMin(d.salida.minDiff||0)+' antes','sm')});
+    if(d.entrada?.estado==='tarde') partes.push({tipo:'entrada',m:d.entrada,txt:`Entrada <b>${escHtml(d.entrada.horaStr)}</b>`,pill:d.entrada.justificado?etiquetaEstado('neutro','Justificado','sm'):etiquetaEstado('mal',fmtMin(d.entrada.minDiff||0)+' tarde','sm')});
+    if(d.salida?.estado==='salida_temprana') partes.push({tipo:'salida',m:d.salida,txt:`Salida <b>${escHtml(d.salida.horaStr)}</b>`,pill:d.salida.justificado?etiquetaEstado('neutro','Justificado','sm'):etiquetaEstado('mal',fmtMin(d.salida.minDiff||0)+' antes','sm')});
     partes.forEach((p,k)=>incid.push(`<div class="rg-it as-it"${k===0?` id="asd-${d.fecha}"`:''}>${fechaCol(d.fecha)}<div class="rg-it-b"><div class="as-it-row"><div><div class="rg-it-a" style="margin-top:0">${p.txt}</div><div class="as-it-tags">${p.pill}${p.m.justificado?.nota?`<span class="as-it-nota">${escHtml(p.m.justificado.nota)}</span>`:''}</div></div>${btnJ(p.tipo,d.fecha,!!p.m.justificado)}</div></div></div>`));
   });
   // Día por día: todos los días del mes con su hora de entrada y de salida (no solo las incidencias)
@@ -6789,7 +6723,7 @@ window.abrirAsistEmp=(uid,mantenerScroll)=>{
   $('asistDetVista').innerHTML=`
     <div class="rg-ph">
       <button class="rg-back" onclick="volverAsistLista()" aria-label="Volver">‹</button>
-      <div class="rg-av lg">${inicialesDe(f.nombre)}</div>
+      <div class="rg-av lg">${escHtml(inicialesDe(f.nombre))}</div>
       <div class="rg-ph-tx"><div class="rg-ph-n">${escHtml(f.nombre)}</div><div class="rg-ph-c">${mesLabel(mes)}</div></div>
     </div>
     <div class="rg-stats" style="grid-template-columns:repeat(2,1fr)">
@@ -6813,11 +6747,11 @@ window.abrirAsistEmp=(uid,mantenerScroll)=>{
 window.justificarTardanzaUI=async(uid,fecha,tipo,yaJustificado)=>{
   if(yaJustificado){
     if(!confirm('¿Quitar la justificación de esta marca? Volverá a contar en el recuento del mes.')) return;
-    await justificarMarcaje(db,{ref,update},uid,fecha,tipo,null);
+    await enviarCambio(justificarMarcaje(db,{ref,update},uid,fecha,tipo,null));
   } else {
     const nota=prompt('Motivo de la justificación (opcional):','');
     if(nota===null) return; // canceló
-    await justificarMarcaje(db,{ref,update},uid,fecha,tipo,{por:me.id,nombre:me.nombre,nota:nota||''});
+    await enviarCambio(justificarMarcaje(db,{ref,update},uid,fecha,tipo,{por:me.id,nombre:me.nombre,nota:nota||''}));
   }
   cargarAsistencia();
 };
@@ -6935,8 +6869,8 @@ window.exportarAsistencia=async()=>{
   const focoAntes=agFoco;
   try{
     await Promise.all([
-      cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js','ExcelJS'),
-      cargarScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','html2canvas')
+      cargarScript('js/lib/exceljs-4.4.0.min.js','ExcelJS'),
+      cargarScript('js/lib/html2canvas-1.4.1.min.js','html2canvas')
     ]);
     const {mes,filas}=asistCache;
     const [y,mo]=mes.split('-');
@@ -7307,7 +7241,7 @@ function estadoGuardadoProg(tipo,extra){
 }
 function bloquearTableroProg(si){ const b=$('progArmarBody'); if(b) b.classList.toggle('pg-cargando',!!si); }
 // Si se intenta cerrar la app con algo sin guardar, el navegador pregunta
-window.addEventListener('beforeunload',e=>{ if(progGuardando||progPendiente||progEstadoG.tipo==='error'){ e.preventDefault(); e.returnValue=''; } });
+window.addEventListener('beforeunload',e=>{ if(cambiosEnCamino||progGuardando||progPendiente||progEstadoG.tipo==='error'){ e.preventDefault(); e.returnValue=''; } });
 
 // ── Programación en vivo ──
 // Antes, si dos personas (o la misma en dos dispositivos) tenían abierto el mismo día, cada guardado escribía
@@ -7467,7 +7401,7 @@ function renderArmar(){
       const open=gs.length?progAbiertas[k]!==false:progAbiertas[k]===true;
       const nPers=gs.reduce((a,g)=>a+(g.empleados||[]).length,0);
       const info=gs.length?`${gs.length} ${gs.length===1?'grupo':'grupos'} · ${nPers} ${nPers===1?'persona':'personas'}`:'Sin grupos';
-      const kEsc=k.replace(/'/g,"\\'"), nEsc=c.nombre.replace(/'/g,"\\'");
+      const kEsc=escJs(k), nEsc=escJs(c.nombre);
       return `<div class="pg-c${open?' open':''}">
         <button class="pg-c-hd" onclick="progToggleCamp('${kEsc}',${gs.length?1:0})">
           <span class="pg-dot${gs.length?' on':''}"></span><b>${escHtml(c.nombre)}</b><small>${info}</small><span class="chev"></span>
@@ -7659,12 +7593,12 @@ window.renderPanelPersonal=()=>{
   const gDest=progDestino!==null?progGrupos[progDestino]:null;
   $('panelPersonalTit').textContent=gDest?`Agregar a ${gDest.campania} · Grupo ${gDest.__n||''}`:`Personal libre (${progPersLibres.length})`;
   cont.innerHTML = lista.length
-    ? lista.map(u=>`<div class="panel-pers-item" onclick="progPanelElegir('${u.id}','${(nombreMostrar(u)||'').replace(/'/g,"\\'")}')">${escHtml(nombreMostrar(u))}</div>`).join('')
+    ? lista.map(u=>`<div class="panel-pers-item" onclick="progPanelElegir('${u.id}','${escJs(nombreMostrar(u)||'')}')">${escHtml(nombreMostrar(u))}</div>`).join('')
     : '<div style="font-size:13px;color:var(--text2);padding:12px;text-align:center">Sin coincidencias</div>';
   const nd=$('panelNoDisp');
   if(nd){
     nd.innerHTML = progAusentesLista.length
-      ? `<div class="panel-nodisp-hd">No disponibles hoy</div><div class="panel-nodisp-txt">${progAusentesLista.join(' · ')}</div>`
+      ? `<div class="panel-nodisp-hd">No disponibles hoy</div><div class="panel-nodisp-txt">${progAusentesLista.map(escHtml).join(' · ')}</div>`
       : '';
   }
 };
@@ -8360,7 +8294,7 @@ async function renderCatalogos(){
   const tonoEst={disponible:'ok',mantenimiento:'mal',prestado:'med',baja:'off'};
   const vt=v=>{
     const est=ESTADOS_VEHICULO[v.estado]||ESTADOS_VEHICULO.disponible;
-    const restr=Array.isArray(v.campanias)&&v.campanias.length?`<div class="ct-solo">Solo ${v.campanias.join(', ')}</div>`:'';
+    const restr=Array.isArray(v.campanias)&&v.campanias.length?`<div class="ct-solo">Solo ${escHtml(v.campanias.join(', '))}</div>`:'';
     return `<button class="ct-veh${v.estado==='baja'?' baja':''}" onclick="openVehiculo('${v.id}')">
       <span class="ct-placa">${escHtml(v.nombre)}</span>
       <span class="ct-r">${icV[v.tipo]||icV.carro}<span class="ct-est ${tonoEst[v.estado]||'ok'}">${est.texto}</span></span>${restr}</button>`;
@@ -8603,8 +8537,7 @@ window.guardarAusenciaUI=async()=>{
     }));
     escritos++;
   }
-  try{ if(promesas.length) await Promise.all(promesas); }
-  catch(e){ al.innerHTML='<div class="alert ae" style="font-size:12px">Error al guardar. Revisa tu conexión.</div>'; return; }
+  if(promesas.length&&!await enviarCambio(Promise.all(promesas))){ al.innerHTML='<div class="alert ae" style="font-size:12px">Error al guardar. Revisa tu conexión.</div>'; return; }
 
   invalidarRegsCache();
   refrescarAusentesProg();
@@ -8636,7 +8569,7 @@ async function renderAusencias(){
     const raw=todosRegs[u.id];
     if(!raw) return;
     const regs=Object.entries(raw)
-      .map(([key,r])=>({key,...r}))
+      .map(([key,r])=>({...r,key}))
       .filter(r=>AUS_TIPOS.includes(r.tipoDia)&&r.fecha&&r.fecha>=hoy&&r.estadoEspecial!=='rechazado')
       .sort((a,b)=>a.tipoDia.localeCompare(b.tipoDia)||a.fecha.localeCompare(b.fecha)); // por tipo, para no cortar bloques
     let bloque=null;
@@ -8674,11 +8607,11 @@ async function renderAusencias(){
     const dFin=Math.round((new Date(it.fin+'T12:00:00')-new Date(hoy+'T12:00:00'))/864e5)+1;
     const l=Math.min(100,dIni/14*100), w=Math.max(4,Math.min(100,dFin/14*100)-l);
     return `<div class="au-r">
-      <span class="au-av ${t}">${inicialesDe(it.nombre)}</span>
+      <span class="au-av ${t}">${escHtml(inicialesDe(it.nombre))}</span>
       <span class="au-n"><b>${escHtml(it.nombre)}</b><span>${cuando}</span></span>
       <span class="au-bar" title="Próximos 14 días"><i class="${t}" style="left:${l}%;width:${w}%"></i></span>
       <span class="rg-pill ${t==='r'?'r':t==='g'?'g':'v'} au-pill">${AUS_TIPO_LABEL[it.tipo]}</span>
-      <button class="au-x" aria-label="Quitar" onclick='eliminarAusencia(${JSON.stringify(it.keys)},"${it.uid}","${(it.nombre||'').replace(/"/g,'')}")'>✕</button>
+      <button class="au-x" aria-label="Quitar" onclick="${escHtml(`eliminarAusencia(${JSON.stringify(it.keys)},${JSON.stringify(it.uid)},${JSON.stringify(it.nombre||'')})`)}">✕</button>
     </div>`;
   };
   const hoyTxt=fmtLong(hoy).replace(',','').replace(/ de \d{4}$/,'');
@@ -8691,9 +8624,7 @@ async function renderAusencias(){
 
 window.eliminarAusencia=async(keys,uid,nombre)=>{
   if(!confirm(`¿Quitar esta ausencia de ${nombre}? Se borrarán esos días de su historial.`)) return;
-  try{
-    await Promise.all(keys.map(k=>set(ref(db,`registros/${uid}/${k}`),null)));
-  }catch(e){ alert('Error al quitar. Revisa tu conexión.'); return; }
+  if(!await enviarCambio(Promise.all(keys.map(k=>set(ref(db,`registros/${uid}/${k}`),null))))) return;
   invalidarRegsCache();
   refrescarAusentesProg();
   renderAusencias();
@@ -8701,12 +8632,12 @@ window.eliminarAusencia=async(keys,uid,nombre)=>{
 
 window.reiniciarDispositivo=async(uid,nombre)=>{
   if(!confirm(`¿Reiniciar el celular vinculado de ${nombre}? La próxima vez que marque entrada, quedará vinculado el celular que use en ese momento.`)) return;
-  await update(ref(db,`users/${uid}`),{dispositivoId:null});
+  await enviarCambio(update(ref(db,`users/${uid}`),{dispositivoId:null}));
   loadUsrs();
 };
 
 window.guardarSedePropiaAdmin=async(sede)=>{
-  await update(ref(db,`users/${me.id}`),{sede});
+  if(!await enviarCambio(update(ref(db,`users/${me.id}`),{sede}))) return;
   me.sede=sede;
   localStorage.setItem('innova_session',JSON.stringify(me));
   await renderMarcajeCard();
@@ -8738,7 +8669,7 @@ window.cargarMiMarcaje=async()=>{
     const marcs=await obtenerMarcajesMes(db,{ref,get},me.id,mes);
     if(($('adPerfilMarcajeMes')?.value)!==mes) return;
     if(!marcs.length){ l.innerHTML='<div class="dt-vacio" style="padding:8px 0 4px">Sin marcajes en este mes</div>'; return; }
-    const lado=(lbl,d)=>d?`<span class="ap-m"><span class="ap-m-l">${lbl}</span><b>${d.horaStr}</b>${etiquetaChip(chipEstado(d),'sm')}</span>`:`<span class="ap-m"><span class="ap-m-l">${lbl}</span><b class="nada">—</b></span>`;
+    const lado=(lbl,d)=>d?`<span class="ap-m"><span class="ap-m-l">${lbl}</span><b>${escHtml(d.horaStr||'—')}</b>${etiquetaChip(chipEstado(d),'sm')}</span>`:`<span class="ap-m"><span class="ap-m-l">${lbl}</span><b class="nada">—</b></span>`;
     l.innerHTML=[...marcs].sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(m=>{
       const d=new Date(m.fecha+'T12:00:00');
       return `<div class="ap-mr"><div class="rg-it-d"><b>${d.getDate()}</b><span>${DIAS_CORTOS[d.getDay()]}</span></div><div class="ap-mr-b">${lado('Entrada',m.entrada)}${lado('Salida',m.salida)}</div></div>`;
