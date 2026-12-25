@@ -750,6 +750,16 @@ espejo, unos pocos MB. Medición y comparación de pantallas antes/después en l
       quietos (`polvoraGuardado`).
     - Clases `nvh-*` en `navidad.css`. El motor recortó la cola de los cohetes que suben (se veía larga).
   - Mi Marcaje: el círculo de «falta marcar» en durazno (se perdía sobre la tarjeta crema).
+  - **El contenido vestido de fiesta** (bloque «Año Nuevo · el contenido vestido de fiesta» al final de `navidad.css`,
+    solo CSS; antes, fuera de los encabezados, las pantallas se veían como la app normal): confeti tenue de fondo; la
+    guirnalda de bombillos de la terraza en las pestañas (empleado y admin en celular); íconos en las etiquetas (Día:
+    calendario con estrella, Horario: reloj, Actividades: copa, Mi marcaje: estrellita); la línea de Mi Marcaje es una
+    mecha (lo que pasó del día encendido y la chispa en el ahora; sin chispa en 0 % y 100 %); «Guardar registro» y
+    «Marcar entrada» con la mecha que recorre la orilla como «Ingresar»; estrellita en el día y tipo elegidos; campos con
+    borde punteado; la perilla de los interruptores es una estrella (dorada encendida); cuadros del panel con confeti y
+    su dibujo (a tiempo: cohete, tarde: reloj, sin marcar: estrellita, por aprobar: brindis); cinta de confeti arriba de
+    las tarjetas. Las chispas se detienen en reposo y no se animan con movimiento reducido. Los SVG en `url("data:…")`
+    llevan `#` como `%23` (con `#` sin escapar no se pintan).
 
 `css/temas/<tema>.css` (uno por tema; solo se descarga el del tema activo) + `css/temas/comun.css` (lo que va siempre: pantalla de carga, "Probar animaciones" y reglas compartidas) + un script corto en el `<head>` de `index.html` (lista `TEMAS`, cada tema con `css:`; `TEMAS_V` es el número de versión de esos archivos). Cada tema
 tiene fechas `desde`/`hasta` en formato mes-día y se aplica solo cada año poniendo clases en
