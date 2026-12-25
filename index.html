@@ -116,7 +116,7 @@
 <script src="js/navidad-mascota-escenas.js?v=2" defer></script>
 <script src="js/navidad-tarjeta.js?v=2" defer></script>
 <script src="js/navidad-mascota.js?v=22" defer></script>
-<script src="js/navidad-companero.js?v=14" defer></script>
+<script src="js/navidad-companero.js?v=15" defer></script>
 <script>
 // ── Temas de temporada ──
 // Se aplican solos según la fecha (mes-día, cualquier año). Para agregar otro tema:
@@ -2496,7 +2496,7 @@ window.empTab=(t,btn)=>{
     $('perfilSede').textContent=sedeP?sedeP.nombre+(sedeP.temporal?' · temporal':''):'Sin sede asignada';
     pintarAvisos('perfil');
     $('perfilAlert').innerHTML='';
-    ['pinActual','pinNuevo','pinConfirm'].forEach(id=>{ const e=$(id); e.value=''; e.type='password'; });
+    ['pinActual','pinNuevo','pinConfirm'].forEach(id=>{ const e=$(id); e.value=''; taparPin(e,true); });
     document.querySelectorAll('#empPerfil .pf-ver').forEach(b=>b.classList.remove('visible'));
     const box=$('perfilPinBox'); if(box) box.open=false;
     // Estado del celular vinculado (se lee al momento, por si Madelyn lo reactivó)
@@ -4108,7 +4108,7 @@ window.adTab=(t,btn)=>{
     if($('adPerfilSede')) $('adPerfilSede').value=me.sede||'';
     pintarAvisos('adPerfil');
     $('adPerfilAlert').innerHTML='';
-    ['adPinActual','adPinNuevo','adPinConfirm'].forEach(id=>{const e=$(id);if(e){e.value='';e.type='password';}});
+    ['adPinActual','adPinNuevo','adPinConfirm'].forEach(id=>{const e=$(id);if(e){e.value='';taparPin(e,true);}});
     document.querySelectorAll('#adPerfil .pf-ver').forEach(b=>b.classList.remove('visible'));
     const box=$('adPerfilPinBox'); if(box) box.open=false;
     const aud=$('auditoriaResult'); if(aud){ aud.style.display='none'; aud.innerHTML=''; }

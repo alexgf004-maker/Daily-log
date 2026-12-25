@@ -45,6 +45,10 @@ test('un marcaje no provoca gestos ajenos al tema ni se leen sus datos',()=>{
 test('al editar un PIN aparta la mirada y pausa sin acceder al contenido',()=>{
  const f=fixture(),input={inside:true,type:'password',matches:()=>true};Object.defineProperty(input,'value',{get(){throw Error('No leer credenciales');}});f.doc.activeElement=input;f.events.focusin();assert.equal(f.actors[0].scene,'privacy');assert.equal(f.actors[0].rendered,.6);assert.equal(f.actors[0].paused,true);f.doc.activeElement=null;f.events.focusin();assert.equal(f.actors[0].scene,'idle');assert.equal(f.actors[0].paused,false);
 });
+test('un PIN tapado con CSS (Cambiar PIN) también es privado; si la persona lo destapa, no',()=>{
+ const f=fixture(),input={inside:true,type:'text',matches:()=>true,classList:{contains:c=>c==='pin-tapado'}};Object.defineProperty(input,'value',{get(){throw Error('No leer credenciales');}});f.doc.activeElement=input;f.events.focusin();assert.equal(f.actors[0].scene,'privacy');assert.equal(f.actors[0].paused,true);
+ input.classList={contains:()=>false};f.events.focusin();assert.equal(f.actors[0].paused,false);
+});
 test('movimiento reducido y pestaña oculta impiden las reacciones',()=>{
  const f=fixture();f.setReduced(true);f.sync();f.hero.children[0].click();assert.equal(f.actors[0].paused,true);assert.notEqual(f.actors[0].scene,'grump');f.setReduced(false);f.doc.hidden=true;f.sync();assert.equal(f.actors[0].paused,true);f.doc.hidden=false;f.sync();assert.equal(f.actors[0].paused,false);
 });

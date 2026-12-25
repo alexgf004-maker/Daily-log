@@ -88,7 +88,9 @@ técnicos y comerciales de INNOVA.
     guardado. Si el nuevo no coincide cuenta como fallo normal: sin eso, con un PIN viejo conocido se podría adivinar el
     de ahora sin límite.
   - **Campos de PIN nuevo**: son `type="text"` tapados con CSS (`PIN_TAPADO`, `.pin-tapado`), no `type="password"`: ahí
-    Chrome ofrecía inventar una contraseña con letras y símbolos, que no sirve como PIN.
+    Chrome ofrecía inventar una contraseña con letras y símbolos, que no sirve como PIN. Para vaciarlos, taparlos o
+    destaparlos: `taparPin`, nunca `type='password'` a mano (lo revisa `tests/pin.test.mjs`). La mascota se tapa los ojos
+    con los dos tipos de campo (`privateField`).
   - El login y el ingreso de mantenimiento son `<form>` de verdad (los navegadores los reconocen) **sin `name`** en los
     campos: así nada puede terminar en la dirección. Un ingreso a la vez (`unIngreso`, «Entrando…»): antes cada toque era
     un intento.
