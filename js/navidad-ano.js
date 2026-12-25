@@ -19,10 +19,12 @@ const TIPOS=['peonia','peonia','anillo','sauce','crepita'];
 const svg=(w,h,inner,cls)=>`<svg class="${cls}" xmlns="${NS}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none" aria-hidden="true">${inner}</svg>`;
 const semilla=s=>()=>{ s=(s*16807)%2147483647; return (s-1)/2147483646; };
 const R=(a,b)=>a+Math.random()*(b-a);
+// Lo que le falta subir a la tarjeta mientras aparece (.lg-anim): sin restarlo, la escena se dibuja corrida y luego brinca
+function subida(e){ let d=0; for(let a=e&&e.closest?.('.lg-anim');a;a=a.parentElement?.closest('.lg-anim')){ const t=getComputedStyle(a).transform; if(t&&t!=='none') d+=new DOMMatrixReadOnly(t).m42; } return d; }
 // pies de la mascota y orilla de abajo de la tarjeta, en coordenadas de la capa
 function medidas(capa){ const c=capa.getBoundingClientRect(), m=document.querySelector('#loginScreen .nv-mascota'), f=document.querySelector('#loginScreen .login-form');
   const mr=m&&m.offsetWidth?m.getBoundingClientRect():null, fr=f?f.getBoundingClientRect():{left:0,right:0,bottom:c.top+c.height*.7};
-  return { pies: mr?{x:mr.left+mr.width/2-c.left, y:mr.bottom-mr.height*.02-c.top, w:mr.width}:null, tarjeta:{x0:fr.left-c.left,x1:fr.right-c.left,y1:fr.bottom-c.top} }; }
+  return { pies: mr?{x:mr.left+mr.width/2-c.left, y:mr.bottom-mr.height*.02-c.top-subida(m), w:mr.width}:null, tarjeta:{x0:fr.left-c.left,x1:fr.right-c.left,y1:fr.bottom-c.top-subida(f)} }; }
 
 function escena({capa,fondo,frente,W,H,ls}){
   const S=semilla(3), r=(a,b)=>a+S()*(b-a), M=medidas(capa), PC=W>700;
@@ -143,7 +145,8 @@ window.__nvAno=function(capa){
     if(!reducido||coh.length||chis.length) raf=requestAnimationFrame(cuadro); else x.clearRect(0,0,W,H);
   };
   function seguir(){ if(!raf&&vivo&&aLaVista()){ ult=0; raf=requestAnimationFrame(cuadro); } }
-  const mo=new MutationObserver(seguir); mo.observe(ls,{attributes:true,attributeFilter:['class']}); document.addEventListener('visibilitychange',seguir);
+  // al aparecer el login la escena se arma en ese mismo cuadro
+  const mo=new MutationObserver(()=>{ if(aLaVista()) armar(); seguir(); }); mo.observe(ls,{attributes:true,attributeFilter:['class']}); document.addEventListener('visibilitychange',seguir);
   if(!reducido) seguir();
   return { detener(){ vivo=false; if(raf) cancelAnimationFrame(raf); if(pend) cancelAnimationFrame(pend); clearTimeout(t1); clearTimeout(t2); if(ro) ro.disconnect(); mo.disconnect();
     window.removeEventListener('resize',programar); document.removeEventListener('visibilitychange',seguir); ls.removeEventListener('pointerdown',toque); },

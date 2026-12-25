@@ -302,7 +302,7 @@ html.tema-navidad body{overflow-x:clip}
 
 /* ═ Reposo (window.__nvReposo en js/navidad-dentro.js / js/navidad-casa-dentro.js): tras 25 s sin tocar la pantalla
    adentro, las animaciones decorativas se pausan y siguen al primer toque. No toca la mascota. ═ */
-html.nv-reposo body:not(:has(#loginScreen.active)) :is(.nvd-gota,.nvd-au svg,.nvd-au i,.nv-amb i,.nvp-anillo,.vid,.nvq-halo,.nvc-bota,.nvp-adv-regalo,.nvd-car *):not(.nv-mascota *){animation-play-state:paused!important}
+html.nv-reposo body:not([data-pantalla=loginScreen]) :is(.nvd-gota,.nvd-au svg,.nvd-au i,.nv-amb i,.nvp-anillo,.vid,.nvq-halo,.nvc-bota,.nvp-adv-regalo):not(.nv-mascota *){animation-play-state:paused!important}
 
 /* ═ Navidad: «Mi programación» envuelta en listón y Calendario de Adviento con su cordón de 24 foquitos ═
    Pre-Navidad en azul noche con listón plateado; Navidad en casa en rojo terciopelo con listón dorado. */
@@ -422,8 +422,8 @@ html.tema-navidad .nvs-presionando{transition:transform .65s ease-out;transform:
 .nvc-noche{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
 /* Santa vuela por encima del contenido y por debajo de la barra de arriba (z-index 100) y de las ventanas */
 .nvc-santa{position:fixed;inset:0;width:100vw;height:100vh;z-index:90;pointer-events:none}
-html.nvc-con-noche body:has(#loginScreen.active) .nvc-santa,html.nvc-con-noche body:has(#bootScreen.active) .nvc-santa{display:none}
-html.nvc-con-noche body:has(#loginScreen.active) .nvc-noche,html.nvc-con-noche body:has(#bootScreen.active) .nvc-noche,html.nvc-con-noche body:has(#maintenanceScreen.active) .nvc-noche{display:none}
+html.nvc-con-noche body:is([data-pantalla=loginScreen],[data-pantalla=bootScreen]) .nvc-santa{display:none}
+html.nvc-con-noche body:is([data-pantalla=loginScreen],[data-pantalla=bootScreen],[data-pantalla=maintenanceScreen]) .nvc-noche{display:none}
 html.nvc-con-noche.nav-casa .content{background:transparent}
 .nav-casa .topbar{background:linear-gradient(180deg,#031428,#0a2d55);border-bottom:1px solid rgba(242,196,90,.35)}
 .nav-casa .tb-name .inn{color:#ffd27a}
@@ -713,7 +713,7 @@ html.nav-pre{--nvp-cordon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.or
 .nv-amb i:nth-child(3n){width:8px;height:8px;opacity:.45}
 .nv-amb i:nth-child(4n){width:5px;height:5px;border-radius:50%;background:#cfe6f6;opacity:.7}
 @keyframes nvAmbCae{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(16px,52vh) rotate(180deg)}100%{transform:translate(-6px,108vh) rotate(360deg)}}
-body:has(#loginScreen.active) .nv-amb{display:none}
+body[data-pantalla=loginScreen] .nv-amb{display:none}
 /* adentro el «Valle nevado» de fondo ya trae su nieve: esta segunda capa de copos (encima de todo) sobraba */
 html.nvd-con-valle .nv-amb{display:none}
 @media (prefers-reduced-motion:reduce){.nv-amb{display:none}}
@@ -945,7 +945,8 @@ html.nvd-con-valle .nv-amb{display:none}
 .nvp-adv.demo .nvp-adv-tx em::after{content:' · vista previa';color:#8aa5bd;font-weight:600}
 
 /* la puertita abierta (y el editor del admin) */
-.nvp-modal{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,20,40,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:0;transition:opacity .25s}
+.nvp-modal{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,20,40,.6);opacity:0;transition:opacity .25s}
+@media (hover:hover) and (pointer:fine){.nvp-modal{backdrop-filter:blur(4px)}}
 .nvp-modal.abre{opacity:1}.nvp-modal.sale{opacity:0}
 .nvp-modal-in{position:relative;width:100%;max-width:360px;border-radius:22px;background:linear-gradient(180deg,#fff,#f4f9ff);box-shadow:0 30px 60px -20px rgba(3,20,40,.6);overflow:hidden;font-family:var(--sans)}
 .nvp-hojas{position:absolute;inset:0;z-index:2;display:flex;pointer-events:none;perspective:900px}
@@ -1035,7 +1036,7 @@ html.nvd-con-valle .nv-amb{display:none}
 /* «Valle nevado»: el paisaje va en un lienzo fijo debajo de todo; el contenido deja de tener fondo propio para que se vea */
 .nvd-valle{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
 html.nvd-con-valle.nav-pre .content{background:transparent}
-html.nvd-con-valle.nav-pre body:has(#loginScreen.active) .nvd-valle{display:none}
+html.nvd-con-valle.nav-pre body[data-pantalla=loginScreen] .nvd-valle{display:none}
 /* «Revisión de ayer» (aviso .rban del Dashboard): campanita con cinta de bastón de dulce. Roja y dorada en casa
    (y Año Nuevo), azul y plateada en Pre-Navidad; verde cuando no hubo incidencias. La campana se mece de vez en cuando. */
 html.tema-navidad .rban{position:relative;overflow:hidden;background:#fffaf3!important;border:1px solid #f1dcc2!important;box-shadow:0 10px 22px -14px rgba(60,20,10,.55);padding-top:7px}
@@ -1071,12 +1072,6 @@ html.tema-navidad :is(#employeeScreen,#adminScreen) .pf-gafete.nv-con-companero{
   html.tema-navidad .pf-gafete.nv-con-companero .pf-gafete-top i{left:calc(50% - 52px)}
   html.tema-navidad .pf-gafete.nv-con-companero .pf-av{margin:-39px 0 0 calc(50% - 91px)}
 }
-
-/* ═ Entrada limpia (entradaConTema en index.html): mientras los módulos de Navidad decoran la pantalla recién abierta,
-   el contenido espera invisible y luego aparece de una vez; la barra de arriba se ve desde el principio. ═ */
-html.nv-entrando :is(#employeeScreen,#adminScreen)>:not(.topbar){opacity:0}
-html.tema-navidad :is(#employeeScreen,#adminScreen)>:not(.topbar){transition:opacity .3s ease}
-@media (prefers-reduced-motion:reduce){ html.tema-navidad :is(#employeeScreen,#adminScreen)>:not(.topbar){transition:none} }
 
 /* ═ Aurora del login de Pre-Navidad (auroraHTML en js/navidad.js): listones desenfocados que se deslizan y respiran.
    Solo transform y opacity sobre elementos HTML/SVG raíz: el navegador los mueve sin repintar (fluido a 60 cps). ═ */
@@ -1365,7 +1360,7 @@ html.nav-ano :is(#employeeScreen,#adminScreen) :is(.card,.fx-card,.mk3){backgrou
 /* ventanas: la cinta de confeti arriba; avisos del mes con cielo estrellado (el cierre conserva su urgencia:
    naranja de mecha si faltan días, rojo si cierra mañana u hoy; antes quedaba morado); el día que se toca en el
    calendario se resalta en durazno (era azul) */
-html.nav-ano :is(.mo .modal,.us-sheet){background:repeating-linear-gradient(90deg,#ffb02e 0 10px,#0000 10px 16px,#e8433a 16px 26px,#0000 26px 32px,#7a3fb0 32px 42px,#0000 42px 48px,#3ec98a 48px 58px,#0000 58px 64px) 0 0/100% 3px no-repeat,#fff}
+html.nav-ano :is(.mo .modal,.us-sheet,.esp-caja){background:repeating-linear-gradient(90deg,#ffb02e 0 10px,#0000 10px 16px,#e8433a 16px 26px,#0000 26px 32px,#7a3fb0 32px 42px,#0000 42px 48px,#3ec98a 48px 58px,#0000 58px 64px) 0 0/100% 3px no-repeat,#fff}
 html.nav-ano .pn-card{background:repeating-linear-gradient(90deg,#ffb02e 0 10px,#0000 10px 16px,#e8433a 16px 26px,#0000 26px 32px,#7a3fb0 32px 42px,#0000 42px 48px,#3ec98a 48px 58px,#0000 58px 64px) 0 0/100% 3px no-repeat,linear-gradient(180deg,#fffaf3,#fff)}
 html.nav-ano .rm-card{background:linear-gradient(180deg,#fffaf3,#fff)}
 html.nav-ano .rm-hd{background:radial-gradient(1px 1px at 8% 22%,#fff 98%,#0000),radial-gradient(1.2px 1.2px at 21% 70%,#fffc 98%,#0000),radial-gradient(1px 1px at 37% 14%,#fffa 98%,#0000),radial-gradient(1.4px 1.4px at 55% 48%,#fff 98%,#0000),radial-gradient(1px 1px at 68% 18%,#fffc 98%,#0000),radial-gradient(1.2px 1.2px at 82% 64%,#fffa 98%,#0000),radial-gradient(1px 1px at 93% 30%,#fff 98%,#0000),linear-gradient(120deg,#07061c 0%,#3a1f6b 100%)}

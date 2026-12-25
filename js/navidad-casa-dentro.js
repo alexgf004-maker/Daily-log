@@ -31,7 +31,7 @@
 
   function activo(){ return document.documentElement.classList.contains('nav-casa'); }
   function pantallaAdentro(){ var a=document.querySelector('.screen.active'); return a&&(a.id==='employeeScreen'||a.id==='adminScreen')?a:null; }
-  function nombre(){ try{ var m=JSON.parse(localStorage.getItem('innova_session')||'null'); var t=(m&&(m.nombre||m.username)||'').trim().split(/[\s.]+/)[0]; return t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():''; }catch(e){ return ''; } }
+  function nombre(){ try{ var m=JSON.parse(localStorage.getItem('planilla_session')||'null'); var t=(m&&(m.nombre||m.username)||'').trim().split(/[\s.]+/)[0]; return t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():''; }catch(e){ return ''; } }
   function esc(t){ return String(t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   // cada copia con sus propios id: un degradado definido dentro de una pantalla oculta no se pinta en otra
   function propio(svg){ n++; return svg.replace(/id="(\w+)"/g,'id="$1_c'+n+'"').replace(/url\(#(\w+)\)/g,'url(#$1_c'+n+')'); }
@@ -86,6 +86,8 @@
     document.querySelectorAll('.nvc-hero').forEach(function(h){ h.classList.remove('nvc-hero'); h.removeAttribute('data-nvc'); });
     quitarNoche();
   }
+  // un encabezado nuevo a la vista se decora en ese mismo cuadro; lo demás, con calma
+  function falta(){ return activo()&&[].some.call(document.querySelectorAll(HEROES),function(h){ return !h.classList.contains('nvc-hero')&&h.offsetWidth>0; }); }
   function pronto(){ clearTimeout(pend); pend=setTimeout(function(){ if(activo()) decorar(); },120); }
   function revisar(){ if(activo()){ listo=true; decorar(); } else if(listo){ listo=false; quitar(); } }
 
@@ -169,8 +171,11 @@
 
   function iniciar(){
     new MutationObserver(revisar).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-    // las pantallas se vuelven a pintar (encabezados nuevos) o se cambia de pantalla: se revisa con calma
-    new MutationObserver(function(){ if(listo) pronto(); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    // las pantallas se vuelven a pintar (encabezados nuevos) o se cambia de pantalla: se mira cuando la app avisa
+    // ('innova:vista') y, si no, una vez por cuadro (en cada cambio trababa los teléfonos medianos)
+    var cuadro=0, mirar=function(e){ if(listo&&(e&&e.detail&&e.detail.armada||falta())){ clearTimeout(pend); decorar(); } };
+    new MutationObserver(function(){ if(!listo) return; pronto(); if(!cuadro) cuadro=requestAnimationFrame(function(){ cuadro=0; mirar(); }); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    document.addEventListener('innova:vista',mirar);
     revisar();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',iniciar); else iniciar();

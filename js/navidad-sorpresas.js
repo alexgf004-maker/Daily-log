@@ -15,7 +15,7 @@
   function activo(){ return document.documentElement.classList.contains('tema-navidad'); }
   function etapa(){ var c=document.documentElement.classList; return c.contains('nav-casa')?'casa':c.contains('nav-ano')?'ano':'pre'; }
   function adentro(){ var a=document.querySelector('.screen.active'); return !!a&&(a.id==='employeeScreen'||a.id==='adminScreen'); }
-  function nombre(){ try{ var m=JSON.parse(localStorage.getItem('innova_session')||'null'); var t=((m&&(m.nombre||m.username))||'').trim().split(/[\s.]+/)[0].replace(/[^a-záéíóúñü]/gi,''); return t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():''; }catch(e){ return ''; } }
+  function nombre(){ try{ var m=JSON.parse(localStorage.getItem('planilla_session')||'null'); var t=((m&&(m.nombre||m.username))||'').trim().split(/[\s.]+/)[0].replace(/[^a-záéíóúñü]/gi,''); return t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():''; }catch(e){ return ''; } }
   function esc(t){ return String(t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function vibrar(p){ try{ navigator.vibrate&&navigator.vibrate(p); }catch(e){} }
   function lienzo(z){ var c=document.createElement('canvas'), D=Math.min(1.5,window.devicePixelRatio||1), W=innerWidth, H=innerHeight; c.width=Math.round(W*D); c.height=Math.round(H*D); c.className='nvs-lienzo'; c.style.zIndex=z||600; c.setAttribute('aria-hidden','true'); document.body.appendChild(c); var x=c.getContext('2d'); x.setTransform(D,0,0,D,0,0); return {c:c,x:x,W:W,H:H}; }

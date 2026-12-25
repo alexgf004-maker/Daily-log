@@ -22,7 +22,8 @@ function theme(){var t=window.__temas;return t?.activo?.id==='navidad'?t.etapaDe
 function selected(){return document.querySelector('#employeeScreen.active,#adminScreen.active');}
 function header(s){return Array.from(s.querySelectorAll('.content '+HERO.split(',').join(',.content '))).find(visible)||null;}
 function focusedField(){var el=document.activeElement;return el&&screen?.contains(el)&&el.matches('input,textarea,select,[contenteditable="true"]')?el:null;}
-function privateField(){return focusedField()?.type==='password';}
+// Un PIN: el del login es password; los de «Cambiar PIN» van tapados con CSS (.pin-tapado, ver taparPin en index.html)
+function privateField(){var c=focusedField();return !!c&&(c.type==='password'||!!c.classList?.contains('pin-tapado'));}
 function typing(){return !!focusedField()&&(editing||privateField());}
 function covered(){return Array.from(document.querySelectorAll(MODAL)).some(function(el){
   if(!visible(el)||el.getAttribute?.('aria-hidden')==='true')return false;
@@ -276,7 +277,16 @@ function focus(){
   regulate();schedule();
 }
 function init(){
-  observer=new MutationObserver(function(records){if(records.some(function(r){return !r.target.closest?.('.nv-mascota-interior,.nv-bota-tirada,.nv-soplo-entorno');}))schedule();});
+  // Otra pestaña u otro encabezado a la vista: se pasa en ese mismo cuadro (llegaba 40 ms después y el texto se acomodaba a la
+  // vista). Se mira cuando la app avisa que cambió de vista ('innova:vista') y, si no, una sola vez por cuadro, antes de
+  // pintar: hacerlo en cada cambio trababa los teléfonos medianos al entrar
+  var cuadro=0,mirar=function(e){if(e?.detail?.armada||mount&&screen?.classList.contains('active')&&header(screen)!==hero){clearTimeout(pending);sync();}};
+  observer=new MutationObserver(function(records){
+    // lo que se mueve dentro de un dibujo (foquitos que titilan) no cambia de encabezado
+    if(!records.some(function(r){return r.target.ownerSVGElement===undefined&&!r.target.closest?.('.nv-mascota-interior,.nv-bota-tirada,.nv-soplo-entorno');}))return;
+    schedule();if(!cuadro&&window.requestAnimationFrame)cuadro=requestAnimationFrame(function(){cuadro=0;mirar();});
+  });
+  document.addEventListener('innova:vista',mirar);
   observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
   var app=document.getElementById('appContainer');if(app)observer.observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
   document.addEventListener('focusin',focus);document.addEventListener('focusout',function(){setTimeout(focus,0);});

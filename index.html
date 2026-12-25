@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-nv-tarjeta="carta">
+<html lang="es" class="abre" data-nv-tarjeta="carta">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -61,7 +61,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=88" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=90" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -85,7 +85,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=88&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=90&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -94,29 +94,29 @@
   window.addEventListener('load',function(){ setTimeout(reintentar,0); });
 })();
 </script>
-<link rel="stylesheet" href="css/temas/comun.css?v=50">
+<link rel="stylesheet" href="css/temas/comun.css?v=51">
 <link rel="stylesheet" href="css/navidad-mascota.css?v=30">
-<script src="js/navidad-casa.js?v=13" defer></script>
-<script src="js/navidad-casa-dentro.js?v=4" defer></script>
+<script src="js/navidad-casa.js?v=14" defer></script>
+<script src="js/navidad-casa-dentro.js?v=6" defer></script>
 <script src="js/navidad-transicion.js?v=1" defer></script>
-<script src="js/navidad-ano.js?v=2" defer></script>
+<script src="js/navidad-ano.js?v=3" defer></script>
 <script src="js/navidad-ano-polvora.js?v=2" defer></script>
 <script src="js/navidad-ano-hora.js?v=1" defer></script>
-<script src="js/navidad-ano-dentro.js?v=6" defer></script>
-<script src="js/navidad.js?v=22" defer></script>
-<script src="js/navidad-dentro.js?v=7" defer></script>
-<script src="js/navidad-sorpresas.js?v=1" defer></script>
-<script src="js/navidad-casa-luces.js?v=3" defer></script>
+<script src="js/navidad-ano-dentro.js?v=7" defer></script>
+<script src="js/navidad.js?v=24" defer></script>
+<script src="js/navidad-dentro.js?v=8" defer></script>
+<script src="js/navidad-sorpresas.js?v=2" defer></script>
+<script src="js/navidad-casa-luces.js?v=4" defer></script>
 <script src="js/green-actor.js?v=20" defer></script>
 <script src="js/navidad-vida.js?v=4" defer></script>
 <script src="js/navidad-hielo.js?v=5" defer></script>
 <script src="js/navidad-hielo-gestos.js?v=1" defer></script>
 <script src="js/navidad-historia.js?v=2" defer></script>
-<script src="js/navidad-entorno.js?v=10" defer></script>
+<script src="js/navidad-entorno.js?v=11" defer></script>
 <script src="js/navidad-mascota-escenas.js?v=2" defer></script>
 <script src="js/navidad-tarjeta.js?v=2" defer></script>
 <script src="js/navidad-mascota.js?v=22" defer></script>
-<script src="js/navidad-companero.js?v=14" defer></script>
+<script src="js/navidad-companero.js?v=15" defer></script>
 <script>
 // ── Temas de temporada ──
 // Se aplican solos según la fecha (mes-día, cualquier año). Para agregar otro tema:
@@ -212,7 +212,7 @@
   // activo. Al abrir se escribe aquí mismo, en el <head>, para que cargue antes de pintar (sin parpadeo);
   // si el tema cambia con la app abierta (fecha, "Ver ahora", "Tema para todos"), aplicarTema llama a
   // cargarCss. Subir TEMAS_V al cambiar cualquiera de esos archivos.
-  var TEMAS_V='97';
+  var TEMAS_V='99';
   T.cssDe=function(tema){ return tema&&tema.css?tema.css+'?v='+TEMAS_V:null; };
   if(t&&t.css) document.write('<link rel="stylesheet" data-tema-css="'+t.id+'" href="'+T.cssDe(t)+'">');
   T.cargarCss=function(tema){
@@ -561,7 +561,7 @@
 })();
 </script>
 </head>
-<body>
+<body data-pantalla="bootScreen">
 
 <!-- MANTENIMIENTO -->
 <div id="maintenanceScreen" class="screen">
@@ -579,12 +579,13 @@
     <button class="mt-retry" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.5 15a9 9 0 11-2.1-9.4L23 10"/></svg>Intentar de nuevo</button>
     <details class="mt-adm">
       <summary>Soy administrador</summary>
-      <div class="mt-adm-box">
+      <form class="mt-adm-box" novalidate onsubmit="event.preventDefault();window.maintLogin&&maintLogin()">
         <div id="maintAlert"></div>
-        <input type="text" id="maintUser" aria-label="Usuario" placeholder="Usuario" autocomplete="off" autocapitalize="off">
-        <input type="password" id="maintPin" aria-label="PIN de acceso" placeholder="••••" maxlength="8" inputmode="numeric">
-        <button class="mt-adm-btn" onclick="maintLogin()">Ingresar</button>
-      </div>
+        <input type="text" id="maintUser" aria-label="Usuario" placeholder="Usuario" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input type="text" id="maintIdent" class="lg-ident" autocomplete="username" tabindex="-1" aria-hidden="true">
+        <input type="password" id="maintPin" aria-label="PIN de acceso" placeholder="••••" maxlength="8" inputmode="numeric" autocomplete="current-password">
+        <button type="submit" class="mt-adm-btn"><span class="lg-btn-tx">Ingresar</span></button>
+      </form>
     </details>
     <div class="mt-pie">INNOVA · Registro de Planilla</div>
   </div>
@@ -616,6 +617,30 @@
     </div>
   </div>
 </div>
+<script>
+// ── La pantalla del logo nunca se queda muda ──
+// Con mala señal puede tardar la base, o faltar un archivo de la app (y entonces no sigue sola: hay que recargar).
+// Este script no depende de ninguno: a los 9 s avisa y deja volver a intentar; si faltó un archivo, recarga sola
+// hasta 3 veces (lo que ya bajó no se vuelve a bajar).
+(function(){
+  var b=document.getElementById('bootScreen'), K='planilla_recargas', ESPERA=[2500,6000,12000];
+  function aviso(titulo,detalle){
+    if(!b.classList.contains('active')) return;
+    var d=b.querySelector('.boot-lento');
+    if(!d){ d=document.createElement('div'); d.className='boot-lento'; d.setAttribute('role','status'); b.appendChild(d); }
+    d.innerHTML='<b>'+titulo+'</b><span>'+detalle+'</span><button type="button" onclick="location.reload()">Volver a intentar</button>';
+  }
+  var t=setTimeout(function(){ aviso('Hay poca señal','Seguimos intentando, espera un momento'); },9000);
+  window.__faltaArchivo=function(){
+    clearTimeout(t);
+    var n=3; try{ n=+sessionStorage.getItem(K)||0; sessionStorage.setItem(K,n+1); }catch(e){}
+    if(n<3){ aviso('Se cortó la señal','Intentando otra vez…'); setTimeout(function(){ location.reload(); },ESPERA[n]); }
+    else aviso('No se pudo cargar la app','Revisa tu internet y toca el botón');
+    window.addEventListener('online',function(){ location.reload(); });
+  };
+  window.__appLista=function(){ try{ sessionStorage.removeItem(K); }catch(e){} };
+})();
+</script>
 
 <!-- LOGIN -->
 <div id="loginScreen" class="screen">
@@ -626,21 +651,23 @@
       <div class="login-brand-name"><span class="inn">INNOVA</span></div>
       <div class="login-brand-sub">Servicios técnicos y comerciales</div>
     </div>
-    <div class="login-form lg-anim lg-d1">
+    <form class="login-form lg-anim lg-d1" id="loginForm" novalidate onsubmit="event.preventDefault();window.doLogin&&doLogin()">
       <div class="lg-hd"><div><div class="login-hola" id="loginSaludo">Bienvenido</div><div class="login-hola-sub">Ingresa con tu usuario y PIN</div></div><span class="lg-chip" id="loginFecha"></span></div>
       <div id="loginAlert"></div>
       <div class="fg lg-anim lg-d2">
         <label class="fl" for="loginUser">Usuario</label>
         <div class="lg-wrap">
           <svg class="lg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <input type="text" id="loginUser" placeholder="tu.usuario" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <input type="text" id="loginUser" placeholder="tu.usuario" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
+          <!-- El usuario como lo guarda el navegador: «carlos.perez (Planilla)» (js/acceso.js) -->
+          <input type="text" id="loginIdent" class="lg-ident" autocomplete="username" tabindex="-1" aria-hidden="true">
         </div>
       </div>
       <div class="fg lg-anim lg-d3" style="margin-bottom:12px">
         <label class="fl" for="loginPin">PIN de acceso</label>
         <div class="lg-wrap">
           <svg class="lg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-          <input type="password" id="loginPin" placeholder="••••" maxlength="8" inputmode="numeric">
+          <input type="password" id="loginPin" placeholder="••••" maxlength="8" inputmode="numeric" autocomplete="current-password" enterkeyhint="go">
           <button type="button" class="lg-ver" aria-label="Mostrar PIN" onclick="var p=document.getElementById('loginPin');var v=p.type==='password';p.type=v?'text':'password';this.classList.toggle('visible',v);this.setAttribute('aria-label',v?'Ocultar PIN':'Mostrar PIN');p.focus();">
             <svg class="lg-ojo-a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             <svg class="lg-ojo-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -648,8 +675,8 @@
         </div>
       </div>
       <label class="lg-rec lg-anim lg-d3"><input type="checkbox" id="loginRecordar" checked><span class="lg-rec-sw" aria-hidden="true"><i></i></span><span>Recordar mi usuario</span></label>
-      <button class="btn-login lg-anim lg-d4" onclick="doLogin()">Ingresar<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
-    </div>
+      <button type="submit" class="btn-login lg-anim lg-d4" id="loginBtn"><i class="lg-gira" aria-hidden="true"></i><span class="lg-btn-tx">Ingresar</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+    </form>
   <!-- SVG incorporado en el HTML: mascota visible aun si el motor de animación falla. -->
   <div class="nv-mascota nv-mascota-estatica" aria-label="Personaje verde de Navidad">
 <svg id="nv-green-character" data-rig="2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="800" height="1067" viewBox="0 0 800 1067" role="img" aria-labelledby="art-title art-desc">
@@ -899,7 +926,7 @@
 
 <div id="appContainer"></div>
 
-<script type="module">
+<script type="module" onerror="window.__faltaArchivo&&__faltaArchivo()">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref as refFirebase, set, get as getFirebase, update, push, onValue, goOffline, goOnline, query as consultaFB, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js";
@@ -908,9 +935,12 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 import { getMessaging, getToken, deleteToken, isSupported } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
 import { today, ago, fmt, fmtLong, mesCerrado, horarioBase, toMins, fromMins, calcularHE, calcSemSanta, primerLunesAgosto, asuetosFijos } from "./js/utils.js?v=2";
 import { pinDebil } from "./js/pin.js?v=1";
+import { reintentarVerificacion, insistir, conLimite } from "./js/verificacion.js?v=1";
+import { guardarSesion, borrarSesion, leerSesion, sinMarca, tieneMarca, loPusoElNavegador, recordarEnNavegador, unirUsuario } from "./js/acceso.js?v=1";
 import { SEDES, NOMBRE_SEDES, sedeEfectiva, horarioOficial, marcarAsistencia, obtenerMarcajeDia, obtenerMarcajesMes, ESTADO_LABELS, chipEstado, fmtMin, mensajeMarcaje, prefetchUbicacion, alUbicar, ubicarSede, justificarMarcaje, fechaSV, marcaNoCuadra } from "./js/marcaje.js?v=4";
 import { obtenerSabadosLaborales, guardarSabadoLaboral, quitarSabadoLaboral, empleadoTrabajaSabado, resumenMesTodos, resumenMesEmpleado, regsDelMes, solicitudFuera, asistenciaDia, diasHabilesAnteriores, diasHabilesEmpleado, altaDe } from "./js/asistencia.js?v=4";
 import { calcularDescuentos } from "./js/calculadora.js?v=2";
+import { abrirEspera, cargando, esperando } from "./js/espera.js?v=1";
 import { diaNavidad, diasDelCordon, cordonHTML, adventoHTML, abrirPuerta, lineaPersonalAdviento } from "./js/navidad-app.js?v=6";
 import { adornoNV, escenaMarcajeNV, pintarGuirnaldaNV, etiquetaRegaloNV } from "./js/navidad-marcaje.js?v=4";
 import { escenaVentanaNV } from "./js/navidad-guardado.js?v=2";
@@ -929,11 +959,14 @@ const cfg = {
   messagingSenderId:"205856894888",
   appId:"1:205856894888:web:998122bcf83d63da15379d"
 };
+window.__appLista&&__appLista();   // bajaron todos los archivos (ver el script de #bootScreen)
 const app = initializeApp(cfg);
 
-// App Check — bloquea peticiones desde dominios no autorizados
+// App Check — bloquea peticiones desde dominios no autorizados. La base lo exige: si un archivo de Google no
+// baja (mala señal), se vuelve a pedir en vez de quedarse esperando (js/verificacion.js)
+reintentarVerificacion();
 initializeAppCheck(app, {
-  provider: new ReCaptchaV3Provider('6Lfd1bMsAAAAAGk4puMSgSLebxVqffk-qsouUIie'),
+  provider: insistir(new ReCaptchaV3Provider('6Lfd1bMsAAAAAGk4puMSgSLebxVqffk-qsouUIie')),
   isTokenAutoRefreshEnabled: true
 });
 
@@ -942,6 +975,15 @@ const db = getDatabase(app);
 // La base solo deja leer y escribir a quien entró así (ver database.rules.json).
 const auth = getAuth(app);
 const fns = getFunctions(app, 'us-central1');
+// Antes de cada llamada, Firebase espera (sin límite de tiempo) dos cosas; si una no llegaba, la solicitud nunca
+// salía y la persona se quedaba en «Entrando…»:
+//   - La identificación de las notificaciones de este teléfono. El servidor no la usa: no se pide.
+//   - La clave de App Check: se espera 4 s y se manda sin ella (decide el servidor).
+if(fns.contextProvider){
+  const cp=fns.contextProvider, clave=cp.getAppCheckToken.bind(cp);
+  cp.getMessagingToken=async()=>undefined;
+  cp.getAppCheckToken=(...a)=>conLimite(clave(...a),4000,null);
+}
 const authListo = new Promise(r=>{ const off=onAuthStateChanged(auth,u=>{ off(); r(u); }); });
 function mensajeServidor(e){
   const c=String(e?.code||'').replace('functions/','');
@@ -950,7 +992,7 @@ function mensajeServidor(e){
 }
 async function llamar(nombre, datos){
   try{ return (await httpsCallable(fns,nombre)(datos||{})).data; }
-  catch(e){ throw new Error(mensajeServidor(e)); }
+  catch(e){ const x=new Error(mensajeServidor(e)); x.datos=e?.details||null; throw x; }
 }
 // Avisos al celular (js/avisos.js): se configura cuando ya existe db (más abajo)
 const configurarAvisosApp=()=>configurarAvisos({ app, db, ref:refFirebase, set, llamar, fb:{ getMessaging, getToken, deleteToken, isSupported } });
@@ -1028,27 +1070,62 @@ function despertarServidor(){
   _despertadoEn=Date.now();
   llamar('login',{despertar:true}).catch(()=>{});
 }
+const pausa=ms=>new Promise(r=>setTimeout(r,ms));
+const trasPintar=()=>Promise.race([new Promise(r=>requestAnimationFrame(()=>setTimeout(r))),pausa(120)]);   // después del próximo cuadro
 const screen  = id => {
   if(id==='loginScreen'||id==='maintenanceScreen') despertarServidor();
+  const antes=document.querySelector('.screen.active'), nueva=$(id), y=window.scrollY;
+  turnoEntrada++; document.querySelectorAll('.screen').forEach(quitarEncima);
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  $(id).classList.add('active');
+  nueva.classList.add('active'); document.body.dataset.pantalla=id; document.documentElement.classList.remove('abre'); yaVistas.clear(); yaVistas.add('empReg').add('adDash');
   window.scrollTo(0,0);
   document.body.style.overflow = id==='loginScreen' ? 'hidden' : '';
-  if(id==='employeeScreen'||id==='adminScreen') entradaConTema($(id));
+  if((id==='employeeScreen'||id==='adminScreen')&&antes&&antes!==nueva) entrarSuave(nueva,antes,y);
 };
-// Al entrar a la app con Navidad, cada módulo del tema decora por su cuenta (encabezados, cordones, calendario,
-// luces…) y se veía armarse en tres pasos: la app normal, luego la Navidad encima, luego las luces. Ahora el
-// contenido espera a que la pantalla deje de cambiar (220 ms sin cambios; tope 1.3 s) y aparece de una vez con un
-// fundido; la barra de arriba se ve desde el principio. Los cambios dentro de la mascota no cuentan (se mueve sola).
-function entradaConTema(scr){
-  const html=document.documentElement; if(!html.classList.contains('tema-navidad')||!scr) return;
-  html.classList.add('nv-entrando');
-  let calma=0, fin=false;
-  const listo=()=>{ if(fin) return; fin=true; mo.disconnect(); clearTimeout(calma); clearTimeout(tope); html.classList.remove('nv-entrando'); };
-  const mo=new MutationObserver(ms=>{ if(ms.every(m=>m.target.closest&&m.target.closest('.nv-mascota'))) return; clearTimeout(calma); calma=setTimeout(listo,220); });
-  mo.observe(scr,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
-  calma=setTimeout(listo,400); const tope=setTimeout(listo,1300);
+// ── Entrar a la app sin que se vea armarse ──
+// La pantalla de antes (el logo o el login) se queda encima hasta que la de adentro está completa, y se funde. Antes
+// aparecía por partes: la barra, el marcaje, la programación, los bloques, los adornos del tema… cada uno empujando a los
+// demás. Quien pinta algo al abrir lo anota con alAbrir(). Con poca señal no se espera más de 1.6 s: se entra igual y lo
+// que falta deja su hueco (.hueco) hasta que todo llega junto.
+let porArmar=[], entradaLista=Promise.resolve(), turnoEntrada=0;
+let turnoVista=0; const yaVistas=new Set();   // pestañas que ya se dibujaron una vez desde que se entró
+const alAbrir=p=>{ porArmar.push(p); return p; };
+const quitarEncima=s=>{ s.classList.remove('encima','fuera','armando'); s.inert=false; };
+function entrarSuave(nueva,antes,y){
+  const turno=turnoEntrada, sigue=()=>turno===turnoEntrada, tope=performance.now()+1600;
+  porArmar=[]; antes.classList.add('encima'); antes.inert=true; antes.scrollTop=y;
+  entradaLista=(async()=>{
+    await pausa(0);   // quien llamó a screen() apenas va a pedir los datos
+    let completo=false; const todo=Promise.allSettled(porArmar).then(()=>{ completo=true; });
+    await Promise.race([todo.then(()=>{ seVe(true); return yaQuieta(nueva); }),pausa(Math.max(0,tope-performance.now()))]);
+    if(!sigue()) return;
+    if(!completo){ nueva.classList.add('armando'); todo.then(()=>nueva.classList.remove('armando')); }
+    antes.classList.add('fuera'); await pausa(300);
+    if(sigue()) quitarEncima(antes);
+  })();
 }
+// Con un tema, cada módulo decora por su cuenta: se espera a que la pantalla deje de cambiar (la mascota y los dibujos
+// que titilan no cuentan: nunca paran). Sin tema bastan dos cuadros
+function yaQuieta(scr){
+  if(!/\btema-/.test(document.documentElement.className)) return pausa(40);
+  return new Promise(ok=>{
+    let calma=0; const fin=()=>{ mo.disconnect(); clearTimeout(calma); ok(); };
+    const mo=new MutationObserver(ms=>{ if(ms.every(m=>m.target.ownerSVGElement!==undefined||m.target.closest?.('.nv-mascota'))) return; clearTimeout(calma); calma=setTimeout(fin,130); });
+    mo.observe(scr,{childList:true,subtree:true,attributes:true,attributeFilter:['class']}); calma=setTimeout(fin,130);
+  });
+}
+// Lo que se abre solo (resúmenes, recorridos, novedades) espera a que se termine de entrar y a que no haya otra ventana
+// Cierra lo que se agregó suelto a la página con un desvanecido corto, en vez de que desaparezca de golpe
+const quitar=(...els)=>els.forEach(el=>{ if(!el) return; el.removeAttribute('id'); el.classList.add('se-va'); setTimeout(()=>el.remove(),200); });
+// Cambia un aviso y acomoda su alto en 0.2 s: lo de abajo se corre suave en vez de brincar
+function conAlto(el,html){
+  const medir=()=>({height:el.offsetHeight+'px',marginTop:getComputedStyle(el).marginTop});
+  const antes=medir(); el.innerHTML=html; const luego=medir();
+  if(!el.animate||matchMedia('(prefers-reduced-motion:reduce)').matches) return Promise.resolve();
+  el.style.overflow='hidden';
+  return el.animate([antes,luego],{duration:200,easing:'ease-out'}).finished.catch(()=>{}).then(()=>{ el.style.overflow=''; });
+}
+const hayEncima=()=>!!document.querySelector('.screen.encima,.mo.open,.rm-card,.rm-dim,#tcCapa,#avAnuncio,#novReg,.nv-pan,.mus-espera,.fx-ok.on,.esp');
 
 // Admin se configura directamente en Firebase Console — no desde el código
 
@@ -1068,14 +1145,15 @@ function renderEmployee(nombre){
       </div>
     </div>
     <div class="tabs">
-      <button class="tab active" onclick="empTab('r',this)">Nuevo Registro</button>
-      <button class="tab" onclick="empTab('h',this)">Mi Historial</button>
-      <button class="tab" onclick="empTab('c',this)">Calculadora</button>
-      <button class="tab" onclick="empTab('p',this)">Mi Perfil</button>
+      <button class="tab active" onclick="empTab('r',this,1)">Nuevo Registro</button>
+      <button class="tab" onclick="empTab('h',this,1)">Mi Historial</button>
+      <button class="tab" onclick="empTab('c',this,1)">Calculadora</button>
+      <button class="tab" onclick="empTab('p',this,1)">Mi Perfil</button>
     </div>
     <div class="content">
       <div id="empReg">
         <div class="page-header"><div><div class="ph-title">Registro de actividades</div><div class="ph-sub" id="empFechaLbl"></div></div></div>
+        <div class="hueco" aria-hidden="true"><i style="height:196px"></i></div>
         <div id="marcajeCard" style="display:none"></div>
         <div id="progEmpCard" style="display:none"></div>
         <div id="avisosCard" class="av-card" style="display:none"></div>
@@ -1159,7 +1237,7 @@ function renderEmployee(nombre){
         <div class="page-header"><div><div class="ph-title">Mi historial</div><div class="ph-sub">Tus registros y tu asistencia</div></div></div>
         <div class="pd-seg hist-seg" id="histSeg"><button data-v="reg" class="on" onclick="histVista('reg')">Registros</button><button data-v="asis" onclick="histVista('asis')">Asistencia</button></div>
         <div id="empResumenMes"></div>
-        <div id="empHistList"><div class="spin"></div></div>
+        <div id="empHistList"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
       </div>
       <div id="empCalc" style="display:none">
         <div class="page-header"><div><div class="ph-title">Calculadora de descuentos</div><div class="ph-sub">Estima cuánto deberías recibir este mes</div></div></div>
@@ -1201,10 +1279,10 @@ function renderEmployee(nombre){
             <summary class="pf-row"><span class="pf-ic a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span><span class="pf-tx"><b>Cambiar PIN</b><span>Toca para cambiarlo</span></span><span class="chev"></span></summary>
             <div class="pf-pin-form">
               <div id="perfilAlert"></div>
-              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="pinActual" aria-label="PIN actual" placeholder="PIN actual" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
-              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="pinNuevo" aria-label="PIN nuevo" placeholder="PIN nuevo (4 a 8 dígitos)" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
-              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="pinConfirm" aria-label="Repite el PIN nuevo" placeholder="Repite el PIN nuevo" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
-              <button class="btn btn-p btn-full pf-btn" onclick="cambiarPin()">Actualizar PIN</button>
+              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input ${PIN_TAPADO} id="pinActual" aria-label="PIN actual" placeholder="PIN actual" maxlength="8"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input ${PIN_TAPADO} id="pinNuevo" aria-label="PIN nuevo" placeholder="PIN nuevo (4 a 8 dígitos)" maxlength="8"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input ${PIN_TAPADO} id="pinConfirm" aria-label="Repite el PIN nuevo" placeholder="Repite el PIN nuevo" maxlength="8"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+              <button class="btn btn-p btn-full pf-btn" onclick="cambiarPin(this)">Actualizar PIN</button>
             </div>
           </details>
         </div>
@@ -1253,22 +1331,23 @@ function renderAdmin(){
     </div>
     <nav class="tabs ad-nav">
       <div class="ad-side-brand"><div class="tb-bar"></div><div><div class="tb-name"><span class="inn">INNOVA</span> · Registro de Planilla</div><div class="tb-sub">Servicios técnicos y comerciales</div></div></div>
-      <button class="tab active" onclick="adTab('dash',this)">${AD_ICO.dash}<span>Dashboard</span></button>
-      <button class="tab" onclick="adTab('regs',this)">${AD_ICO.regs}<span>Registros</span></button>
-      <button class="tab" onclick="adTab('asist',this)">${AD_ICO.asist}<span>Asistencia</span></button>
+      <button class="tab active" onclick="adTab('dash',this,1)">${AD_ICO.dash}<span>Dashboard</span></button>
+      <button class="tab" onclick="adTab('regs',this,1)">${AD_ICO.regs}<span>Registros</span></button>
+      <button class="tab" onclick="adTab('asist',this,1)">${AD_ICO.asist}<span>Asistencia</span></button>
       ${me?.role==='admin'?`
-      <button class="tab" id="tabPend" onclick="adTab('pend',this)">${AD_ICO.pend}<span>Pendientes</span><i id="pendBadge" class="tab-bd" style="display:none"></i></button>
-      <button class="tab" onclick="adTab('prog',this)">${AD_ICO.prog}<span>Programación</span></button>
-      <button class="tab" onclick="adTab('usrs',this)">${AD_ICO.usrs}<span>Usuarios</span></button>
-      <button class="tab" onclick="adTab('asuetos',this)">${AD_ICO.asu}<span>Asuetos</span></button>
-      <button class="tab" id="tabObs" onclick="adTab('obs',this)">${AD_ICO.obs}<span>Observaciones</span><i id="obsBadge" class="tab-bd" style="display:none"></i></button>
+      <button class="tab" id="tabPend" onclick="adTab('pend',this,1)">${AD_ICO.pend}<span>Pendientes</span><i id="pendBadge" class="tab-bd" style="display:none"></i></button>
+      <button class="tab" onclick="adTab('prog',this,1)">${AD_ICO.prog}<span>Programación</span></button>
+      <button class="tab" onclick="adTab('usrs',this,1)">${AD_ICO.usrs}<span>Usuarios</span></button>
+      <button class="tab" onclick="adTab('asuetos',this,1)">${AD_ICO.asu}<span>Asuetos</span></button>
+      <button class="tab" id="tabObs" onclick="adTab('obs',this,1)">${AD_ICO.obs}<span>Observaciones</span><i id="obsBadge" class="tab-bd" style="display:none"></i></button>
       `:''}
-      <button class="tab" onclick="adTab('perfil',this)">${AD_ICO.perf}<span>Mi Perfil</span></button>
+      <button class="tab" onclick="adTab('perfil',this,1)">${AD_ICO.perf}<span>Mi Perfil</span></button>
       <div class="ad-side-usr"><div class="ad-side-av">${inicialesDe(nombreAdmin)}</div><div class="ad-side-n"><b>${nombreAdmin}</b><span>${rolLabel}</span></div><button onclick="doLogout()">Salir</button></div>
     </nav>
     <div class="content">
       <div id="adDash">
         <div class="dash-hero"><div class="dash-hero-top"><div><div class="dash-hero-sal" id="dashSaludo">Hola</div><div class="dash-hero-name" id="dashNombre"></div></div><span class="dash-hero-chip" id="dashDate"></span></div></div>
+        <div class="hueco dos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <div id="marcajeCard" style="display:none"></div>
         <div id="dashAlertaAyer"></div>
         ${me?.role==='admin'?`<div class="card" id="dashObsCard" style="display:none;border-left:3px solid var(--blue)"><div class="card-title">Observaciones de asistentes</div><div id="dashObsList"></div></div>`:''}
@@ -1303,7 +1382,7 @@ function renderAdmin(){
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
             <input type="text" id="empSearch" aria-label="Buscar empleado" placeholder="Buscar empleado..." oninput="filtrarEmps()">
           </div>
-          <div id="adEmpList"><div class="spin"></div></div>
+          <div id="adEmpList"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
         </div>
 
         <!-- Perfil individual -->
@@ -1322,7 +1401,7 @@ function renderAdmin(){
           <input type="hidden" id="adEmpMes">
           <div id="adEmpResumen"></div>
           <div id="adEmpCal"></div>
-          <div id="adEmpRegs"><div class="spin"></div></div>
+          <div id="adEmpRegs"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
         </div>
       </div>
       <div id="adAsist" style="display:none">
@@ -1342,7 +1421,7 @@ function renderAdmin(){
           <div class="pd-seg as-seg" id="asistSeg"><button data-m="lista" onclick="asistVista('lista')">Por colaborador</button><button data-m="dia" onclick="asistVista('dia')">Por día</button><button data-m="graf" onclick="asistVista('graf')">Comportamiento</button></div>
           <div id="asistStats"></div>
           ${me?.role==='admin'?`<button class="as-sab" onclick="openSabadoLaboral()"><span>Sábados laborales del mes: <b id="asistSabTxt">—</b></span><b class="go">Configurar ›</b></button>`:''}
-          <div id="asistList"><div class="spin"></div></div>
+          <div id="asistList"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
           <div id="asistGraf" style="display:none"></div>
           <div id="asistDia" style="display:none"></div>
         </div>
@@ -1356,19 +1435,19 @@ function renderAdmin(){
           <button data-v="sol" onclick="pendVista('sol')">Solicitudes<i id="pdCntSol"></i></button>
           <button data-v="viat" onclick="pendVista('viat')">Viáticos</button>
         </div>
-        <div id="pendList"><div class="spin"></div></div>
+        <div id="pendList"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
       </div>
       <div id="adProg" style="display:none">
         <div class="prog-subtabs">
-          <button class="prog-subtab active" id="progSubArmar" onclick="progSub('armar')">Programar</button>
-          <button class="prog-subtab" id="progSubAus" onclick="progSub('aus')">Ausencias</button>
-          <button class="prog-subtab" id="progSubHist" onclick="progSub('hist')">Historial</button>
-          <button class="prog-subtab" id="progSubCat" onclick="progSub('cat')">Catálogos</button>
+          <button class="prog-subtab active" id="progSubArmar" onclick="progSub('armar',1)">Programar</button>
+          <button class="prog-subtab" id="progSubAus" onclick="progSub('aus',1)">Ausencias</button>
+          <button class="prog-subtab" id="progSubHist" onclick="progSub('hist',1)">Historial</button>
+          <button class="prog-subtab" id="progSubCat" onclick="progSub('cat',1)">Catálogos</button>
         </div>
 
         <!-- ARMAR PROGRAMACIÓN -->
         <div id="progArmar">
-          <div id="progArmarBody"><div class="spin"></div></div>
+          <div id="progArmarBody"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
           <button id="btnPersonal" class="btn-personal-flot" onclick="abrirPanelPersonal()" style="display:none">
             <span id="btnPersonalTxt">Personal libre</span>
           </button>
@@ -1388,19 +1467,19 @@ function renderAdmin(){
         <!-- HISTORIAL -->
         <div id="progHist" style="display:none">
           <div class="ps-hero"><div class="ps-hero-t"><b>Historial</b><span>Programaciones de días anteriores</span></div></div>
-          <div id="progHistBody"><div class="spin"></div></div>
+          <div id="progHistBody"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
         </div>
 
         <!-- AUSENCIAS -->
         <div id="progAus" style="display:none">
           <div class="ps-hero"><div class="ps-hero-t"><b>Ausencias</b><span>Quién no está disponible hoy y en los próximos días</span></div><button class="ps-hero-btn" onclick="openAusencia()">+ Registrar ausencia</button></div>
-          <div id="ausLista"><div class="spin"></div></div>
+          <div id="ausLista"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
         </div>
 
         <!-- CATÁLOGOS -->
         <div id="progCat" style="display:none">
           <div class="ps-hero"><div class="ps-hero-t"><b>Catálogos</b><span>Vehículos y campañas que se usan al programar</span></div></div>
-          <div id="catVehiculos"><div class="spin"></div></div>
+          <div id="catVehiculos"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
           <div id="catCampanias"></div>
         </div>
       </div>
@@ -1422,7 +1501,7 @@ function renderAdmin(){
           <button data-f="asis" onclick="filtrarUsrs('asis')">Asistentes</button>
           <button data-f="inac" onclick="filtrarUsrs('inac')">Inactivos</button>
         </div>
-        <div id="usrList"><div class="spin"></div></div>
+        <div id="usrList"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
         ${me?.role==='admin'?`
         <details class="us-prueba">
           <summary>🧪 Herramientas de prueba <span class="chev"></span></summary>
@@ -1467,10 +1546,10 @@ function renderAdmin(){
             <summary class="pf-row"><span class="pf-ic a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span><span class="pf-tx"><b>Cambiar PIN</b><span>Toca para cambiarlo</span></span><span class="chev"></span></summary>
             <div class="pf-pin-form">
               <div id="adPerfilAlert"></div>
-              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="adPinActual" aria-label="PIN actual" placeholder="PIN actual" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
-              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="adPinNuevo" aria-label="PIN nuevo" placeholder="PIN nuevo (4 a 8 dígitos)" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
-              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input type="password" id="adPinConfirm" aria-label="Repite el PIN nuevo" placeholder="Repite el PIN nuevo" maxlength="8" inputmode="numeric"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
-              <button class="btn btn-p btn-full pf-btn" onclick="cambiarPinAdmin()">Actualizar PIN</button>
+              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input ${PIN_TAPADO} id="adPinActual" aria-label="PIN actual" placeholder="PIN actual" maxlength="8"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input ${PIN_TAPADO} id="adPinNuevo" aria-label="PIN nuevo" placeholder="PIN nuevo (4 a 8 dígitos)" maxlength="8"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input ${PIN_TAPADO} id="adPinConfirm" aria-label="Repite el PIN nuevo" placeholder="Repite el PIN nuevo" maxlength="8"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+              <button class="btn btn-p btn-full pf-btn" onclick="cambiarPinAdmin(this)">Actualizar PIN</button>
             </div>
           </details>
         </div>
@@ -1480,7 +1559,7 @@ function renderAdmin(){
             <div class="ap-mnav"><button onclick="miMarcajeMesNav(-1)" aria-label="Mes anterior">‹</button><span id="adPerfilMarcajeLbl"></span><button onclick="miMarcajeMesNav(1)" id="adPerfilMarcajeNext" aria-label="Mes siguiente">›</button></div>
           </div>
           <input type="hidden" id="adPerfilMarcajeMes">
-          <div id="adPerfilMarcajeList"><div class="spin"></div></div>
+          <div id="adPerfilMarcajeList"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
         </div>
 
         ${me?.role==='admin'?`
@@ -1571,7 +1650,7 @@ function renderAdmin(){
       ${me?.role==='admin'?`
       <div id="adObs" style="display:none">
         <div class="page-header"><div><div class="ph-title">Observaciones</div><div class="ph-sub">Enviadas por los asistentes</div></div></div>
-        <div id="adObsList"><div class="spin"></div></div>
+        <div id="adObsList"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
       </div>`:''}
     </div>
   </div>
@@ -1660,7 +1739,7 @@ function modalsHTML(){
       <input type="text" id="uCargo" aria-label="Cargo o puesto" placeholder="Técnico en medidores" autocomplete="off">
       <div class="sx-row">
         <div><div class="he-k2">Usuario</div><input type="text" id="uUsr" aria-label="Usuario" placeholder="juan.perez" autocomplete="off"></div>
-        <div><div class="he-k2">PIN (4–8 dígitos)</div><input type="password" id="uPin" aria-label="PIN de 4 a 8 dígitos" placeholder="••••" maxlength="8" inputmode="numeric"></div>
+        <div><div class="he-k2">PIN (4–8 dígitos)</div><input type="text" id="uPin" aria-label="PIN de 4 a 8 dígitos" placeholder="••••" maxlength="8" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"></div>
       </div>
       <div class="sx-hint">Al editar, deja el PIN vacío para no cambiarlo.</div>
       <div class="he-k2">Rol</div>
@@ -2003,37 +2082,83 @@ async function retenerParaMusica(){
   clearTimeout(t); capa?.remove();
 }
 
+// Lo que se le dice a la persona cuando no entra. El servidor manda, además del mensaje, cuántos intentos
+// quedan y si el PIN es uno que esa persona ya cambió ({quedan, anterior:{hasta,por}}); delNavegador = lo
+// rellenó el navegador, que a veces guarda uno viejo o el de otra app de INNOVA (ver js/acceso.js).
+function avisoNoEntra(e,pin,delNavegador){
+  const m=e.message, d=e.datos||{}, i=m.indexOf('. ');
+  if(/^Demasiados intentos/.test(m)) return avisoLogin('Demasiados intentos',m.slice(i+2).replace(/ e intenta de nuevo\.?$/,'')+', o pide a David un PIN nuevo y entras ya');
+  if(m!=='Usuario o PIN incorrecto') return i>0?avisoLogin(m.slice(0,i),m.slice(i+2).replace(/\.$/,'')):avisoLogin(m,'');
+  if(d.anterior){
+    const f=fechaSV(d.anterior.hasta), cuando=f===today()?'hoy':f===ago(1)?'ayer':'el '+new Date(f+'T12:00:00').toLocaleDateString('es-SV',{day:'numeric',month:'long'});
+    return avisoLogin('Ese es tu PIN anterior',d.anterior.por==='oficina'?`La oficina te puso otro ${cuando}. Escribe el nuevo`:`Lo cambiaste ${cuando}. Escribe el nuevo`);
+  }
+  if(d.quedan===0) return avisoLogin(m,'Por seguridad espera 15 min, o pide a David un PIN nuevo y entras ya');
+  if(pinDebil(pin)) return avisoLogin('Ese PIN ya no se usa','Era muy fácil de adivinar y se cambió. Escribe el que elegiste');
+  if(delNavegador) return avisoLogin('Ese PIN lo puso tu navegador','Puede ser uno viejo o el de la app STC. Escribe el de Planilla');
+  return avisoLogin(m,'Revisa e intenta de nuevo'+(d.quedan>0&&d.quedan<=3?`. Te queda${d.quedan>1?'n':''} ${d.quedan} intento${d.quedan>1?'s':''}`:''));
+}
 // Entra con el servidor: revisa usuario + PIN y devuelve la ficha del usuario (sin PIN) o null
-async function entrarConServidor(u,p,al){
-  let r;
-  try{ r=await llamar('login',{username:u,pin:p}); }
+async function entrarConServidor(u,campo,ident,al){
+  let pin=campo.value.trim(), r, cambiado=false;
+  const delNavegador=loPusoElNavegador(campo), yaGuardado=delNavegador&&tieneMarca(ident.value);
+  const otraVez=()=>{ campo.value=''; campo.dispatchEvent(new Event('input',{bubbles:true})); campo.focus(); };
+  // El navegador puso algo que no es un PIN (una contraseña inventada por él o de otra página): no se gasta un intento
+  if(delNavegador&&!/^\d{4,8}$/.test(pin)){
+    al.innerHTML=avisoLogin('Tu navegador puso otra contraseña','Escribe tu PIN de Planilla: son solo números'); otraVez(); return null;
+  }
+  try{ r=await llamar('login',{username:u,pin}); }
   catch(e){
-    const m=e.message, i=m.indexOf('. ');
-    al.innerHTML=m==='Usuario o PIN incorrecto'?avisoLogin(m,'Revisa e intenta de nuevo')
-      :i>0?avisoLogin(m.slice(0,i),m.slice(i+2).replace(/\.$/,'')):avisoLogin(m,'');
+    al.innerHTML=avisoNoEntra(e,pin,delNavegador);
+    // Lo que rellenó el navegador se borra: si no, se vuelve a mandar lo mismo hasta que se bloquea
+    if(e.message==='Usuario o PIN incorrecto'&&(delNavegador||e.datos?.anterior)) otraVez();
     return null;
   }
   // PIN demasiado fácil (1234, 1111…): el servidor no da acceso hasta elegir uno nuevo
   if(r&&r.cambiarPin){
-    r=await pedirPinNuevo(r.motivo,async nuevo=>llamar('login',{username:u,pin:p,nuevoPin:nuevo}));
-    if(!r){ al.innerHTML=avisoLogin('Necesitas un PIN más seguro','Para entrar, elige un PIN nuevo'); return null; }
-    $('loginPin').value='';
+    const x=await pedirPinNuevo(r.motivo,nuevo=>llamar('login',{username:u,pin,nuevoPin:nuevo}));
+    if(!x.r){ al.innerHTML=x.duda?avisoLogin('Puede que tu PIN nuevo ya esté guardado','Se cortó la señal al guardarlo. Prueba primero con el nuevo'):avisoLogin('Necesitas un PIN más seguro','Para entrar, elige un PIN nuevo'); otraVez(); return null; }
+    r=x.r; campo.value=pin=x.nuevo; cambiado=true;   // si lo que sigue falla, «Ingresar» ya va con el nuevo
   }
   try{
     const cred=await signInWithCustomToken(auth,r.token);
-    const snap=await getFirebase(refFirebase(db,`users/${cred.user.uid}`));
-    if(!snap.exists()) throw new Error('sin ficha');
-    const { pin, ...ficha }=snap.val();
+    const [snap]=await Promise.all([conLimite(getFirebase(refFirebase(db,`users/${cred.user.uid}`)),25000,null), conLimite(leerCierreSesion(),25000,0)]);
+    if(!snap||!snap.exists()) throw new Error('sin ficha');
+    const { pin:_viejo, ...ficha }=snap.val();
+    // El navegador no lo tenía, tenía otro, o lo tenía sin la marca de Planilla: que guarde este. Si ya tenía uno de
+    // Planilla (el viejo), Chrome lo cambia solo, sin que la persona tenga que aceptar nada.
+    if(cambiado||!yaGuardado) recordarEnNavegador(u,pin);
     return { id:cred.user.uid, ...ficha };
   }catch(e){
     signOut(auth).catch(()=>{});
-    al.innerHTML=avisoLogin('Sin conexión','Revisa tu internet e intenta de nuevo');
+    al.innerHTML=cambiado?avisoLogin('Tu PIN nuevo ya quedó guardado','Se cortó la señal: toca Ingresar otra vez'):avisoLogin('Sin conexión','Revisa tu internet e intenta de nuevo');
     return null;
   }
 }
+// Un ingreso a la vez, y que se note: con mala señal se tocaba «Ingresar» varias veces y cada toque era un
+// intento (al quinto con el PIN equivocado, 15 min bloqueado)
+let entrando=false;
+async function unIngreso(btn,f){
+  if(entrando) return;
+  entrando=true; btn?.classList.add('cargando'); btn?.setAttribute('aria-busy','true');
+  const tx=btn?.querySelector('.lg-btn-tx'); if(tx) tx.textContent='Entrando…';
+  const lento=setTimeout(()=>{ if(tx) tx.textContent='Señal lenta, espera…'; },8000);
+  const volver=()=>{ entrando=false; btn?.classList.remove('cargando'); btn?.removeAttribute('aria-busy'); if(tx) tx.textContent='Ingresar'; };
+  let ok; try{ return ok=await f(); }
+  // Si entró, el botón sigue en «Entrando…» hasta que el login ya no se ve (volvía a «Ingresar» como si no hubiera pasado nada)
+  finally{ clearTimeout(lento); if(ok) setTimeout(()=>entradaLista.then(volver)); else volver(); }
+}
 // ── PIN más seguro: ventana obligatoria cuando el PIN actual es demasiado fácil ──
-// enviar(nuevo) llama al servidor; si lo rechaza (otro PIN fácil), el mensaje se muestra aquí mismo.
-// Devuelve la respuesta del servidor (con el token) o null si la persona vuelve al login.
+// enviar(nuevo) llama al servidor; si lo rechaza (otro PIN fácil) o se corta la señal, el mensaje se muestra aquí
+// mismo y se puede volver a tocar (el servidor reconoce el PIN nuevo si ya lo había guardado).
+// Devuelve { r: respuesta con el token, nuevo } o { r:null, duda } si la persona vuelve al login (duda = se cortó
+// la señal al guardar: pudo quedar guardado).
+// Los campos de PIN nuevo NO son type=password: Chrome ofrecía ahí «Usar contraseña segura» (letras y símbolos,
+// que se guardaba en el navegador y no servía como PIN). Se tapan con CSS (.pin-tapado) y al terminar se le dice
+// al navegador cuál es el PIN (recordarEnNavegador).
+const TAPAR=!!window.CSS?.supports?.('-webkit-text-security','disc');   // si no se puede tapar con CSS, type=password
+const PIN_TAPADO=(TAPAR?'type="text" class="pin-tapado"':'type="password"')+' inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"';
+function taparPin(inp,tapado){ if(TAPAR){ inp.type='text'; inp.classList.toggle('pin-tapado',tapado); } else inp.type=tapado?'password':'text'; }
 const PN_MOTIVO={'repite el mismo número':'repite el mismo número (como 1111)','son números seguidos':'son números seguidos (como 1234)',
   'repite el mismo grupo de números':'repite un mismo grupo (como 1212)','son dos parejas de números':'son dos parejas (como 1122)',
   'parece un año':'parece un año (como 1990)','es de los PIN más usados':'es de los PIN más usados'};
@@ -2043,17 +2168,17 @@ function pedirPinNuevo(motivo,enviar){
     const ojo=`<button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19M1 1l22 22"/></svg></button>`;
     const candado='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>';
     const capa=document.createElement('div'); capa.id='pnCapa'; capa.className='pn-capa';
-    capa.innerHTML=`<div class="pn-card" role="dialog" aria-modal="true" aria-labelledby="pnT">
+    capa.innerHTML=`<form class="pn-card" role="dialog" aria-modal="true" aria-labelledby="pnT" novalidate autocomplete="off">
       <div class="pn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
       <div class="pn-t" id="pnT">Elige un PIN más seguro</div>
       <p class="pn-p">Tu PIN actual es muy fácil de adivinar${PN_MOTIVO[motivo]?' porque '+escHtml(PN_MOTIVO[motivo]):''}. Para proteger tu cuenta, cámbialo antes de entrar; solo toma un momento.</p>
-      <div class="pf-inp">${candado}<input type="password" id="pnNuevo" aria-label="PIN nuevo" placeholder="PIN nuevo" maxlength="8" inputmode="numeric" autocomplete="new-password">${ojo}</div>
-      <div class="pf-inp">${candado}<input type="password" id="pnConf" aria-label="Repite el PIN nuevo" placeholder="Repite el PIN nuevo" maxlength="8" inputmode="numeric" autocomplete="new-password">${ojo}</div>
+      <div class="pf-inp">${candado}<input ${PIN_TAPADO} id="pnNuevo" aria-label="PIN nuevo" placeholder="PIN nuevo" maxlength="8" enterkeyhint="next">${ojo}</div>
+      <div class="pf-inp">${candado}<input ${PIN_TAPADO} id="pnConf" aria-label="Repite el PIN nuevo" placeholder="Repite el PIN nuevo" maxlength="8" enterkeyhint="go">${ojo}</div>
       <ul class="pn-reglas"><li data-r="largo">De 4 a 8 números</li><li data-r="facil">Que no sea fácil: nada de 1234, 1111, 1212 ni un año</li><li data-r="igual">Los dos iguales</li></ul>
       <div class="pn-err" id="pnErr" role="alert"></div>
-      <button type="button" class="btn btn-p btn-full pf-btn" id="pnOk" disabled>Guardar y entrar</button>
+      <button type="submit" class="btn btn-p btn-full pf-btn" id="pnOk" disabled>Guardar y entrar</button>
       <button type="button" class="pn-volver" id="pnVolver">Volver</button>
-    </div>`;
+    </form>`;
     document.body.appendChild(capa);
     const nu=capa.querySelector('#pnNuevo'), co=capa.querySelector('#pnConf'), ok=capa.querySelector('#pnOk'), err=capa.querySelector('#pnErr');
     const revisar=()=>{
@@ -2065,12 +2190,21 @@ function pedirPinNuevo(motivo,enviar){
       ok.disabled=!(largo&&!facil&&igual);
     };
     nu.addEventListener('input',revisar); co.addEventListener('input',revisar);
-    const cerrar=v=>{ capa.remove(); res(v); };
-    capa.querySelector('#pnVolver').onclick=()=>cerrar(null);
-    ok.onclick=async()=>{
+    let duda=false, guardando=false;
+    const cerrar=v=>{ quitar(capa); res(v); };
+    capa.querySelector('#pnVolver').onclick=()=>cerrar({ r:null, duda });
+    capa.firstElementChild.onsubmit=async ev=>{
+      ev.preventDefault();
+      if(ok.disabled||guardando){ if(nu.value&&!co.value) co.focus(); return; }
+      const nuevo=nu.value; guardando=true;
       ok.disabled=true; ok.textContent='Guardando…'; err.textContent='';
-      try{ cerrar(await enviar(nu.value)); }
-      catch(e){ err.textContent=e.message; ok.textContent='Guardar y entrar'; revisar(); }
+      try{ cerrar({ r:await enviar(nuevo), nuevo }); }
+      catch(e){
+        const corte=/^Sin conexión/.test(e.message); if(corte) duda=true;
+        guardando=false; ok.textContent='Guardar y entrar'; revisar();   // revisar() borra el mensaje: se escribe después
+        err.textContent=corte?'Se cortó la señal. Revisa tu internet y toca otra vez «Guardar y entrar».'
+          :e.message==='Usuario o PIN incorrecto'?'Tu PIN ya no es el que escribiste. Toca «Volver» y entra con el de ahora.':e.message;
+      }
     };
     setTimeout(()=>nu.focus(),60);
   });
@@ -2083,34 +2217,38 @@ function migrarPinesUnaVez(){
 }
 
 window.maintLogin=async()=>{
-  const u=$('maintUser').value.trim().toLowerCase();
-  const p=$('maintPin').value.trim();
+  const u=sinMarca($('maintUser').value).toLowerCase();
   const al=$('maintAlert'); al.innerHTML='';
-  if(!u||!p){al.innerHTML=avisoLogin('Faltan datos','Escribe tu usuario y tu PIN');return;}
-  const found=await entrarConServidor(u,p,al);
+  if(!u||!$('maintPin').value.trim()){al.innerHTML=avisoLogin('Faltan datos','Escribe tu usuario y tu PIN');return;}
+  const found=await unIngreso(document.querySelector('.mt-adm-btn'),()=>entrarConServidor(u,$('maintPin'),$('maintIdent'),al));
   if(!found) return;
   if(found.role!=='admin'){ signOut(auth).catch(()=>{}); al.innerHTML=avisoLogin('Acceso solo para administración','La app está en mantenimiento');return;}
-  await leerCierreSesion();
   me=found;
-  localStorage.setItem('innova_session',JSON.stringify(me));
+  guardarSesion(me);
   marcarInicioSesion();
   migrarPinesUnaVez();
   iniciarEspejos(); renderAdmin(); screen('adminScreen'); loadDash(); startDashRefresh(); navidadApp();
   trasEntrarAvisos();
 };
-const _mp=$('maintPin'); if(_mp) _mp.addEventListener('keydown',e=>{if(e.key==='Enter')window.maintLogin();});
 
 const USUARIO_RECORDADO_KEY='innova_usuario_recordado';
 window.doLogin = async ()=>{
-  const u=$('loginUser').value.trim().toLowerCase();
-  const p=$('loginPin').value.trim();
+  const u=sinMarca($('loginUser').value).toLowerCase();
+  if(entrando) return;
   const al=$('loginAlert'); al.innerHTML='';
-  if(!u||!p){al.innerHTML=avisoLogin('Faltan datos','Escribe tu usuario y tu PIN');return;}
-  const found=await entrarConServidor(u,p,al);
+  if(!u||!$('loginPin').value.trim()){
+    // «Siguiente» del teclado en el usuario: pasa al PIN en vez de reclamar
+    if(u&&document.activeElement===$('loginUser')){ $('loginPin').focus(); return; }
+    al.innerHTML=avisoLogin('Faltan datos','Escribe tu usuario y tu PIN');return;
+  }
+  const found=await unIngreso($('loginBtn'),async()=>{
+    const f=await entrarConServidor(u,$('loginPin'),$('loginIdent'),al);
+    if(f) await retenerParaMusica();
+    return f;
+  });
   if(!found) return;
-  await Promise.all([retenerParaMusica(), leerCierreSesion()]);
   me=found;
-  localStorage.setItem('innova_session', JSON.stringify(me));
+  guardarSesion(me);
   marcarInicioSesion();
   if(me.role==='admin') migrarPinesUnaVez();
   // Recordar (o dejar de recordar) el usuario en este celular
@@ -2130,7 +2268,7 @@ window.doLogout=()=>{
   quitarCapasFlotantes();
   const uidSale=me?.id;
   me=null;
-  localStorage.removeItem('innova_session');
+  borrarSesion();
   try{ detenerProgEnVivo(); }catch(_){}   // la escucha de la programación se vuelve a abrir al entrar
   const fin=quitarAvisosDeEsteTelefono(uidSale).finally(()=>signOut(auth).catch(()=>{}));
   $('avisosCard')&&($('avisosCard').style.display='none');
@@ -2140,7 +2278,7 @@ window.doLogout=()=>{
   $('loginUser').value='';
   $('loginPin').value='';
   $('loginAlert').innerHTML='';
-  aplicarUsuarioRecordado();
+  aplicarUsuarioRecordado(); usuarioAlNavegador();
   screen('loginScreen');
   return fin;
 };
@@ -2150,7 +2288,7 @@ function quitarCapasFlotantes(){
   window.cerrarNovedades?.();
   try{ clearInterval(tourCuenta); window.removeEventListener('resize',ubicarTour); }catch(_){}
   document.body.classList.remove('tc-quieto');
-  document.querySelectorAll('#tcCapa,#avAnuncio,.rm-card,.rm-dim,.ag-export').forEach(e=>e.remove());
+  document.querySelectorAll('#tcCapa,#avAnuncio,.rm-card,.rm-dim,.esp').forEach(e=>e.remove());
   document.querySelector('.ag-tip')?.classList.remove('on');
   document.querySelectorAll('.mo.open').forEach(m=>m.classList.remove('open'));
 }
@@ -2161,7 +2299,9 @@ function aplicarUsuarioRecordado(){
   if(u&&inp){ inp.value=u; if(chk) chk.checked=true; }
 }
 aplicarUsuarioRecordado();
-const _lp=$('loginPin'); if(_lp) _lp.addEventListener('keydown',e=>{if(e.key==='Enter')window.doLogin();});
+// El navegador guarda y busca el PIN con «usuario (Planilla)», para no confundirlo con el de otra app (js/acceso.js)
+const usuarioAlNavegador=unirUsuario($('loginUser'),$('loginIdent'));
+unirUsuario($('maintUser'),$('maintIdent'));
 ['loginUser','loginPin','maintUser'].forEach(id=>$(id)?.addEventListener('focus',despertarServidor));
 
 // Pedir almacenamiento "persistente": en Android, Chrome puede borrar
@@ -2176,21 +2316,21 @@ if(navigator.storage && navigator.storage.persist){
 // ── RESTORE SESSION ON PAGE LOAD ──────────────────
 (async()=>{
   try{
-    // Verificar mantenimiento primero
+    // Primero el mantenimiento. El cierre de sesión general y la ficha de la persona se piden a la vez: en fila, con señal
+    // de celular, el logo duraba más de medio segundo de más
+    const pCierre=leerCierreSesion(), pFicha=authListo.then(u=>u?get(ref(db,`users/${u.uid}`)):null); pFicha.catch(()=>{});
     const enMant=await checkMaintenance();
     if(enMant){
       // Solo admin puede pasar — si hay sesión guardada de admin, dejarla pasar
-      const saved=localStorage.getItem('innova_session');
-      const usr=await authListo;
-      if(saved&&usr){
+      const usr=await authListo, user=leerSesion(usr&&usr.uid);
+      if(user&&usr){
         try{
-          const user=JSON.parse(saved);
-          const snap=usr.uid===user.id?await get(ref(db,`users/${user.id}`)):null;
+          const snap=usr.uid===user.id?await pFicha:null;
           if(snap&&snap.exists()){
             const { pin, ...fresh }=snap.val();
             if(fresh.activo&&fresh.role==='admin'){
               me={id:user.id,...fresh};
-              localStorage.setItem('innova_session',JSON.stringify(me));
+              guardarSesion(me);
               iniciarEspejos(); renderAdmin(); screen('adminScreen'); loadDash(); startDashRefresh(); navidadApp();
               trasEntrarAvisos();
               return;
@@ -2206,33 +2346,31 @@ if(navigator.storage && navigator.storage.persist){
     }
 
     // Sin mantenimiento — restaurar sesión normal
-    const saved = localStorage.getItem('innova_session');
-    const usr = await authListo;
+    const usr = await authListo, user = leerSesion(usr&&usr.uid);
     let tocaAviso=false; try{ tocaAviso=sessionStorage.getItem('innova_aviso_cierre')==='1'; sessionStorage.removeItem('innova_aviso_cierre'); }catch(_){}
-    if(!saved){ if(usr) signOut(auth).catch(()=>{}); screen('loginScreen'); if(tocaAviso) avisoSesionCerrada(); return; }
+    if(!user){ if(usr) signOut(auth).catch(()=>{}); screen('loginScreen'); if(tocaAviso) avisoSesionCerrada(); return; }
     // Sesión de antes del login por servidor (o vencida): hay que volver a entrar
-    if(!usr){ localStorage.removeItem('innova_session'); screen('loginScreen'); avisoSesionCerrada(); return; }
+    if(!usr){ borrarSesion(); screen('loginScreen'); avisoSesionCerrada(); return; }
     // ¿El admin cerró la sesión a todos después de que esta empezó?
-    const cierre=await leerCierreSesion();
+    const cierre=await pCierre;
     if(sesionVencida(cierre)){
-      localStorage.removeItem('innova_session'); screen('loginScreen'); avisoSesionCerrada(); return;
+      borrarSesion(); screen('loginScreen'); avisoSesionCerrada(); return;
     }
     try {
-      const user = JSON.parse(saved);
-      if(!user||!user.id||!user.username||user.id!==usr.uid){ window.doLogout(); return; }
-      const snap = await get(ref(db,`users/${user.id}`));
+      if(user.id!==usr.uid){ window.doLogout(); return; }
+      const snap = await pFicha;
       if(!snap.exists()) { window.doLogout(); return; }
       const { pin, ...fresh } = snap.val();
       if(!fresh.activo) { window.doLogout(); return; }
       me = {id:user.id, ...fresh};
-      localStorage.setItem('innova_session', JSON.stringify(me));
+      guardarSesion(me);
       if(me.role==='admin'||me.role==='asistente'){
         iniciarEspejos(); renderAdmin(); screen('adminScreen'); loadDash(); startDashRefresh(); navidadApp();
       } else {
         renderEmployee(me.nombre); screen('employeeScreen'); initForm(); pintarPendEnvio(); reenviarPendientes(); cargarNovedades(true); programarTutoCampanita(); programarNovedadAsistencia(); navidadApp();
       }
       trasEntrarAvisos();
-    } catch(e) { localStorage.removeItem('innova_session'); screen('loginScreen'); }
+    } catch(e) { borrarSesion(); screen('loginScreen'); }
   } catch(e){
     // Cualquier fallo inesperado — no dejar al usuario atrapado en la pantalla de carga
     screen('loginScreen');
@@ -2331,7 +2469,7 @@ function irAMarcaje(){
     if(c&&c.style.display!=='none'&&c.offsetHeight){ c.scrollIntoView({behavior:'smooth',block:'center'}); c.classList.remove('mk-resalta'); void c.offsetWidth; c.classList.add('mk-resalta'); }
     else if(++n<25) setTimeout(ir,400);
   };
-  setTimeout(ir,300);
+  entradaLista.then(()=>setTimeout(ir,100));
 }
 // Con la app abierta, el service worker avisa cuando tocan "Abrir para marcar"
 try{ navigator.serviceWorker?.addEventListener('message',e=>{ if(e.data?.tipo==='ir-marcar') irAMarcaje(); if(e.data?.tipo==='ir-pend') irAPendientes(); }); }catch(_){}
@@ -2352,7 +2490,7 @@ function programarNovedadesRegistro(){
   let intentos=0;
   const probar=()=>{
     if(!me||me.role!=='empleado'||$('novReg')) return;
-    if(document.querySelector('#tcCapa,#avAnuncio,.rm-card,.rm-dim,.mo.open,.nv-pan,.mus-espera')){ if(++intentos<150) setTimeout(probar,800); return; }
+    if(hayEncima()){ if(++intentos<150) setTimeout(probar,800); return; }
     mostrarNovedadesRegistro();
   };
   setTimeout(probar,1200);
@@ -2378,39 +2516,54 @@ function mostrarNovedadesRegistro(){
 }
 window.cerrarNovedadesRegistro=()=>{
   try{ localStorage.setItem(NOV_REG,'1'); }catch(_){}
-  $('novReg')?.remove();
+  quitar($('novReg'));
   if(!$('tcCapa')&&!$('avAnuncio')) document.body.classList.remove('tc-quieto');
 };
 
 // EMP TABS
-window.empTab=(t,btn)=>{
+// Aviso para los adornos de los temas (js/navidad-*.js): apareció otra vista, decorarla en este mismo instante. Con
+// `armada` (al entrar) ya llegaron todos los datos: que se ponga todo de una vez, sin la pausa de siempre
+const seVe=armada=>document.dispatchEvent(new CustomEvent('innova:vista',{detail:{armada:armada===true}}));
+// El botón se marca al instante. La primera vez que se toca una pestaña, se cambia cuando su contenido ya está dibujado
+// (o a los 200 ms, con la ruedita): antes se veía un momento el encabezado solo y la lista caía después
+function cambiarVista(todas,id,cargar,tocada){
+  const turno=++turnoVista, poner=()=>{ if(turno!==turnoVista) return; yaVistas.add(id); todas.forEach(v=>v!==id&&$(v)&&hide(v)); show(id); seVe(); };
+  if(!tocada){ poner(); return cargar?.(); }
+  // Primero se pinta el botón marcado y hasta entonces se trabaja: todo junto, un teléfono mediano tardaba un cuarto de
+  // segundo en dar señales de que se había tocado
+  trasPintar().then(()=>{
+    if(turno!==turnoVista) return;
+    if(yaVistas.has(id)){ poner(); return cargar?.(); }
+    const lista=cargar?.();
+    if(!lista) return poner();
+    Promise.race([Promise.resolve(lista).catch(()=>{}),pausa(200)]).then(poner);
+  });
+}
+const VISTAS_EMP={r:'empReg',h:'empHist',c:'empCalc',p:'empPerfil'};
+window.empTab=(t,btn,tocada)=>{
   document.querySelectorAll('#employeeScreen .tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');
-  hide('empReg');hide('empHist');hide('empCalc');hide('empPerfil');
-  if(t==='r') show('empReg');
-  else if(t==='h'){show('empHist');loadHist();}
-  else if(t==='c'){show('empCalc');actualizarCalculadora();}
-  else if(t==='p'){
-    show('empPerfil');
-    $('perfilNombre').textContent=me.nombre||'';
-    $('perfilCargo').textContent=me.cargo||'Sin cargo asignado';
-    $('perfilAv').textContent=(me.nombre||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-    $('perfilUsername').textContent='@'+me.username;
-    const sedeP=sedeEfectiva(me,today());
-    $('perfilSede').textContent=sedeP?sedeP.nombre+(sedeP.temporal?' · temporal':''):'Sin sede asignada';
-    pintarAvisos('perfil');
-    $('perfilAlert').innerHTML='';
-    ['pinActual','pinNuevo','pinConfirm'].forEach(id=>{ const e=$(id); e.value=''; e.type='password'; });
-    document.querySelectorAll('#empPerfil .pf-ver').forEach(b=>b.classList.remove('visible'));
-    const box=$('perfilPinBox'); if(box) box.open=false;
-    // Estado del celular vinculado (se lee al momento, por si Madelyn lo reactivó)
-    const cel=$('perfilCelular');
-    get(ref(db,`users/${me.id}/dispositivoId`)).then(snap=>{
-      const vinc=snap.exists()?snap.val():null, local=localStorage.getItem('innova_device_id');
-      cel.textContent=!vinc?'Se vincula la primera vez que marques':(vinc===local?'Vinculado a este celular':'Vinculado a otro celular · pide a Madelyn que lo reactive');
-      cel.className=vinc&&vinc!==local?'mal':'';
-    }).catch(()=>{ cel.textContent='—'; });
-  }
+  cambiarVista(Object.values(VISTAS_EMP),VISTAS_EMP[t],{h:()=>loadHist(),c:()=>actualizarCalculadora(),p:abrirPerfil}[t],tocada);
 };
+function abrirPerfil(){
+  $('perfilNombre').textContent=me.nombre||'';
+  $('perfilCargo').textContent=me.cargo||'Sin cargo asignado';
+  $('perfilAv').textContent=(me.nombre||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+  $('perfilUsername').textContent='@'+me.username;
+  const sedeP=sedeEfectiva(me,today());
+  $('perfilSede').textContent=sedeP?sedeP.nombre+(sedeP.temporal?' · temporal':''):'Sin sede asignada';
+  const avisos=pintarAvisos('perfil');
+  $('perfilAlert').innerHTML='';
+  ['pinActual','pinNuevo','pinConfirm'].forEach(id=>{ const e=$(id); e.value=''; taparPin(e,true); });
+  document.querySelectorAll('#empPerfil .pf-ver').forEach(b=>b.classList.remove('visible'));
+  const box=$('perfilPinBox'); if(box) box.open=false;
+  // Estado del celular vinculado (se lee al momento, por si Madelyn lo reactivó)
+  const cel=$('perfilCelular');
+  return Promise.all([avisos, get(ref(db,`users/${me.id}/dispositivoId`)).then(snap=>{
+    const vinc=snap.exists()?snap.val():null, local=localStorage.getItem('innova_device_id');
+    cel.textContent=!vinc?'Se vincula la primera vez que marques':(vinc===local?'Vinculado a este celular':'Vinculado a otro celular · pide a Madelyn que lo reactive');
+    cel.className=vinc&&vinc!==local?'mal':'';
+  }).catch(()=>{ cel.textContent='—'; })]);
+}
 
 // CALCULADORA DE DESCUENTOS
 window.actualizarCalculadora=()=>{
@@ -2696,7 +2849,7 @@ async function mostrarResumenMesAnterior(){
     if(heRechaz) avisos.push(`<div class="mk-av mal"><span class="mk-av-ic">!</span><div class="mk-av-tx"><b>${heRechaz} ${heRechaz>1?'horas extra rechazadas':'hora extra rechazada'}</b></div></div>`);
     if(hePend) avisos.push(`<div class="mk-av lejos"><span class="mk-av-ic">⏱</span><div class="mk-av-tx"><b>${hePend} ${hePend>1?'horas extra pendientes':'hora extra pendiente'}</b><span>Aún falta que las aprueben</span></div></div>`);
 
-    const cerrar="document.getElementById('resumenMesCard').remove();document.getElementById('resumenMesOverlay').remove();";
+    const cerrar="cerrarResumenMes();";
     const card=document.createElement('div');
     card.id='resumenMesCard';
     card.className='rm-card rm-largo';
@@ -2724,7 +2877,7 @@ async function mostrarResumenMesAnterior(){
     const overlay=document.createElement('div');
     overlay.id='resumenMesOverlay';
     overlay.className='rm-dim';
-    overlay.onclick=()=>{card.remove();overlay.remove();};
+    overlay.onclick=()=>cerrarResumenMes();
     document.body.appendChild(overlay);
     document.body.appendChild(card);
   }catch(e){}
@@ -2795,7 +2948,8 @@ async function mostrarCierreMes(diasRestantes){
   document.body.appendChild(overlay);
   document.body.appendChild(card);
 }
-window.cerrarCierreMes=()=>{ document.getElementById('cierreMesCard')?.remove(); document.getElementById('cierreMesOverlay')?.remove(); };
+window.cerrarCierreMes=()=>quitar($('cierreMesCard'),$('cierreMesOverlay'));
+window.cerrarResumenMes=()=>quitar($('resumenMesCard'),$('resumenMesOverlay'));
 
 // Cuántos días atrás puede registrar: 3, o los de la extensión que le dio la oficina (que ya incluyen hoy)
 async function ajustarMinFecha(){
@@ -2813,20 +2967,19 @@ document.addEventListener('input',e=>{ if(e.target.id!=='empFecha'&&e.target.clo
 function initForm(){
   const f=$('empFecha'); f.value=today();f.max=today();
   tipoDia='normal'; formTocado=false;
-  renderMarcajeCard();
-  renderProgEmpCard();
+  alAbrir(renderMarcajeCard()); alAbrir(renderProgEmpCard()); alAbrir(pintarAvisosInicio());
 
   // Notificación flotante de cierre de mes
   const hoy=new Date();
   const ultimoDia=new Date(hoy.getFullYear(),hoy.getMonth()+1,0).getDate();
   const diasRestantes=ultimoDia-hoy.getDate();
   if(diasRestantes<=3){
-    setTimeout(()=>mostrarCierreMes(diasRestantes), 800);
+    entradaLista.then(()=>setTimeout(()=>mostrarCierreMes(diasRestantes), 500));
   }
 
   // Resumen mes anterior — primeros 3 días del mes
   if(hoy.getDate()<=3){
-    setTimeout(()=>mostrarResumenMesAnterior(), 1500);
+    entradaLista.then(()=>setTimeout(()=>mostrarResumenMesAnterior(), 1200));
   }
   document.querySelectorAll('#tipoDiaGrid .tipo-btn').forEach(b=>{b.classList.remove('active');b.style.display='';});
   const firstBtn=document.querySelector('#tipoDiaGrid .tipo-btn'); if(firstBtn) firstBtn.classList.add('active');
@@ -2839,7 +2992,7 @@ function initForm(){
   limpiarErrForm();
   hide('heBox'); hide('heResumen');
   renderFechaChips();
-  ajustarMinFecha().then(()=>window.onFechaChange());
+  alAbrir(Promise.all([ajustarMinFecha().then(renderFechaChips), window.onFechaChange()]));
 }
 
 // Horario base según día de semana
@@ -2852,8 +3005,8 @@ async function renderProgEmpCard(){
   if(!cont||!me||me.role!=='empleado'){ if(cont) cont.style.display='none'; return; }
   try{
     const hoy=today();
-    const prog=await obtenerProgramacion(db,{ref,get},hoy);
-    const grupo=grupoDeEmpleado(prog, me.id);
+    const lectura=obtenerProgramacion(db,{ref,get},hoy); _progDia.set(hoy,lectura.catch(()=>null));   // la misma lectura sirve para las actividades
+    const grupo=grupoDeEmpleado(await lectura, me.id);
     if(!grupo){ cont.style.display='none'; return; }
     cont.style.display='';
     // Compañeros por id (no por nombre: el nombre guardado en la programación
@@ -3065,7 +3218,7 @@ async function renderMarcajeCard(msgHtml, recien){
 
   cont.style.display='';
   // Recién marcado: no se pone el spinner para que la animación no parpadee
-  if(!recien) cont.innerHTML='<div class="card"><div class="spin"></div></div>';
+  if(!recien) cargando(cont);
 
   let marc;
   try{
@@ -3200,7 +3353,7 @@ window.marcarAsistenciaUI=async function(tipo){
     return renderMarcajeCard(avisoMarcaje('info',ICO_INFO,'Empezó un día nuevo','Revisa qué te toca marcar y vuelve a tocar el botón'));
   }
   const al=$('marcajeAlert');
-  if(al) al.innerHTML='<div class="mk-av espera"><span class="mk-av-spin"></span><div class="mk-av-tx"><span>Obteniendo tu ubicación…</span></div></div>';
+  if(al) conAlto(al,'<div class="mk-av espera"><span class="mk-av-spin"></span><div class="mk-av-tx"><span>Obteniendo tu ubicación…</span></div></div>');
   // Evita doble toque mientras se obtiene la ubicación y se guarda
   const btns=document.querySelectorAll('#marcajeCard .mk3-btn');
   btns.forEach(b=>b.disabled=true);
@@ -3212,6 +3365,7 @@ window.marcarAsistenciaUI=async function(tipo){
     // Sin aviso de texto: el punto recién marcado se anima (la tarjeta ya
     // muestra la hora y si fue a tiempo o tarde)
     try{ navigator.vibrate&&navigator.vibrate(35); }catch(_){}
+    if(al) await conAlto(al,'');
     await renderMarcajeCard('', tipo);
     // la mascota de Navidad reacciona (js/navidad-companero.js); solo el estado, nada personal
     document.dispatchEvent(new CustomEvent('innova:accion',{detail:{tipo:'marcaje',marca:tipo,estado:res?.estado||''}}));
@@ -3239,7 +3393,7 @@ window.marcarAsistenciaUI=async function(tipo){
       default:
         html=avisoMarcaje('mal',ICO_INFO,'No se pudo marcar',escHtml(e.message||'Intenta de nuevo'));
     }
-    if(al) al.innerHTML=html;
+    if(al) conAlto(al,html);
   }
 };
 
@@ -3266,7 +3420,11 @@ window.onFechaChange = async function(){
 
   // 1. Suspensión — bloqueo total
   // (sin señal no se espera: se muestra el formulario normal y el servidor revisa al enviar)
-  const elegida=f.value, susp=await conTiempo(esSuspension(me.id, elegida),navigator.onLine===false?1:6000).catch(()=>null);
+  // Suspensión, historial, asueto y programación se piden juntos: uno tras otro, con señal de celular, el formulario
+  // tardaba más de medio segundo en quedar listo
+  const elegida=f.value, limite=navigator.onLine===false?1:6000, pide=p=>conTiempo(p,limite).catch(()=>null);
+  const pSusp=pide(esSuspension(me.id,elegida)), pRegs=pide(get(ref(db,`registros/${me.id}`))), pAsueto=esAsueto(elegida); progDelDia(elegida);
+  const susp=await pSusp;
   if(f.value!==elegida) return;
   if(susp){
     hide('camposNormal');hide('camposEspecial');hide('heResumen');hide('heBox');hide('tipoDiaGrid');hide('btnGuardarReg');
@@ -3282,9 +3440,9 @@ window.onFechaChange = async function(){
 
   // 1b. Vacaciones aprobadas — bloqueo
   try{
-    const vacSnap=await conTiempo(get(ref(db,`registros/${me.id}`)),navigator.onLine===false?1:6000);
+    const vacSnap=await pRegs;
     if(f.value!==elegida) return;
-    if(vacSnap.exists()){
+    if(vacSnap?.exists()){
       const regs=Object.values(vacSnap.val());
       const vacAprobada=regs.find(r=>r.tipoDia==='vacaciones'&&r.estadoEspecial==='aprobado'&&r.vacIni&&r.vacFin&&f.value>=r.vacIni&&f.value<=r.vacFin);
       if(vacAprobada){
@@ -3300,7 +3458,8 @@ window.onFechaChange = async function(){
   }catch(e){}
 
   // 2. Asueto
-  const asueto=await esAsueto(f.value);
+  const asueto=await pAsueto;
+  if(f.value!==elegida) return;
   if(asueto){
     tipoDia='asueto';
     hide('camposNormal');hide('heResumen');hide('heBox');hide('camposEspecial');hide('tipoDiaGrid');hide('btnGuardarReg');
@@ -3418,14 +3577,19 @@ function actualizarResumenForm(){ /* sin resumen visible */ }
 function limpiarErrForm(){
   const e=$('empErr'); if(e) e.innerHTML='';
   document.querySelectorAll('#empReg .fx-bad').forEach(x=>x.classList.remove('fx-bad'));
+  document.querySelector('#empReg .fx-err.aqui')?.remove();
 }
-// Error junto al botón + resaltar el campo que falta
+// Error junto al botón + resaltar el campo que falta. La pantalla se va hasta ese campo: si queda lejos del botón, el
+// motivo se repite ahí (en «Ya tienes un registro para este día» se veía saltar hacia arriba sin saber por qué)
 function errForm(msg, campo){
   const e=$('empErr'); if(e) e.innerHTML=`<div class="fx-err"><b>!</b><span>${msg}</span></div>`;
   const ids={actividades:['empActs'],horario:['fxHrEnt','fxHrSal'],he:['heJust'],fecha:['fxFechaChips'],vacaciones:['vacIni','vacFin']}[campo]||[];
   ids.forEach(id=>{ const el=$(id); if(el) el.classList.add('fx-bad'); });
-  const primero=ids.length?$(ids[0]):null;
-  if(primero) primero.scrollIntoView({behavior:'smooth',block:'center'});
+  const primero=ids.length?$(ids[0]):null; if(!primero) return;
+  document.querySelector('#empReg .fx-err.aqui')?.remove();
+  if(e&&Math.abs(e.getBoundingClientRect().top-primero.getBoundingClientRect().top)>window.innerHeight*.45)
+    (primero.closest('.fx-hrs,.fx-fechas,.tr2')||primero).insertAdjacentHTML('afterend',`<div class="fx-err aqui"><b>!</b><span>${msg}</span></div>`);
+  primero.scrollIntoView({behavior:'smooth',block:'center'});
 }
 document.addEventListener('input',ev=>{ if(ev.target.closest&&ev.target.closest('#empReg')){ const c=ev.target.closest('.fx-bad')||(ev.target.classList.contains('fx-bad')?ev.target:null); if(c){ c.classList.remove('fx-bad'); if(!document.querySelector('#empReg .fx-bad')){ const e=$('empErr'); if(e) e.innerHTML=''; } } if(ev.target.id==='vacIni'||ev.target.id==='vacFin') actualizarResumenForm(); } });
 let _fxOkTimer=null;
@@ -3773,16 +3937,18 @@ window.guardarReg=async()=>{
       if(me&&me.id===uidReg) pintarPendEnvio({llegaron:[datos]});
       return;
     }
-    restoreBtn();
+    clearTimeout(lentoTimer);
     const etiquetas={vacaciones:'Vacaciones',incapacidad:'Incapacidad',permiso:'Permiso'};
     const pills = datos.tipoDia==='normal'
       ? [fechaCortaFx(datos.fecha), `${hora12(datos.horaEntrada)} – ${hora12(datos.horaSalida)}`, datos.viatico?'Con viático':'Sin viático', datos.he?`${fmtMin(datos.minHE)} extra`:'']
       : datos.tipoDia==='vacaciones'
         ? ['Vacaciones', `${fechaCortaFx(datos.vacIni)} – ${fechaCortaFx(datos.vacFin)}`, 'Por aprobar']
         : [fechaCortaFx(datos.fecha), etiquetas[datos.tipoDia]||datos.tipoDia, datos.estadoEspecial==='pendiente'?'Por aprobar':''];
-    initForm();
-    window.scrollTo({top:0,behavior:'smooth'});
     mostrarGuardadoOK(pills);
+    // El formulario se vacía cuando la celebración ya lo tapa (se veía encogerse antes de que apareciera)
+    await Promise.race([pausa(900),new Promise(r=>$('fxOk')?.addEventListener('click',r,{once:true}))]);
+    restoreBtn();
+    if(me?.id===uidReg&&$('empFecha')){ initForm(); window.scrollTo(0,0); }
   } catch(e){
     clearTimeout(timeoutTimer);
     // Las reglas lo rechazaron (no es la señal): no tiene caso reintentarlo solo
@@ -3795,29 +3961,36 @@ window.guardarReg=async()=>{
 
 window.pfVerPin=(btn)=>{
   const inp=btn.parentElement.querySelector('input'); if(!inp) return;
-  const ver=inp.type==='password'; inp.type=ver?'text':'password';
+  const ver=inp.type==='password'||inp.classList.contains('pin-tapado'); taparPin(inp,!ver);
   btn.classList.toggle('visible',ver); btn.setAttribute('aria-label',ver?'Ocultar PIN':'Mostrar PIN');
 };
-window.cambiarPin=async()=>{
-  const al=$('perfilAlert'); al.innerHTML='';
-  const actual=$('pinActual').value.trim();
-  const nuevo=$('pinNuevo').value.trim();
-  const conf=$('pinConfirm').value.trim();
-  if(!actual||!nuevo||!conf){al.innerHTML='<div class="alert ae">Completa todos los campos.</div>';return;}
-  if(nuevo.length<4){al.innerHTML='<div class="alert ae">PIN nuevo mínimo 4 dígitos.</div>';return;}
-  if(nuevo!==conf){al.innerHTML='<div class="alert ae">Los PINs nuevos no coinciden.</div>';return;}
-  if(nuevo===actual){al.innerHTML='<div class="alert ae">El PIN nuevo debe ser diferente al actual.</div>';return;}
-  const facil=pinDebil(nuevo); if(facil){al.innerHTML=`<div class="alert ae">Ese PIN es muy fácil de adivinar (${facil}). Elige otro.</div>`;return;}
+// Cambiar el PIN desde Mi Perfil (técnico y oficina)
+let cambiandoPin=false;
+async function cambiarMiPin(pre,caja,idAlerta,btn){
+  if(cambiandoPin) return;
+  const al=$(idAlerta), campo=x=>$(pre?pre+x:x.charAt(0).toLowerCase()+x.slice(1));
+  const mal=t=>{ al.innerHTML='<div class="alert ae"></div>'; al.firstChild.textContent=t; };
+  al.innerHTML='';
+  const actual=campo('PinActual').value.trim(), nuevo=campo('PinNuevo').value.trim(), conf=campo('PinConfirm').value.trim();
+  if(!actual||!nuevo||!conf) return mal('Completa todos los campos.');
+  if(!/^\d{4,8}$/.test(nuevo)) return mal('El PIN nuevo debe tener de 4 a 8 números.');
+  if(nuevo!==conf) return mal('Los PIN nuevos no coinciden.');
+  if(nuevo===actual) return mal('El PIN nuevo debe ser diferente al actual.');
+  const facil=pinDebil(nuevo); if(facil) return mal(`Ese PIN es muy fácil de adivinar (${facil}). Elige otro.`);
+  cambiandoPin=true; if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
   try{ await llamar('cambiarPin',{actual,nuevo}); }
-  catch(e){ al.innerHTML='<div class="alert ae"></div>'; al.firstChild.textContent=e.message; return; }
-  al.innerHTML='<div class="alert as">✓ PIN actualizado correctamente.</div>';
-  ['pinActual','pinNuevo','pinConfirm'].forEach(id=>{ const e=$(id); e.value=''; e.type='password'; });
-  document.querySelectorAll('#empPerfil .pf-ver').forEach(b=>b.classList.remove('visible'));
-};
+  catch(e){ mal(/^Sin conexión/.test(e.message)?'Se cortó la señal. Revisa tu internet y toca otra vez «Actualizar PIN» (sin cambiar los números).':e.message); return; }
+  finally{ cambiandoPin=false; if(btn){ btn.disabled=false; btn.textContent='Actualizar PIN'; } }
+  al.innerHTML='<div class="alert as">✓ PIN actualizado. Úsalo la próxima vez que entres.</div>';
+  ['PinActual','PinNuevo','PinConfirm'].forEach(x=>{ const e=campo(x); e.value=''; taparPin(e,true); });
+  document.querySelectorAll(caja+' .pf-ver').forEach(b=>{ b.classList.remove('visible'); b.setAttribute('aria-label','Mostrar PIN'); });
+  recordarEnNavegador(me?.username,nuevo);
+}
+window.cambiarPin=btn=>cambiarMiPin('','#empPerfil','perfilAlert',btn);
+window.cambiarPinAdmin=btn=>cambiarMiPin('ad','#adPerfil','adPerfilAlert',btn);
 
 async function loadHist(){
-  const l=$('empHistList');l.innerHTML='<div class="spin"></div>';
-  const res=$('empResumenMes');res.innerHTML='';
+  const l=$('empHistList'), res=$('empResumenMes'); cargando(l);
   const snap=await get(ref(db,`registros/${me.id}`));
   const raw=snap.exists()?snap.val():{};
   const allItems=Object.entries(raw).map(([k,v])=>({...v,key:k})).filter(r=>r.fecha);
@@ -3972,46 +4145,33 @@ async function loadHist(){
 }
 
 // ADMIN TABS
-window.adTab=(t,btn)=>{
+const VISTAS_AD={dash:'adDash',regs:'adRegs',asist:'adAsist',prog:'adProg',pend:'adPend',usrs:'adUsrs',asuetos:'adAsuetos',obs:'adObs',perfil:'adPerfil'};
+window.adTab=(t,btn,tocada)=>{
+  if(['prog','usrs','asuetos','obs'].includes(t)&&!isAdmin()) return;
   document.querySelectorAll('#adminScreen .tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');
   // En cel los botones se deslizan: dejar visible el de la sección elegida
   if(btn&&window.innerWidth<900) btn.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
-  ['adDash','adRegs','adAsist','adProg','adPend','adUsrs','adPerfil','adAsuetos','adObs'].forEach(id=>{const e=$(id);if(e)hide(id);});
-  if(t==='dash'){show('adDash');loadDash();}
-  if(t==='regs'){show('adRegs');loadFiltEmps();}
-  if(t==='asist'){
-    show('adAsist');
-    const mesInput=$('asistMes');
-    if(mesInput&&!mesInput.value){
-      const now=new Date();
-      mesInput.value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
-    }
-    asistDetUid=null; show('asistListaVista'); hide('asistDetVista');
-    cargarAsistencia();
-  }
-  if(t==='prog'&&isAdmin()){show('adProg');initProgramacion();}
-  if(t==='pend'){show('adPend');loadPend();}
-  if(t==='usrs'&&isAdmin()){show('adUsrs');loadUsrs();}
-  if(t==='asuetos'&&isAdmin()){show('adAsuetos');loadAsuetos();}
-  if(t==='obs'&&isAdmin()){show('adObs');loadObservaciones();}
-  if(t==='perfil'){
-    show('adPerfil');
-    $('adPerfilNombre').textContent=me.nombre||'';
-    $('adPerfilAv').textContent=inicialesDe(me.nombre);
-    $('adPerfilRol').textContent=me.role==='asistente'?'Asistente':'Administradora';
-    $('adPerfilUsername').textContent='@'+(me.username||'');
-    if($('adPerfilSede')) $('adPerfilSede').value=me.sede||'';
-    pintarAvisos('adPerfil');
-    $('adPerfilAlert').innerHTML='';
-    ['adPinActual','adPinNuevo','adPinConfirm'].forEach(id=>{const e=$(id);if(e){e.value='';e.type='password';}});
-    document.querySelectorAll('#adPerfil .pf-ver').forEach(b=>b.classList.remove('visible'));
-    const box=$('adPerfilPinBox'); if(box) box.open=false;
-    const aud=$('auditoriaResult'); if(aud){ aud.style.display='none'; aud.innerHTML=''; }
-    pintarMiMarcajeCard();
-    if(isAdmin()) { checkMaintenance().then(on=>pintarMantenimiento(on)); pintarMusicaAdmin(); pintarCierreSesion(); }
-    pintarTema();
-  }
+  cambiarVista(Object.values(VISTAS_AD),VISTAS_AD[t],{dash:loadDash,regs:loadFiltEmps,asist:abrirAsistencia,prog:initProgramacion,pend:loadPend,usrs:loadUsrs,asuetos:loadAsuetos,obs:loadObservaciones,perfil:abrirPerfilAdmin}[t],tocada);
 };
+function abrirAsistencia(){
+  const mesInput=$('asistMes'); if(mesInput&&!mesInput.value) mesInput.value=mesActualStr();
+  asistDetUid=null; show('asistListaVista'); hide('asistDetVista');
+  return cargarAsistencia();
+}
+function abrirPerfilAdmin(){
+  $('adPerfilNombre').textContent=me.nombre||'';
+  $('adPerfilAv').textContent=inicialesDe(me.nombre);
+  $('adPerfilRol').textContent=me.role==='asistente'?'Asistente':'Administradora';
+  $('adPerfilUsername').textContent='@'+(me.username||'');
+  if($('adPerfilSede')) $('adPerfilSede').value=me.sede||'';
+  $('adPerfilAlert').innerHTML='';
+  ['adPinActual','adPinNuevo','adPinConfirm'].forEach(id=>{const e=$(id);if(e){e.value='';taparPin(e,true);}});
+  document.querySelectorAll('#adPerfil .pf-ver').forEach(b=>b.classList.remove('visible'));
+  const box=$('adPerfilPinBox'); if(box) box.open=false;
+  const aud=$('auditoriaResult'); if(aud){ aud.style.display='none'; aud.innerHTML=''; }
+  return Promise.all([pintarAvisos('adPerfil'), pintarMiMarcajeCard(), pintarTema(),
+    ...(isAdmin()?[checkMaintenance().then(on=>pintarMantenimiento(on)), pintarMusicaAdmin(), pintarCierreSesion()]:[])]);
+}
 
 // Nombre de una persona en las pantallas de la oficina: sale de la lista de usuarios. El que trae cada registro lo escribió
 // el celular del empleado (podría decir el de otra persona) y no cambia cuando la oficina corrige un nombre.
@@ -4122,7 +4282,7 @@ async function loadDash(){
   $('dashNombre').textContent=(me.nombreCorto&&me.nombreCorto.trim())||(me.nombre||'').split(' ')[0];
   const fc=ahora.toLocaleDateString('es-SV',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'');
   $('dashDate').textContent=fc.charAt(0).toUpperCase()+fc.slice(1);
-  renderMarcajeCard();
+  alAbrir(renderMarcajeCard());
 
   // Todo arranca a la vez: registros (una sola descarga, compartida con los
   // bloques y la revisión), usuarios, asistencia, revisión y observaciones.
@@ -4141,8 +4301,7 @@ async function loadDash(){
   // ── Asistencia (marcaje GPS) ──
   dashAsistFechaSel=today();
   dashTileSel=null;
-  renderDashAsist();
-  renderAlertaAyer();
+  alAbrir(renderDashAsist()); alAbrir(renderAlertaAyer()); if(isAdmin()) alAbrir(pintarObsDash());
 
   // Auto-registrar asuetos y vacaciones aprobadas: en segundo plano, no
   // retrasa el dashboard (no cambia nada de lo que se muestra aquí).
@@ -4151,36 +4310,36 @@ async function loadDash(){
       .then(n=>{ if(n) invalidarRegsCache(); }).catch(()=>{});
   }
 
-  if(isAdmin()){
-    try{
-      const obsSnap=await get(ref(db,'observaciones'));
-      if(obsSnap.exists()){
-        const obsItems=Object.entries(obsSnap.val()).map(([k,v])=>({...v,obsId:k}));
-        const noLeidas=obsItems.filter(o=>!o.leida&&o.detalle);
-        const badge=$('obsBadge'); if(badge){ if(noLeidas.length){badge.textContent=noLeidas.length;badge.style.display='inline-block';}else badge.style.display='none'; }
-        const card=$('dashObsCard');
-        if(card){
-          if(noLeidas.length){
-            card.style.display='';
-            const tipoLabels={viatico:'Viático',he:'HE',general:'General'};
-            $('dashObsList').innerHTML=noLeidas.slice(0,5).map(o=>`
-              <div style="padding:10px 0;border-bottom:1px solid var(--gray100);display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-                <div style="flex:1;min-width:0">
-                  <span class="badge by" style="font-size:10px">${tipoLabels[o.tipo]||''}</span>
-                  <span style="font-size:11px;color:var(--text2);margin-left:4px">${escHtml(o.asistente||'')}</span>
-                  <div style="font-size:13px;color:var(--text);margin-top:3px">${escHtml(o.detalle)}</div>
-                </div>
-                <button class="btn btn-gh btn-xs" style="flex-shrink:0" onclick="marcarLeida('${escJs(o.obsId)}')">✓ Leída</button>
-              </div>`).join('')+
-              (noLeidas.length>5?`<div style="font-size:12px;color:var(--text2);padding-top:8px">+${noLeidas.length-5} más en la pestaña Observaciones</div>`:'');
-          } else card.style.display='none';
-        }
-      } else {
-        const badge=$('obsBadge'); if(badge) badge.style.display='none';
-        const card=$('dashObsCard'); if(card) card.style.display='none';
+}
+async function pintarObsDash(){
+  try{
+    const obsSnap=await get(ref(db,'observaciones'));
+    if(obsSnap.exists()){
+      const obsItems=Object.entries(obsSnap.val()).map(([k,v])=>({...v,obsId:k}));
+      const noLeidas=obsItems.filter(o=>!o.leida&&o.detalle);
+      const badge=$('obsBadge'); if(badge){ if(noLeidas.length){badge.textContent=noLeidas.length;badge.style.display='inline-block';}else badge.style.display='none'; }
+      const card=$('dashObsCard');
+      if(card){
+        if(noLeidas.length){
+          card.style.display='';
+          const tipoLabels={viatico:'Viático',he:'HE',general:'General'};
+          $('dashObsList').innerHTML=noLeidas.slice(0,5).map(o=>`
+            <div style="padding:10px 0;border-bottom:1px solid var(--gray100);display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+              <div style="flex:1;min-width:0">
+                <span class="badge by" style="font-size:10px">${tipoLabels[o.tipo]||''}</span>
+                <span style="font-size:11px;color:var(--text2);margin-left:4px">${escHtml(o.asistente||'')}</span>
+                <div style="font-size:13px;color:var(--text);margin-top:3px">${escHtml(o.detalle)}</div>
+              </div>
+              <button class="btn btn-gh btn-xs" style="flex-shrink:0" onclick="marcarLeida('${escJs(o.obsId)}')">✓ Leída</button>
+            </div>`).join('')+
+            (noLeidas.length>5?`<div style="font-size:12px;color:var(--text2);padding-top:8px">+${noLeidas.length-5} más en la pestaña Observaciones</div>`:'');
+        } else card.style.display='none';
       }
-    }catch(e){}
-  }
+    } else {
+      const badge=$('obsBadge'); if(badge) badge.style.display='none';
+      const card=$('dashObsCard'); if(card) card.style.display='none';
+    }
+  }catch(e){}
 }
 
 // Auto-refresh dashboard every 60 seconds
@@ -4207,7 +4366,7 @@ window.pendVista=(v)=>{
 };
 async function loadPend(){
   const l=$('pendList'); if(!l) return;
-  l.innerHTML='<div class="spin"></div>';
+  cargando(l);
   let all=await getAllRegs();
   // Asistente solo ve registros de sus empleados asignados
   if(!isAdmin()&&me.empleadosAsig&&me.empleadosAsig.length>0){
@@ -4336,15 +4495,14 @@ window.aprobarTodasHE=async(uid)=>{
   loadPend();
 };
 
-window.aprobarVacacionesPend=async(uid,key)=>{
-  await enviarCambio(update(ref(db,`registros/${uid}/${key}`),{estadoEspecial:'aprobado',revisadoEspEn:Date.now()}));
-  loadPend();
-};
-
+// Se aprueba con un toque y la siguiente solicitud sube a ese lugar: por un instante la lista no responde, para que un
+// doble toque no apruebe también la de la otra persona
 window.aprobarEspecialPend=async(uid,key)=>{
   await enviarCambio(update(ref(db,`registros/${uid}/${key}`),{estadoEspecial:'aprobado',revisadoEspEn:Date.now()}));
-  loadPend();
+  await loadPend();
+  const l=$('pendList'); if(l){ l.style.pointerEvents='none'; setTimeout(()=>{ l.style.pointerEvents=''; },500); }
 };
+window.aprobarVacacionesPend=window.aprobarEspecialPend;
 
 let permisoKey=null, permisoRemunerado=true, permisoCallback=null;
 window.abrirAprobarPermiso=(uid,key,nombre,fecha,cb)=>{
@@ -4463,7 +4621,7 @@ async function loadFiltEmps(){
   $('regsMesLbl').textContent=mesLabel(mes);
   $('mesReporteGlobal').value=mes;
   const next=$('regsMesNext'); if(next) next.disabled=mes>=mesActualStr();
-  l.innerHTML='<div class="spin"></div>';
+  cargando(l);
 
   const [users, allRegs] = await Promise.all([getUsers(), getAllRegs()]);
   if(regsMes!==mes) return; // cambió de mes mientras cargaba
@@ -4509,13 +4667,17 @@ window.abrirPerfilEmp=async(uid, nombre, mesInicial)=>{
   perfilEmpUID=uid;
   const u=(await getUsers()).find(x=>x.id===uid)||{};
   const nom=u.nombre||nombre||'';
-  hide('regsLista'); show('adEmpPerfil');
   $('adEmpNombre').textContent=nom;
   $('adEmpCargo').textContent=u.cargo||'';
   $('adEmpAv').textContent=inicialesDe(nom);
   $('adEmpMes').value=mesInicial||regsMes||mesActualStr();
+  // Se pasa a la persona cuando ya está dibujada (o a los 250 ms, con la ruedita): así no se ve un instante en blanco
+  const lista=cargarPerfilEmpleado();
+  await Promise.race([lista,pausa(250)]);
+  if(perfilEmpUID!==uid) return;
+  hide('regsLista'); show('adEmpPerfil'); seVe();
   window.scrollTo(0,0);
-  await cargarPerfilEmpleado();
+  await lista;
 };
 
 window.perfilMesNav=(delta)=>{
@@ -4527,7 +4689,7 @@ window.perfilMesNav=(delta)=>{
 
 window.volverListaEmps=()=>{
   perfilEmpUID=null;
-  hide('adEmpPerfil'); show('regsLista');
+  hide('adEmpPerfil'); show('regsLista'); seVe();
   loadFiltEmps(); // refleja aprobaciones hechas en el perfil
 };
 
@@ -4597,8 +4759,8 @@ window.cargarPerfilEmpleado=async()=>{
   const mes=$('adEmpMes')?.value||mesActualStr();
   $('adEmpMesLbl').textContent=mesLabel(mes);
   const next=$('adEmpMesNext'); if(next) next.disabled=mes>=mesActualStr();
-  const l=$('adEmpRegs'); l.innerHTML='<div class="spin"></div>';
-  $('adEmpCal').innerHTML='';
+  const l=$('adEmpRegs'), otra=l.dataset.uid!==uid; l.dataset.uid=uid;
+  [l,$('adEmpResumen'),$('adEmpCal')].forEach(e=>otra?cargando(e,{vaciar:true}):cargando(e));   // de otra persona: no se deja a la vista lo de la anterior
 
   const anio=parseInt(mes.slice(0,4));
   const [snap, sabados, asuetos, users]=await Promise.all([
@@ -4968,22 +5130,6 @@ window.toggleMantenimiento=async()=>{
   pintarMantenimiento(nuevo);
 };
 
-window.cambiarPinAdmin=async()=>{
-  const al=$('adPerfilAlert'); al.innerHTML='';
-  const actual=$('adPinActual').value.trim();
-  const nuevo=$('adPinNuevo').value.trim();
-  const conf=$('adPinConfirm').value.trim();
-  if(!actual||!nuevo||!conf){al.innerHTML='<div class="alert ae">Completa todos los campos.</div>';return;}
-  if(nuevo.length<4){al.innerHTML='<div class="alert ae">PIN nuevo mínimo 4 dígitos.</div>';return;}
-  if(nuevo!==conf){al.innerHTML='<div class="alert ae">Los PINs nuevos no coinciden.</div>';return;}
-  if(nuevo===actual){al.innerHTML='<div class="alert ae">El PIN nuevo debe ser diferente al actual.</div>';return;}
-  const facil=pinDebil(nuevo); if(facil){al.innerHTML=`<div class="alert ae">Ese PIN es muy fácil de adivinar (${facil}). Elige otro.</div>`;return;}
-  try{ await llamar('cambiarPin',{actual,nuevo}); }
-  catch(e){ al.innerHTML='<div class="alert ae"></div>'; al.firstChild.textContent=e.message; return; }
-  al.innerHTML='<div class="alert as">✓ PIN actualizado correctamente.</div>';
-  ['adPinActual','adPinNuevo','adPinConfirm'].forEach(id=>{const e=$(id);if(e){e.value='';e.type='password';}});
-  document.querySelectorAll('#adPerfil .pf-ver').forEach(b=>b.classList.remove('visible')); };
-
 let heAprobKey=null, heAprobCallback=null;
 
 // Ventana para aprobar (o ajustar ya aprobadas) horas extra
@@ -5071,12 +5217,25 @@ window.openRejEspecial=(uid,key)=>{
 // Compatibilidad: antes había dos vistas ("por empleado" y "por mes"); ahora es una sola
 window.switchVistaRegs=()=>loadFiltEmps();
 window.cargarReporteMes=()=>loadFiltEmps();
+// Todo Excel sale con su ventanita: dice por dónde va, avisa cuando ya está y, si algo falla, lo explica
+const sinDatos=t=>Object.assign(new Error(t),{aviso:t});
+const respiro=()=>new Promise(r=>setTimeout(r,30));   // deja que la pantalla se pinte antes de un trabajo pesado
+async function conEspera(titulo,trabajo){
+  if(esperando()) return;   // toques seguidos: ya se está haciendo
+  const esp=abrirEspera({titulo});
+  try{
+    await trabajo(esp);
+    await esp.fin('Excel listo','Búscalo en tus descargas');
+  }catch(e){
+    if(esp.cancelado) return;
+    esp.alCancelar?.();   // lo que siguiera en segundo plano, se apaga
+    if(e.aviso) return esp.falla('No hay nada que exportar',e.aviso);
+    esp.falla('No se pudo hacer el Excel','Revisa tu conexión e inténtalo de nuevo',()=>conEspera(titulo,trabajo));
+  }
+}
 // La librería que arma los Excel va en la propia app (js/lib): si se bajara de un servidor ajeno, quien lo controlara
 // podría meter código en la pantalla de la oficina. Se baja solo al exportar.
-async function prepararExcel(){
-  try{ await cargarScript('js/lib/xlsx-0.18.5.min.js','XLSX'); return true; }
-  catch(e){ alert('No se pudo preparar el Excel. Revisa tu conexión e inténtalo de nuevo.'); return false; }
-}
+const libreriaExcel=()=>cargarScript('js/lib/xlsx-0.18.5.min.js','XLSX');
 // En el Excel: qué respondió la oficina (vacaciones, permisos, incapacidades) y de qué día a qué día van las vacaciones
 const estadoDiaTxt=r=>(r.tipoDia||'normal')==='normal'?'':({pendiente:'Pendiente',rechazado:'Rechazado'}[r.estadoEspecial]||'Aprobado');
 const notaExcel=r=>[r.tipoDia==='vacaciones'&&r.vacIni&&r.vacFin?`Del ${fmt(r.vacIni)} al ${fmt(r.vacFin)}`:'',r.nota||''].filter(Boolean).join(' · ');
@@ -5084,18 +5243,25 @@ window.exportarEmpleadoIndividual=async()=>{
   if(!perfilEmpUID){alert('Selecciona un empleado primero.');return;}
   const mes=$('adEmpMes')?.value;
   if(!mes){alert('Selecciona un mes primero.');return;}
-  if(!await prepararExcel()) return;
-  const snap=await get(ref(db,`registros/${perfilEmpUID}`));
-  if(!snap.exists()){alert('Sin registros para exportar.');return;}
+  const uid=perfilEmpUID, [y,mo]=mes.split('-');
+  const nomMes=new Date(parseInt(y),parseInt(mo)-1,1).toLocaleDateString('es-SV',{month:'long',year:'numeric'});
+  await conEspera(`Excel de ${nomMes}`,async esp=>{
+  const lib=libreriaExcel(); lib.catch(()=>{});
+  esp.paso('Leyendo los registros',.15);
+  const snap=await get(ref(db,`registros/${uid}`));
+  if(!snap.exists()) throw sinDatos('Sin registros para exportar.');
   const items=Object.entries(snap.val()).map(([k,v])=>({...v,key:k}))
     .filter(r=>r.fecha&&r.fecha.startsWith(mes)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
-  if(!items.length){alert('Sin registros en este mes.');return;}
+  if(!items.length) throw sinDatos('Sin registros en este mes.');
 
+  esp.paso('Leyendo las marcas',.4);
   let marcajesPorFecha={};
   try{
-    const marcs=await obtenerMarcajesMes(db,{ref,get},perfilEmpUID,mes);
+    const marcs=await obtenerMarcajesMes(db,{ref,get},uid,mes);
     marcajesPorFecha=Object.fromEntries(marcs.map(m=>[m.fecha,m]));
   }catch(e){}
+  esp.paso('Armando el archivo',.65); await lib; await respiro();
+  if(esp.cancelado) return;
 
   const wb=XLSX.utils.book_new();
   const headers=['Fecha','Entrada','Salida','Actividades','Viático','Estado Viático','HE','Mins HE aprobados','Justif. HE','Estado HE','Tipo día','Nota','Marcaje entrada','Estado entrada','Marcaje salida','Estado salida','Estado del día'];
@@ -5114,9 +5280,7 @@ window.exportarEmpleadoIndividual=async()=>{
   const viat=items.filter(r=>r.viatico&&r.estadoViatico!=='rechazado').length;
   const minHE=items.filter(r=>r.he&&r.estadoHE==='aprobado').reduce((a,r)=>a+(r.minHEAprobado!==undefined?r.minHEAprobado:(r.minHE||0)),0);
   const h=Math.floor(minHE/60),m=minHE%60;
-  const nombre=nombreDe(perfilEmpUID,items[0]?.userName);
-  const [y,mo]=mes.split('-');
-  const nomMes=new Date(parseInt(y),parseInt(mo)-1,1).toLocaleDateString('es-SV',{month:'long',year:'numeric'});
+  const nombre=nombreDe(uid,items[0]?.userName);
   const ws=XLSX.utils.aoa_to_sheet([
     headers,...rows,[],
     ['RESUMEN','','','',`Viáticos: ${viat}`,'',`HE aprobadas: ${minHE>0?(h>0?h+'h ':'')+m+'m':'0'}`]
@@ -5124,11 +5288,16 @@ window.exportarEmpleadoIndividual=async()=>{
   ws['!cols']=[{wch:12},{wch:9},{wch:9},{wch:40},{wch:8},{wch:14},{wch:6},{wch:12},{wch:30},{wch:14},{wch:12},{wch:25},{wch:14},{wch:12},{wch:14},{wch:14},{wch:14}];
   XLSX.utils.book_append_sheet(wb,ws,'Registros');
   XLSX.writeFile(wb,`${nombre.split(' ')[0]}-${nomMes}.xlsx`);
+  });
 };
 window.exportarMesCompleto=async()=>{
   const mes=$('mesReporteGlobal')?.value;
   if(!mes){alert('Selecciona un mes primero.');return;}
-  if(!await prepararExcel()) return;
+  const [y,m]=mes.split('-');
+  const nomMes=new Date(parseInt(y),parseInt(m)-1,1).toLocaleDateString('es-SV',{month:'long',year:'numeric'});
+  await conEspera(`Excel de ${nomMes}`,async esp=>{
+  const lib=libreriaExcel(); lib.catch(()=>{});
+  esp.paso('Leyendo los registros',.12);
   const [users,allRegs]=await Promise.all([getUsers(),getAllRegs()]);
   const delMes=allRegs.filter(r=>r.fecha&&r.fecha.startsWith(mes));
   // Los activos y también quien ya no está pero registró en el mes: sus horas y viáticos cuentan en el total
@@ -5140,14 +5309,17 @@ window.exportarMesCompleto=async()=>{
   delMes.sort((a,b)=>pos.get(a.userId)-pos.get(b.userId)||a.fecha.localeCompare(b.fecha));
 
   // Marcajes de todos los empleados para el mes, indexados por userId_fecha
-  let marcajesIdx={};
+  let marcajesIdx={}, leidos=0;
   try{
     const listas=await Promise.all(emps.map(async u=>{
       const marcs=await obtenerMarcajesMes(db,{ref,get},u.id,mes);
+      esp.paso('Leyendo las marcas',.3+.4*(++leidos)/emps.length);
       return marcs.map(m=>({userId:u.id,...m}));
     }));
     listas.flat().forEach(m=>{ marcajesIdx[`${m.userId}_${m.fecha}`]=m; });
   }catch(e){}
+  esp.paso('Armando el archivo',.75); await lib; await respiro();
+  if(esp.cancelado) return;
 
   const wb=XLSX.utils.book_new();
   // Hoja detalle
@@ -5183,9 +5355,8 @@ window.exportarMesCompleto=async()=>{
   const ws2=XLSX.utils.aoa_to_sheet([rHeaders,...rRows,[],['TOTAL GENERAL','',rRows.reduce((a,r)=>a+r[2],0),totV,totD,totMin>0?(tH>0?tH+'h ':'')+tM+'m':'0']]);
   ws2['!cols']=[{wch:30},{wch:28},{wch:12},{wch:10},{wch:18},{wch:14}];
   XLSX.utils.book_append_sheet(wb,ws2,'Resumen');
-  const [y,m]=mes.split('-');
-  const nomMes=new Date(parseInt(y),parseInt(m)-1,1).toLocaleDateString('es-SV',{month:'long',year:'numeric'});
   XLSX.writeFile(wb,`planilla-${nomMes.replace(' ','-')}.xlsx`);
+  });
 };
 
 // ── NOVEDADES (campanita del técnico) ─────────────────
@@ -5262,12 +5433,12 @@ window.abrirNovedades=()=>{
   if(nuevas.length){
     const ahora=Date.now();
     me.avisosVistosEn=ahora;
-    try{ localStorage.setItem('innova_session',JSON.stringify(me)); }catch(_){}
+    guardarSesion(me);
     update(ref(db,`users/${me.id}`),{avisosVistosEn:ahora}).catch(()=>{});
     pintarCampanita();
   }
 };
-window.cerrarNovedades=()=>{ $('nvPan')?.remove(); $('nvDim')?.remove(); };
+window.cerrarNovedades=()=>quitar($('nvPan'),$('nvDim'));
 window.nvAbrir=(key)=>{ cerrarNovedades(); openDet(me.id,key,false); };
 
 // ── Recorrido de novedades (obligatorio la primera vez) ──
@@ -5354,7 +5525,7 @@ function programarNovedadAsistencia(){
   const probar=()=>{
     if(!me||me.role!=='empleado'||asisVisto()||($('tcCapa')&&TOUR_ACT===TOURS.asistencia)) return;
     // Espera a que no haya otra ventana encima (recorrido de la campanita, novedades, resúmenes…)
-    if(document.querySelector('.rm-card,.rm-dim,.mo.open,.fx-ok.on,.nv-pan,#tcCapa,#novReg,.mus-espera')||!tourVisto()){ if(++intentos<150) setTimeout(probar,800); return; }
+    if(hayEncima()||!tourVisto()){ if(++intentos<150) setTimeout(probar,800); return; }
     iniciarTour(false,'asistencia');
   };
   setTimeout(probar,2000);
@@ -5364,7 +5535,7 @@ function programarTutoCampanita(){
   let intentos=0;
   const probar=()=>{
     if(!me||me.role!=='empleado'||tourVisto()||!$('nvBell')) return;
-    const ocupado=document.querySelector('.rm-card,.rm-dim,.mo.open,.fx-ok.on,.nv-pan,#tcCapa,#avAnuncio');
+    const ocupado=hayEncima();
     const rb=$('nvBell').getBoundingClientRect();
     if(ocupado||!rb.width){ if(++intentos<150) setTimeout(probar,800); return; }
     iniciarTour(false);
@@ -5458,7 +5629,7 @@ window.tourIr=(d)=>{
 };
 window.cerrarTour=(completo)=>{
   clearInterval(tourCuenta);
-  $('tcCapa')?.remove();
+  quitar($('tcCapa'));
   document.body.classList.remove('tc-quieto');
   window.removeEventListener('resize',ubicarTour);
   const T=TOUR_ACT||TOURS.campanita;
@@ -5473,7 +5644,7 @@ window.cerrarTour=(completo)=>{
 function guardarVisto(campo,v){
   if(!me) return;
   me[campo]=v;
-  try{ localStorage.setItem('innova_session',JSON.stringify(me)); }catch(_){}
+  guardarSesion(me);
   update(ref(db,`users/${me.id}`),{[campo]:v}).catch(()=>{});
 }
 
@@ -5548,7 +5719,7 @@ window.enviarObservacion=async()=>{
 
 async function loadObservaciones(){
   const l=$('adObsList'); if(!l) return;
-  l.innerHTML='<div class="spin"></div>';
+  cargando(l);
   const snap=await get(ref(db,'observaciones'));
   if(!snap.exists()){l.innerHTML='<div class="empty"><div class="ei"></div><div class="et">Sin observaciones</div></div>';return;}
   const items=Object.entries(snap.val()).map(([k,v])=>({...v,obsId:k}))
@@ -5651,7 +5822,7 @@ window.cambiarAnioAsueto=dir=>{ anioAsuetosView+=dir; loadAsuetos(); };
 async function loadAsuetos(){
   const l=$('asuetosList'); if(!l) return;
   $('asuetoAnio').textContent=anioAsuetosView;
-  l.innerHTML='<div class="spin"></div>';
+  cargando(l);
   const todos=await getAllAsuetos(anioAsuetosView);
   l.innerHTML=todos.map((a,i)=>`<div style="${i>0?'border-top:1px solid var(--gray100);':''}padding:11px 0;display:flex;justify-content:space-between;align-items:center;gap:8px">
     <div>
@@ -5725,13 +5896,18 @@ async function companerosDe(uid, r){
 }
 const chipsCompaneros=(lista,fecha)=>lista.map(c=>`<button class="cmp-chip" onclick="event.stopPropagation();verCompanero('${c.uid}','${fecha}')" title="${c.fuente==='prog'?'Mismo grupo en la programación':'Lo nombra en sus actividades'}"><i>${escHtml(inicialesDe(c.nombre))}</i>${escHtml(c.nombre.split(' ').slice(0,2).join(' '))}<span>›</span></button>`).join('');
 // Hoja rápida con lo que puso el compañero ese día (y su marcaje)
+window.cerrarComp=()=>{ const m=$('moComp'); if(!m) return; m.removeAttribute('id'); m.classList.remove('open'); setTimeout(()=>m.remove(),250); };
+let compN=0;
 window.verCompanero=async(uid,fecha)=>{
-  document.getElementById('moComp')?.remove();
+  const n=++compN; $('moComp')?.remove();
   const mo=document.createElement('div'); mo.className='mo open cmp-mo'; mo.id='moComp';
-  mo.innerHTML=`<div class="modal ds"><div class="ds-grab"></div><div id="moCompC"><div class="spin"></div></div><button class="btn btn-gh ds-cerrar" onclick="document.getElementById('moComp').remove()">Cerrar</button></div>`;
-  mo.addEventListener('click',e=>{ if(e.target===mo) mo.remove(); });
+  mo.innerHTML=`<div class="modal ds"><div class="ds-grab"></div><div id="moCompC"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div><button class="btn btn-gh ds-cerrar" onclick="cerrarComp()">Cerrar</button></div>`;
+  mo.addEventListener('click',e=>{ if(e.target===mo) cerrarComp(); });
+  const datos=Promise.all([getUsers(), get(ref(db,`registros/${uid}`)), obtenerMarcajeDia(db,{ref,get},uid,fecha).catch(()=>null)]);
+  await Promise.race([datos.catch(()=>{}),pausa(250)]);   // se abre ya con lo que puso (o con la ruedita, si tarda)
+  if(!me||n!==compN) return;
   document.body.appendChild(mo);
-  const [users, snap, marc]=await Promise.all([getUsers(), get(ref(db,`registros/${uid}`)), obtenerMarcajeDia(db,{ref,get},uid,fecha).catch(()=>null)]);
+  const [users, snap, marc]=await datos;
   const u=users.find(x=>x.id===uid);
   const regs=snap.exists()?Object.entries(snap.val()).map(([k,v])=>({...v,key:k})).filter(x=>x&&x.fecha===fecha):[];
   const r=regs.find(x=>ocupaDia(x,fecha))||regs[0];
@@ -5750,7 +5926,7 @@ window.verCompanero=async(uid,fecha)=>{
     <div class="ds-t">${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]} ${d.getDate()} de ${MESES_FX[d.getMonth()]}</div>
     <div class="ds-s">${[r?.horaEntrada&&r?.horaSalida?`Registró ${escHtml(r.horaEntrada)} – ${escHtml(r.horaSalida)}`:'', marca].filter(Boolean).join(' · ')||'Sin marcaje este día'}</div>
     ${cuerpo}
-    ${r?`<button class="btn btn-gh btn-sm cmp-abrir" onclick="document.getElementById('moComp').remove();openDet('${escJs(uid)}','${escJs(r.key)}',true)">Ver registro completo</button>`:''}`;
+    ${r?`<button class="btn btn-gh btn-sm cmp-abrir" onclick="cerrarComp();openDet('${escJs(uid)}','${escJs(r.key)}',true)">Ver registro completo</button>`:''}`;
 };
 
 window.openDet=async(uid,key,fromAdmin)=>{
@@ -5839,7 +6015,7 @@ function usrInfo(u){
 
 async function loadUsrs(){
   invalidarUsersCache();
-  const l=$('usrList');l.innerHTML='<div class="spin"></div>';
+  const l=$('usrList');cargando(l);
   const users=await getUsers();
   usrTodos=users.filter(u=>u.role!=='admin').sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
   const act=usrTodos.filter(u=>u.activo===true||u.activo==='true');
@@ -6267,8 +6443,7 @@ window.cargarAsistencia=async()=>{
   $('asistMes').value=mes;
   $('asistMesLbl').textContent=mesLabel(mes);
   const next=$('asistMesNext'); if(next) next.disabled=mes>=mesActualStr();
-  cont.innerHTML='<div class="spin"></div>';
-  aplicarAsistModo(false); if(asistModo==='graf') $('asistGraf').innerHTML='<div class="spin"></div>';
+  aplicarAsistModo(false); cargando(asistModo==='graf'?$('asistGraf'):asistModo==='dia'?$('asistDia'):cont);
   try{
     const emps=await empleadosParaAsistencia();
     if(!emps.length){ $('asistStats').innerHTML=''; cont.innerHTML='<div class="empty" style="padding:20px"><div class="et">No hay empleados con sede asignada</div></div>'; return; }
@@ -6310,7 +6485,7 @@ window.cargarAsistencia=async()=>{
   }
 };
 
-window.volverAsistLista=()=>{ asistDetUid=null; hide('asistDetVista'); show('asistListaVista'); };
+window.volverAsistLista=()=>{ asistDetUid=null; hide('asistDetVista'); show('asistListaVista'); seVe(); };
 
 // ── Comportamiento: gráficas del mes con los mismos datos del resumen (sin lecturas extra) ──
 let asistModo=(()=>{ try{ const m=localStorage.getItem('asistModo'); return m==='graf'||m==='dia'?m:'lista'; }catch(e){ return 'lista'; } })();
@@ -6784,7 +6959,7 @@ window.abrirAsistEmp=(uid,mantenerScroll)=>{
     ${modoDet==='dias'
       ?`<div class="rg-det"><div class="rg-det-k">Entradas y salidas del mes</div>${dias.length?dias.join(''):'<div class="dt-vacio" style="padding:4px 14px 14px">Sin días en este mes</div>'}</div>`
       :`<div class="rg-det"><div class="rg-det-k">Incidencias</div>${incid.length?incid.join(''):'<div class="dt-vacio" style="padding:4px 14px 14px">Sin incidencias este mes 🎉</div>'}</div>`}`;
-  hide('asistListaVista'); show('asistDetVista');
+  hide('asistListaVista'); show('asistDetVista'); seVe();
   if(!mantenerScroll) window.scrollTo(0,0);
 };
 
@@ -6828,7 +7003,7 @@ window.onSabadoFechaChange=async()=>{
   // Validar que sea sábado
   const dow=new Date(fecha+'T12:00:00').getDay();
   if(dow!==6){ alert.innerHTML='<div class="alert ae" style="font-size:12px">La fecha seleccionada no es un sábado.</div>'; cont.innerHTML=''; $('sabadoBtnQuitar').style.display='none'; return; }
-  cont.innerHTML='<div class="spin"></div>';
+  cargando(cont,{vaciar:true});
   const users=await getUsers();
   const emps=users.filter(u=>u.role==='empleado'&&(u.activo===true||u.activo==='true')&&sedeEfectiva(u,today()));
   emps.sort((a,b)=>a.nombre.localeCompare(b.nombre));
@@ -6837,7 +7012,7 @@ window.onSabadoFechaChange=async()=>{
   const yaAsignados=snap.exists()&&Array.isArray(snap.val().empleados)?snap.val().empleados:[];
   $('sabadoBtnQuitar').style.display=snap.exists()?'':'none';
   if(!emps.length){ cont.innerHTML='<div class="sx-vacio">No hay empleados con sede asignada.</div>'; return; }
-  cont.innerHTML=emps.map(u=>`<label class="sx-chk"><input type="checkbox" value="${u.id}" ${yaAsignados.includes(u.id)?'checked':''}>${escHtml(u.nombre)}</label>`).join('');
+  conAlto(cont,emps.map(u=>`<label class="sx-chk"><input type="checkbox" value="${u.id}" ${yaAsignados.includes(u.id)?'checked':''}>${escHtml(u.nombre)}</label>`).join(''));   // la lista crece suave
   sxCuenta('sabadoEmpleados','sabCuenta');
 };
 
@@ -6864,178 +7039,85 @@ window.quitarSabado=async()=>{
 };
 
 // ── Exportar asistencia a Excel ──
-// Excel de asistencia: gráficas (como imagen, igual que en la app), mapa del mes con colores,
-// una hoja por persona con sus gráficas, resumen y detalle. Librerías solo al exportar.
+// Gráficas (las mismas de la app), mapa del mes con colores, una sección por persona, resumen y detalle. Aquí solo se
+// preparan los datos: js/asistencia-graficas.js dibuja las gráficas fuera de la pantalla y js/asistencia-excel.js arma
+// el archivo en segundo plano. Las librerías se bajan solo al exportar.
 const cargarScript=(src,global)=>window[global]?Promise.resolve():new Promise((res,rej)=>{
   const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('No se pudo cargar '+src)); document.head.appendChild(s);
 });
-async function agCapturar(html, ancho, selectores){
-  const box=document.createElement('div');
-  box.className='ag-export';
-  box.style.cssText=`position:absolute;left:0;top:0;width:${ancho}px;padding:10px;background:#f4f6fb;z-index:-1;pointer-events:none`;
-  box.innerHTML=html; document.body.appendChild(box);
+const sinEtiquetas=h=>String(h||'').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
+function bajarExcel(buf,nombre){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=nombre; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),20000);
+}
+// Quien arma el archivo: un Worker, para que la app no se trabe. Si el navegador no puede, lo mismo pero en la página
+function armadorExcel(){
+  let w=null, n=0, parado=false; const pendientes=new Map();
+  const soltar=t=>{ w?.terminate(); w=null; pendientes.forEach(p=>p.mal(new Error(t))); pendientes.clear(); };
+  const pedir=(hacer,datos,pasar=[],avance)=>w?new Promise((ok,mal)=>{ pendientes.set(++n,{ok,mal,avance}); w.postMessage({id:n,hacer,datos},pasar); }):Promise.reject(new Error('sin segundo plano'));
   try{
-    if(document.fonts?.ready) await document.fonts.ready;
-    const out=[];
-    for(const sel of selectores){
-      const el=box.querySelector(sel); if(!el){ out.push(null); continue; }
-      const r=el.getBoundingClientRect();
-      const c=await html2canvas(el,{scale:2,backgroundColor:'#f4f6fb',logging:false,useCORS:true});
-      out.push({png:c.toDataURL('image/png'),w:Math.round(r.width),h:Math.round(r.height)});
+    w=new Worker('js/asistencia-excel.js?v=1'); w.onerror=()=>soltar('sin segundo plano');
+    w.onmessage=({data:m})=>{ const p=pendientes.get(m.id); if(!p) return; if(m.avance) return p.avance?.(...m.avance); pendientes.delete(m.id); m.error?p.mal(new Error(m.error)):p.ok(m.ok); };
+    pedir('preparar').catch(()=>{});
+  }catch(e){ w=null; }
+  return {
+    parar(){ parado=true; soltar('cancelado'); },
+    comprimir:(px,an,al)=>pedir('png',{px,an,al},[px]),
+    async armar(datos,avance){
+      try{ return await pedir('excel',datos,[],avance); }catch(e){ if(parado) throw e; }finally{ soltar('listo'); }
+      await Promise.all([cargarScript('js/lib/exceljs-4.4.0.min.js','ExcelJS'),cargarScript('js/asistencia-excel.js?v=1','armarExcelAsistencia')]);
+      return armarExcelAsistencia(datos,avance);
     }
-    return out;
-  } finally { box.remove(); }
-}
-const xlTexto=h=>String(h||'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"');
-const XL_AZUL='FF1E3A5F';
-function xlCabecera(row){
-  row.eachCell(c=>{ c.font={bold:true,color:{argb:'FFFFFFFF'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:XL_AZUL}}; c.alignment={vertical:'middle',horizontal:'center',wrapText:true}; });
-  row.height=30;
-}
-function xlTitulo(ws,txt,sub,cols){
-  ws.mergeCells(1,1,1,cols); ws.mergeCells(2,1,2,cols);
-  const t=ws.getCell(1,1); t.value=txt; t.font={bold:true,size:16,color:{argb:'FFFFFFFF'}}; t.fill={type:'pattern',pattern:'solid',fgColor:{argb:XL_AZUL}}; t.alignment={vertical:'middle',indent:1};
-  const s=ws.getCell(2,1); s.value=sub; s.font={size:10,color:{argb:'FF475569'}}; s.alignment={indent:1};
-  ws.getRow(1).height=30;
-}
-// Pone una imagen y devuelve la fila siguiente libre (filas de 20 px)
-function xlImagen(wb,ws,img,fila,col=0){
-  if(!img) return fila;
-  const id=wb.addImage({base64:img.png,extension:'png'});
-  ws.addImage(id,{tl:{col,row:fila},ext:{width:img.w,height:img.h},editAs:'oneCell'});
-  return fila+Math.ceil(img.h/20)+2;
+  };
 }
 
 window.exportarAsistencia=async()=>{
   if(!asistCache||!asistCache.filas.length){ alert('Primero carga la asistencia de un mes.'); return; }
-  const btn=document.querySelector('#asistListaVista .rg-hero-btn'), txtBtn=btn?.textContent;
-  if(btn){ btn.disabled=true; btn.textContent='Generando…'; }
-  const focoAntes=agFoco;
-  try{
-    await Promise.all([
-      cargarScript('js/lib/exceljs-4.4.0.min.js','ExcelJS'),
-      cargarScript('js/lib/html2canvas-1.4.1.min.js','html2canvas')
-    ]);
-    const {mes,filas}=asistCache;
-    const [y,mo]=mes.split('-');
-    const nomMes=new Date(parseInt(y),parseInt(mo)-1,1).toLocaleDateString('es-SV',{month:'long',year:'numeric'});
-    const D=agDatos();
-    const wb=new ExcelJS.Workbook(); wb.creator='INNOVA · Registro de Planilla'; wb.created=new Date();
-    const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
-    const plG=D.prom(D.lleg);
-    const kTxt=`Entradas a tiempo: ${pct(D.k.ent-D.k.tarde,D.k.ent)} · Llegada promedio: ${plG===null?'—':agHora(420+plG)} · Llegadas tarde: ${D.k.tarde} · Salidas antes: ${D.k.temp} · Sin marcar: ${D.k.falta}`;
-
-    // ── Hoja: Gráficas del grupo ──
-    const hayDatos=D.fechas.length&&(D.lleg.length||D.k.sal||D.k.falta);
-    const wsG=wb.addWorksheet('Gráficas',{views:[{showGridLines:false}]});
-    wsG.columns=Array.from({length:14},()=>({width:10}));
-    xlTitulo(wsG,`Asistencia · ${nomMes}`,kTxt,14);
-    if(hayDatos){
-      if(btn) btn.textContent='Gráficas…';
-      agFoco='ent';
-      const [kp,rkE,diaE,sem]=await agCapturar(agVistaGrupo(D),900,[':scope>.ag-kpis',':scope>.ag-card:nth-of-type(2)',':scope>.ag-card:nth-of-type(3)',':scope>.ag-grid2>.ag-card:last-child']);
-      agFoco='sal';
-      const [,rkS,diaS]=await agCapturar(agVistaGrupo(D),900,[':scope>.ag-kpis',':scope>.ag-card:nth-of-type(2)',':scope>.ag-card:nth-of-type(3)']);
-      let f=3;
-      for(const img of [kp,rkE,rkS,diaE,diaS,sem]) f=xlImagen(wb,wsG,img,f);
-    }
-
-    // ── Hoja: Mapa del mes (celdas de colores) ──
-    const wsM=wb.addWorksheet('Mapa del mes',{views:[{state:'frozen',xSplit:1,ySplit:4}]});
-    const F=D.fechas, nc=F.length+5;
-    xlTitulo(wsM,`Mapa del mes · ${nomMes}`,'T = llegó tarde · S = salió antes · X = sin marcar · J = ausencia justificada · F = asueto · vacío = a tiempo',nc);
-    wsM.getColumn(1).width=28;
-    F.forEach((_,i)=>{ wsM.getColumn(i+2).width=4.3; });
-    ['Tarde','Salió antes','Sin marcar','Marca olvidada'].forEach((_,i)=>{ wsM.getColumn(F.length+2+i).width=11; });
-    const r3=wsM.getRow(3), r4=wsM.getRow(4);
-    r3.getCell(1).value='Colaborador'; r4.getCell(1).value='';
-    F.forEach((fe,i)=>{ r3.getCell(i+2).value=parseInt(fe.slice(8)); r4.getCell(i+2).value=['D','L','M','M','J','V','S'][new Date(fe+'T12:00:00').getDay()]; });
-    ['Tarde','Salió antes','Sin marcar','Marca olvidada'].forEach((t,i)=>{ r3.getCell(F.length+2+i).value=t; });
-    xlCabecera(r3); r3.height=22;
-    for(let c=1;c<=nc;c++){ const x=r4.getCell(c); x.font={bold:true,size:9,color:{argb:'FF475569'}}; x.alignment={horizontal:'center'}; x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE9EEF6'}}; }
-    const XL_C={ok:['FF10B981',''],tarde:['FFEF4444','T'],temp:['FFF59E0B','S'],aus:['FF8B5CF6','J'],asu:['FF94A3B8','F'],falta:['FFFFFFFF','X']};
-    D.personas.forEach((p,k)=>{
-      const row=wsM.getRow(5+k); row.height=18;
-      row.getCell(1).value=p.nombre; row.getCell(1).font={bold:true};
-      F.forEach((fe,i)=>{
-        const it=p.dias[fe], cell=row.getCell(i+2);
-        cell.alignment={horizontal:'center',vertical:'middle'};
-        if(!it){ cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF8FAFC'}}; return; }
-        const [color,letra]=XL_C[it.c];
-        cell.value=letra||null;
-        cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:color}};
-        cell.font={bold:true,size:9,color:{argb:it.c==='falta'?'FF64748B':'FFFFFFFF'}};
-        const b={style:'thin',color:{argb:'FFFFFFFF'}};
-        cell.border=it.c==='falta'?{top:{style:'dashed',color:{argb:'FF94A3B8'}},bottom:{style:'dashed',color:{argb:'FF94A3B8'}},left:{style:'dashed',color:{argb:'FF94A3B8'}},right:{style:'dashed',color:{argb:'FF94A3B8'}}}:{top:b,bottom:b,left:b,right:b};
-        const d=it.d, notas=[];
-        if(d.entrada) notas.push(`Entrada ${d.entrada.horaStr}`+(d.entrada.estado==='tarde'?` (${fmtMin(d.entrada.minDiff)} tarde${d.entrada.justificado?', justificado':''})`:''));
-        if(d.salida) notas.push(`Salida ${d.salida.horaStr}`+(d.salida.estado==='salida_temprana'?` (${fmtMin(d.salida.minDiff)} antes${d.salida.justificado?', justificado':''})`:''));
-        if(it.c==='aus'&&d.tipoDia) notas.push(d.tipoDia);
-        if(notas.length) cell.note=notas.join('\n');
-      });
-      [p.tarde,p.temp,p.noMarco,p.olvidoMarca].forEach((v,i)=>{ const c=row.getCell(F.length+2+i); c.value=v; c.alignment={horizontal:'center'}; if(v) c.font={bold:true}; });
-    });
-
-    // ── Hoja: Por persona ──
-    const wsP=wb.addWorksheet('Por persona',{views:[{showGridLines:false}]});
-    wsP.columns=Array.from({length:15},()=>({width:10}));
-    xlTitulo(wsP,`Asistencia por persona · ${nomMes}`,'Hora de entrada y de salida de cada día contra la hora oficial (línea punteada).',15);
-    let fp=3;
+  const {mes,filas}=asistCache, [y,mo]=mes.split('-'), D=agDatos();
+  const nomMes=new Date(parseInt(y),parseInt(mo)-1,1).toLocaleDateString('es-SV',{month:'long',year:'numeric'});
+  await conEspera(`Excel de ${nomMes}`,async esp=>{
+    const arm=armadorExcel(); esp.alCancelar=arm.parar;
+    // ── Gráficas: las del grupo y las de cada persona ──
+    const G=await import('./js/asistencia-graficas.js?v=1'); await G.letrasListas();
+    const como={hora:agHora,dif:agDifTxt,hm:hmAsist};
     const orden=[...D.personas].sort((a,b)=>a.nombre.localeCompare(b.nombre));
-    for(let i=0;i<orden.length;i++){
-      const p=orden[i];
-      if(btn) btn.textContent=`Persona ${i+1} de ${orden.length}…`;
-      wsP.mergeCells(fp+1,1,fp+1,15); wsP.mergeCells(fp+2,1,fp+2,15);
-      const n=wsP.getCell(fp+1,1); n.value=p.nombre; n.font={bold:true,size:13,color:{argb:XL_AZUL}};
-      wsP.getRow(fp+1).height=22;
-      const fr=wsP.getCell(fp+2,1); fr.value=xlTexto(agFrase(p)); fr.font={size:10,color:{argb:'FF334155'}}; fr.alignment={wrapText:true,vertical:'top'};
-      wsP.getRow(fp+2).height=30;
-      fp+=3;
-      if(p.dl.length||p.ds.length||p.noMarco){
-        const fechas=Object.keys(p.dias).sort();
-        const [img]=await agCapturar(`<div class="ag-grid">${agDiaPersona(p,fechas,'ent')}${agDiaPersona(p,fechas,'sal')}</div>`,1000,[':scope>.ag-grid']);
-        fp=xlImagen(wb,wsP,img,fp);
-      } else fp+=1;
+    const delGrupo=D.fechas.length&&(D.lleg.length||D.k.sal||D.k.falta)?G.delGrupo(D,como):[], total=delGrupo.length+orden.length;
+    const grupo=[], personas=[];
+    for(const dibujo of delGrupo){
+      if(esp.cancelado) return;
+      esp.paso('Dibujando las gráficas',.05+.6*grupo.length/total);
+      grupo.push(await G.aImagen(dibujo(),arm.comprimir));
+    }
+    for(const p of orden){
+      if(esp.cancelado) return;
+      esp.paso(`Persona ${personas.length+1} de ${orden.length}`,.05+.6*(delGrupo.length+personas.length)/total);
+      personas.push({nombre:p.nombre, frase:sinEtiquetas(agFrase(p)), img:p.dl.length||p.ds.length||p.noMarco?await G.aImagen(G.dePersona(p,como),arm.comprimir):null});
     }
 
-    // ── Hoja: Resumen ──
-    const wsR=wb.addWorksheet('Resumen',{views:[{state:'frozen',ySplit:1}]});
-    wsR.columns=[{header:'Empleado',width:30},{header:'Días tarde',width:11},{header:'Min. tarde',width:11},{header:'Salidas anticipadas',width:13},{header:'Min. anticipados',width:13},{header:'No marcó',width:10},{header:'Marcas olvidadas',width:12},{header:'% entradas a tiempo',width:13},{header:'Llegada promedio',width:12}];
-    filas.forEach(f=>{
-      const p=D.personas.find(x=>x.uid===f.uid);
-      wsR.addRow([f.nombre,f.diasTarde,f.minTarde,f.salidasTemp,f.minTemp,f.noMarco,f.olvidoMarca||0,p&&p.dl.length?Math.round((p.dl.length-p.tarde)/p.dl.length*100)/100:null,p&&p.pl!==null?agHora(420+p.pl):'—']);
-    });
-    xlCabecera(wsR.getRow(1)); wsR.getColumn(8).numFmt='0%';
-    wsR.autoFilter={from:'A1',to:'I1'};
+    // ── Mapa del mes, resumen y detalle ──
+    const nota=({d,c})=>[
+      d.entrada?`Entrada ${d.entrada.horaStr}`+(d.entrada.estado==='tarde'?` (${fmtMin(d.entrada.minDiff)} tarde${d.entrada.justificado?', justificado':''})`:''):'',
+      d.salida?`Salida ${d.salida.horaStr}`+(d.salida.estado==='salida_temprana'?` (${fmtMin(d.salida.minDiff)} antes${d.salida.justificado?', justificado':''})`:''):'',
+      c==='aus'&&d.tipoDia?d.tipoDia:''
+    ].filter(Boolean).join('\n');
+    const mapa=D.personas.map(p=>({nombre:p.nombre, dias:D.fechas.map(fe=>p.dias[fe]?{c:p.dias[fe].c,nota:nota(p.dias[fe])}:null), tot:[p.tarde,p.temp,p.noMarco,p.olvidoMarca]}));
+    const porUid=Object.fromEntries(D.personas.map(p=>[p.uid,p]));
+    const resumen=filas.map(f=>{ const p=porUid[f.uid]; return [f.nombre,f.diasTarde,f.minTarde,f.salidasTemp,f.minTemp,f.noMarco,f.olvidoMarca||0,p?.dl.length?Math.round((p.dl.length-p.tarde)/p.dl.length*100)/100:null,p&&p.pl!==null?agHora(420+p.pl):'—']; });
+    const detalle=filas.flatMap(f=>f.detalle.filter(d=>d.tipo!=='hoy').map(d=>{
+      if(d.tipo==='no_marco') return [f.nombre,d.fecha,'—','','','—','','','No marcó'];
+      if(d.tipo==='justificado') return [f.nombre,d.fecha,'—','','','—','','',d.tipoDia||'Justificado'];
+      return [f.nombre,d.fecha,d.entrada?.horaStr||'—',d.entrada?chipEstado(d.entrada).texto:'',d.entrada?.estado==='tarde'?(d.entrada.minDiff||0):'',
+        d.salida?.horaStr||'—',d.salida?chipEstado(d.salida).texto:'',d.salida?.estado==='salida_temprana'?(d.salida.minDiff||0):'',
+        d.asueto?'Trabajó en asueto':d.olvido?`No marcó la ${d.olvido}${d.olvidoJust?' (justificado)':''}`:''];
+    }));
+    const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—', plG=D.prom(D.lleg);
+    const cifras=`Entradas a tiempo: ${pct(D.k.ent-D.k.tarde,D.k.ent)} · Llegada promedio: ${plG===null?'—':agHora(420+plG)} · Llegadas tarde: ${D.k.tarde} · Salidas antes: ${D.k.temp} · Sin marcar: ${D.k.falta}`;
 
-    // ── Hoja: Detalle día por día ──
-    const wsD=wb.addWorksheet('Detalle',{views:[{state:'frozen',ySplit:1}]});
-    wsD.columns=[{header:'Empleado',width:30},{header:'Fecha',width:12},{header:'Entrada',width:9},{header:'Estado entrada',width:14},{header:'Min. tarde',width:10},{header:'Salida',width:9},{header:'Estado salida',width:14},{header:'Min. antic.',width:10},{header:'Observación',width:16}];
-    filas.forEach(f=>{
-      f.detalle.forEach(d=>{
-        if(d.tipo==='hoy') return;
-        if(d.tipo==='no_marco'){ wsD.addRow([f.nombre,d.fecha,'—','','','—','','','No marcó']); return; }
-        if(d.tipo==='justificado'){ wsD.addRow([f.nombre,d.fecha,'—','','','—','','',d.tipoDia||'Justificado']); return; }
-        const eTarde=d.entrada?.estado==='tarde'?(d.entrada.minDiff||0):'';
-        const sTemp=d.salida?.estado==='salida_temprana'?(d.salida.minDiff||0):'';
-        wsD.addRow([f.nombre, d.fecha, d.entrada?.horaStr||'—', d.entrada?(chipEstado(d.entrada).texto):'', eTarde,
-          d.salida?.horaStr||'—', d.salida?(chipEstado(d.salida).texto):'', sTemp, d.asueto?'Trabajó en asueto':d.olvido?`No marcó la ${d.olvido}${d.olvidoJust?' (justificado)':''}`:'']);
-      });
-    });
-    xlCabecera(wsD.getRow(1)); wsD.autoFilter={from:'A1',to:'I1'};
-
-    const buf=await wb.xlsx.writeBuffer();
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-    a.download=`Asistencia-${nomMes}.xlsx`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  }catch(e){
-    alert('No se pudo generar el Excel: '+e.message);
-  }finally{
-    agFoco=focoAntes;
-    if(btn){ btn.disabled=false; btn.textContent=txtBtn; }
-  }
+    const buf=await arm.armar({nomMes,cifras,fechas:D.fechas,grupo,mapa,personas,resumen,detalle},(t,f)=>esp.paso(t,.65+.33*f));
+    if(!esp.cancelado) bajarExcel(buf,`Asistencia-${nomMes}.xlsx`);
+  });
 };
 
 // ── PROGRAMACIÓN ───────────────────────────────────────
@@ -7086,16 +7168,13 @@ async function initProgramacion(){
   await cargarProgramacionFecha(progFecha);
 }
 
-window.progSub=(cual)=>{
-  ['armar','aus','hist','cat'].forEach(s=>{
-    const btn=$('progSub'+s.charAt(0).toUpperCase()+s.slice(1));
-    const panel=$('prog'+s.charAt(0).toUpperCase()+s.slice(1));
-    if(btn) btn.classList.toggle('active', s===cual);
-    if(panel) panel.style.display = s===cual?'':'none';
-  });
-  if(cual==='cat') renderCatalogos();
-  if(cual==='hist') renderHistorialProg();
-  if(cual==='aus') renderAusencias();
+const VISTAS_PROG={armar:'progArmar',aus:'progAus',hist:'progHist',cat:'progCat'};
+window.progSub=(cual,tocada)=>{
+  Object.keys(VISTAS_PROG).forEach(s=>$('progSub'+s.charAt(0).toUpperCase()+s.slice(1))?.classList.toggle('active', s===cual));
+  const paneles=Object.values(VISTAS_PROG), cargar={cat:renderCatalogos,hist:renderHistorialProg,aus:renderAusencias}[cual];
+  // al abrir la pestaña Programación esto corre dentro de su propio cambio de vista: ese no se interrumpe
+  if(tocada) cambiarVista(paneles,VISTAS_PROG[cual],cargar,tocada);
+  else{ paneles.forEach(v=>{ $(v).style.display=v===VISTAS_PROG[cual]?'':'none'; }); cargar?.(); }
 };
 
 // ── ARMAR PROGRAMACIÓN ──
@@ -7107,7 +7186,8 @@ window.progSub=(cual)=>{
 // Si la carga falla, el tablero sigue bloqueado (guardar ahí borraría lo que sí hay en la base).
 async function cargarProgramacionFecha(fecha){
   const n=++progCargaN;
-  progFecha=fecha; progCargando=true; bloquearTableroProg(true); estadoGuardadoProg('carga');
+  progFecha=fecha; progCargando=true; bloquearTableroProg(true);
+  const aviso=setTimeout(()=>{ if(n===progCargaN) estadoGuardadoProg('carga'); },250);   // si llega enseguida, ni se nota
   try{
     const [prog,users]=await Promise.all([
       obtenerProgramacion(db,{ref,get},fecha),
@@ -7122,12 +7202,12 @@ async function cargarProgramacionFecha(fecha){
     progEmpleados = users.filter(u=>u.role==='empleado'&&(u.activo===true||u.activo==='true'));
     await cargarAusentesProg(fecha);
     if(n!==progCargaN) return;
-    progCargando=false; estadoGuardadoProg(prog?.actualizado?'guardadoAntes':'',prog?.actualizado);
+    clearTimeout(aviso); progCargando=false; estadoGuardadoProg(prog?.actualizado?'guardadoAntes':'',prog?.actualizado);
     renderArmar(); bloquearTableroProg(false);
     escucharProgEnVivo(fecha);
   }catch(e){
     if(n!==progCargaN) return;
-    console.warn('[programación] no se pudo cargar', fecha, e);
+    clearTimeout(aviso); console.warn('[programación] no se pudo cargar', fecha, e);
     estadoGuardadoProg('errorCarga',e);
   }
 }
@@ -8423,7 +8503,7 @@ window.eliminarCampaniaUI=async()=>{
 let phDatos={}, phSel=null;
 async function renderHistorialProg(){
   const cont=$('progHistBody');
-  cont.innerHTML='<div class="spin"></div>';
+  cargando(cont);
   const snap=await get(ref(db,'programaciones'));
   phDatos=snap.exists()?snap.val():{};
   const fechas=Object.keys(phDatos).filter(f=>phDatos[f]&&(phDatos[f].grupos||[]).length).sort((a,b)=>b.localeCompare(a));
@@ -8595,7 +8675,7 @@ window.guardarAusenciaUI=async()=>{
 async function renderAusencias(){
   const cont=$('ausLista');
   if(!cont) return;
-  cont.innerHTML='<div class="spin"></div>';
+  cargando(cont);
   const users=await getUsers();
   const empleados=users.filter(u=>u.role==='empleado');
   const hoy=today();
@@ -8713,7 +8793,7 @@ window.reiniciarDispositivo=async(uid,nombre)=>{
 window.guardarSedePropiaAdmin=async(sede)=>{
   if(!await enviarCambio(update(ref(db,`users/${me.id}`),{sede}))) return;
   me.sede=sede;
-  localStorage.setItem('innova_session',JSON.stringify(me));
+  guardarSesion(me);
   await renderMarcajeCard();
   pintarMiMarcajeCard();
 };
@@ -8738,7 +8818,7 @@ window.cargarMiMarcaje=async()=>{
   if(!l||!mes) return;
   $('adPerfilMarcajeLbl').textContent=mesLabel(mes);
   const next=$('adPerfilMarcajeNext'); if(next) next.disabled=mes>=mesActualStr();
-  l.innerHTML='<div class="spin"></div>';
+  cargando(l);
   try{
     const marcs=await obtenerMarcajesMes(db,{ref,get},me.id,mes);
     if(($('adPerfilMarcajeMes')?.value)!==mes) return;
@@ -8757,7 +8837,7 @@ window.cargarMiMarcaje=async()=>{
 window.toggleAuditoria=async()=>{
   const cont=$('auditoriaResult'); if(!cont) return;
   if(cont.style.display!=='none'){ cont.style.display='none'; return; }
-  cont.style.display=''; cont.innerHTML='<div class="spin"></div>';
+  cont.innerHTML=''; cont.style.display=''; cargando(cont);
   try{
     const [regs,users]=await Promise.all([getAllRegs(),getUsers()]);
     const porId=Object.fromEntries(users.map(u=>[u.id,u]));
@@ -8879,12 +8959,24 @@ window.closeModal=id=>$(id).classList.remove('open');
 document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
 // Al abrir una ventana tipo hoja: dibuja las opciones en tarjetas y marca los atajos de fecha
 // (las ventanas se crean al iniciar sesión, por eso se observa todo el documento)
-new MutationObserver(cambios=>cambios.forEach(c=>{
-  const m=c.target;
-  if(!m.classList?.contains('sx-mo')||!m.classList.contains('open')||/\bopen\b/.test(c.oldValue||'')) return;
-  sxPintarOps(m);
-  m.querySelectorAll('.he-chips[data-fecha]').forEach(x=>sxMarcarFecha(x.dataset.fecha));
-})).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class'],attributeOldValue:true});
+new MutationObserver(cambios=>{
+  let ventana=false;
+  cambios.forEach(c=>{
+    const m=c.target;
+    if(m.classList?.contains('mo')||m.classList?.contains('us-sheet')) ventana=true;
+    if(!m.classList?.contains('sx-mo')||!m.classList.contains('open')||/\bopen\b/.test(c.oldValue||'')) return;
+    sxPintarOps(m);
+    m.querySelectorAll('.he-chips[data-fecha]').forEach(x=>sxMarcarFecha(x.dataset.fecha));
+  });
+  if(ventana) fondoQuieto();
+}).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class'],attributeOldValue:true});
+// En el teléfono, con una ventana abierta lo de atrás no se desliza (body.con-ventana en css/styles.css). Es una marca y no
+// un html:has(…) en el CSS: con esa regla el navegador revisaba los estilos de toda la página cada vez que algo cambiaba
+function fondoQuieto(){
+  const si=!!document.querySelector('.mo.open,.rm-card,.pn-capa,.esp,.us-sheet.on'), b=document.body.classList;
+  if(b.contains('con-ventana')!==si) b.toggle('con-ventana',si);
+}
+new MutationObserver(fondoQuieto).observe(document.body,{childList:true});
 document.addEventListener('change',e=>{ if(e.target.type==='date'&&e.target.id) sxMarcarFecha(e.target.id); });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.mo.open').forEach(m=>m.classList.remove('open'));if($('nvPan'))cerrarNovedades();}});
 

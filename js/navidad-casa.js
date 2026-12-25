@@ -396,10 +396,12 @@ window.__nvCasa=function(capa){
     casita:function(){ var c=C?.casita; if(!c) return null; var b=base(); return {x:c.cx+b.left,y:c.base-c.h*1.05+b.top,w:c.w}; },
     suelo:function(){ var b=base(); return C?.masc?C.masc.pies-6+b.top:null; }
   };
-  function rc(e,base){ var r=e.getBoundingClientRect(); var l=r.left-base.left, t=r.top-base.top; return {l:l,t:t,r:l+r.width,b:t+r.height,w:r.width,h:r.height,cx:l+r.width/2,cy:t+r.height/2}; }
+  // Lo que le falta subir a la tarjeta mientras aparece (.lg-anim): sin restarlo, la escena se dibuja corrida y luego brinca
+  function subida(e){ var d=0; for(var a=e&&e.closest?.('.lg-anim');a;a=a.parentElement?.closest('.lg-anim')){ var t=getComputedStyle(a).transform; if(t&&t!=='none') d+=new DOMMatrixReadOnly(t).m42; } return d; }
+  function rc(e,base){ var r=e.getBoundingClientRect(); var l=r.left-base.left, t=r.top-base.top-subida(e); return {l:l,t:t,r:l+r.width,b:t+r.height,w:r.width,h:r.height,cx:l+r.width/2,cy:t+r.height/2}; }
   function medir(){ var base=capa.getBoundingClientRect(), q=function(s){ var e=ls.querySelector(s); return e&&e.offsetWidth?rc(e,base):null; };
     if(!q('.login-logo')||!q('.login-brand')||!q('.login-form')) return null;
-    var masc=q('.nv-mascota'); if(masc){ var pies=0; ls.querySelectorAll('.nv-mascota [id="foot-left"],.nv-mascota [id="foot-right"]').forEach(function(e){ var r=e.getBoundingClientRect(); if(r.height) pies=Math.max(pies,r.bottom-base.top); }); masc.pies=pies||masc.b; }   // el dibujo trae aire bajo los pies: se lee dónde pisa (sin tocar la mascota)
+    var masc=q('.nv-mascota'); if(masc){ var pies=0; ls.querySelectorAll('.nv-mascota [id="foot-left"],.nv-mascota [id="foot-right"]').forEach(function(e){ var r=e.getBoundingClientRect(); if(r.height) pies=Math.max(pies,r.bottom-base.top-subida(e)); }); masc.pies=pies||masc.b; }   // el dibujo trae aire bajo los pies: se lee dónde pisa (sin tocar la mascota)
     return {W:Math.round(capa.clientWidth),H:Math.round(capa.clientHeight),pc:capa.clientWidth>=760,logo:q('.login-logo'),marca:q('.login-brand'),f:q('.login-form'),masc:masc,pie:ls.querySelector('.login-form .login-footer')?null:q('.login-footer')}; }
   function armar(){ if(parado||!capa.isConnected) return; var M=medir(); if(!M||!M.W||!M.H) return;
     var fi=[M.W,M.H,Math.round(M.f.t),M.masc?[Math.round(M.masc.l),Math.round(M.masc.t),Math.round(M.masc.w),Math.round(M.masc.pies)].join(','):'-'].join('|'); if(fi===firma) return; firma=fi;

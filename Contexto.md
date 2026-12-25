@@ -47,7 +47,7 @@ técnicos y comerciales de INNOVA.
     La app ya **no descarga** la lista de usuarios ni los PIN.
   - Funciones: `login`, `cambiarPin` (el propio usuario), `guardarUsuario` (admin crea/edita,
     PIN opcional al editar), `migrarPines` (se llama sola una vez por teléfono al entrar un admin).
-  - Los PIN viven en `pins/{uid}` = `{hash, salt}` (sha256(salt+pin)). Los del formato viejo
+  - Los PIN viven en `pins/{uid}` = `{hash, salt, actualizado, anteriores}` (sha256(salt+pin)). Los del formato viejo
     (`users/{uid}/pin` con salt `INNOVA_SALT_2025_`, o `pins_viejos/{uid}`) se convierten al
     primer login correcto. `pins`, `pins_viejos` y `seguridad_intentos` no los debe leer la app.
   - **PIN demasiado fáciles (dic 2026)**: `functions/pin.js` (`pinDebil`) los reconoce: mismo número (1111), seguidos
@@ -64,12 +64,49 @@ técnicos y comerciales de INNOVA.
     ya está apartado: "Ese usuario ya existe"; un apartado de más de 1 min se ignora). Si aun así
     hubiera dos fichas con el mismo usuario, `login` usa la activa (`usuarioPorNombre`), así que
     desactivar la copia nunca deja a nadie afuera. `creando_usuario` tampoco lo lee la app.
-  - La sesión guardada (`innova_session`) solo vale si además hay sesión de Firebase Auth con el
-    mismo uid; si no, pide entrar de nuevo ("La app se actualizó").
+  - La sesión guardada (`planilla_session`, ver «Una dirección, varias apps») solo vale si además hay sesión de
+    Firebase Auth con el mismo uid; si no, pide entrar de nuevo ("La app se actualizó").
+  - **Una dirección, varias apps (dic 2026, `js/acceso.js`)**: Planilla, STC-innova y NetTracker viven en
+    `alexgf004-maker.github.io`. Para el navegador son **un solo sitio**: comparten `localStorage`, contraseñas guardadas
+    y cachés. Por eso a los técnicos les salía «PIN incorrecto» con el PIN que rellenaba el navegador:
+    - Planilla y STC guardaban su sesión con el mismo nombre (`innova_session`): entrar a una sacaba de la otra. Planilla
+      usa `planilla_session` y solo borra `innova_session` si es suya (tiene `id` y no `uid`). `leerSesion` pasa la sesión
+      vieja al nombre nuevo y, una sola vez por teléfono, recupera a quien STC ya había sacado.
+    - Chrome guarda un PIN por usuario **y sitio**: entrar a STC cambiaba el de Planilla. Planilla se guarda como
+      `carlos.perez (Planilla)`. Ese nombre va en un campo oculto con `autocomplete="username"` (`loginIdent`,
+      `maintIdent`), que nadie escribe; el que se ve lleva `autocomplete="off"`. Chrome prefiere lo que la persona
+      escribió sobre lo que pone el código, así que la marca **no** se puede poner en el campo visible.
+    - Al cambiar el PIN (obligado o en Mi Perfil) y al entrar con uno escrito a mano, `recordarEnNavegador` le pasa el PIN
+      bueno al navegador: Chrome corrige el que tenía sin preguntar, aunque la persona ignore el aviso.
+    - Regla: las claves nuevas de `localStorage` empiezan con `planilla_`. Si algún día se usan cachés, borrar solo las
+      propias (los service workers de STC y NetTracker borran **todas** las del sitio al activarse).
+  - **El login explica por qué no entra** (`avisoNoEntra`): el servidor contesta siempre «Usuario o PIN incorrecto» y además
+    `{quedan}` (intentos) o `{anterior:{hasta,por}}` si es un PIN que esa persona ya cambió. `guardarPin` conserva los
+    últimos 3 (`anteriores`, cifrados igual) solo para eso; un PIN anterior no acerca al bloqueo (`devolverIntento`). Lo
+    que rellenó el navegador y no sirvió se borra del campo; lo que escribió la persona, no.
+  - **Si se corta la señal al guardar el PIN nuevo**, la app vuelve a mandar lo mismo y el servidor entra si ya estaba
+    guardado. Si el nuevo no coincide cuenta como fallo normal: sin eso, con un PIN viejo conocido se podría adivinar el
+    de ahora sin límite.
+  - **Campos de PIN nuevo**: son `type="text"` tapados con CSS (`PIN_TAPADO`, `.pin-tapado`), no `type="password"`: ahí
+    Chrome ofrecía inventar una contraseña con letras y símbolos, que no sirve como PIN. Para vaciarlos, taparlos o
+    destaparlos: `taparPin`, nunca `type='password'` a mano (lo revisa `tests/pin.test.mjs`). La mascota se tapa los ojos
+    con los dos tipos de campo (`privateField`).
+  - El login y el ingreso de mantenimiento son `<form>` de verdad (los navegadores los reconocen) **sin `name`** en los
+    campos: así nada puede terminar en la dirección. Un ingreso a la vez (`unIngreso`, «Entrando…»): antes cada toque era
+    un intento.
   - **Límite de intentos del PIN** (5 por usuario cada 15 min): `apartarIntento` anota el intento **antes** de revisar el
     PIN, en una sola transacción, y lo borra si era correcto. No volver a «revisar y anotar después»: con muchas
     solicitudes a la vez el límite no frenaba nada (dic 2026). Un PIN nuevo puesto por el admin quita el bloqueo.
   - Firebase App Check con reCAPTCHA v3 (site key `6Lfd1bMsAAAAAGk4puMSgSLebxVqffk-qsouUIie`).
+    - **Nunca esperar sin límite (dic 2026, `js/verificacion.js`)**: la base no se conecta hasta tener la clave de App Check,
+      y Firebase no reintenta ni avisa si un archivo de Google no baja. Con mala señal bastaba una falla para quedarse en
+      la pantalla del logo hasta cerrar la app. `reintentarVerificacion()` (antes de `initializeAppCheck`) lo vuelve a pedir
+      e `insistir()` vuelve a preguntar si Google no contesta.
+    - Al llamar una función (`fns.contextProvider`) la app espera esa clave 4 s como máximo (después decide el servidor) y
+      no espera la identificación de las notificaciones: con los avisos activados, si fallaba, la solicitud nunca salía.
+    - `#bootScreen` avisa a los 9 s («Hay poca señal») y, si faltó un archivo de la app, recarga sola hasta 3 veces. Ese
+      script no depende de ningún archivo (va en `index.html`, sin `type="module"`).
+    - La copia local de pruebas va sin App Check; para probar esto hay que dejarlo e imitar a Google.
 
 ---
 
@@ -87,9 +124,16 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /js/programacion.js    → catálogos de campañas/vehículos, CRUD, guardado de programación
 /js/musica.js          → música de fondo (login y app): subida del admin, caché en el teléfono, botón de silencio
 /js/avisos.js          → avisos al celular (notificaciones): activar/apagar/probar, token del teléfono
-/js/lib/               → librerías de Excel e imágenes (xlsx, exceljs, html2canvas), se cargan solo al exportar. Van en la
-                         propia app y no desde un servidor ajeno; versiones y origen en js/lib/LEEME.md
-/tests/                → pruebas (`node --test tests/*.cjs tests/*.mjs`): asistencia, horas extra, calculadora, PIN, temas
+/js/acceso.js          → lo que el teléfono guarda para entrar: la sesión y el PIN en el navegador
+/js/verificacion.js    → App Check con mala señal: reintentar y no esperar sin límite
+/js/pin.js             → PIN demasiado fáciles (la misma regla que functions/pin.js)
+/js/espera.js          → lo que se ve mientras algo tarda: ventanita con avance (Excel) y ruedita tranquila (listas)
+/js/asistencia-graficas.js → dibuja las gráficas del Excel de asistencia en un lienzo fuera de la pantalla
+/js/asistencia-excel.js    → arma ese Excel en segundo plano (Web Worker; si el navegador no puede, en la página)
+/js/lib/               → librerías de Excel (xlsx, exceljs), se cargan solo al exportar. Van en la propia app y no
+                         desde un servidor ajeno; versiones y origen en js/lib/LEEME.md
+/tests/                → pruebas (`node --test tests/*.cjs tests/*.mjs`): asistencia, horas extra, calculadora, PIN,
+                         sesión, App Check y temas
 /sw.js                 → service worker: solo muestra los avisos y abre la app al tocarlos (no guarda caché)
 /manifest.json, /icono-*.png → app instalable (pantalla de inicio); en iPhone los avisos lo necesitan
 /functions/            → servidor (Cloud Functions): login/PIN (index.js) y avisos (avisos.js)
@@ -178,7 +222,7 @@ de `.validate`** o la base lo rechaza.
 - **Vínculo de dispositivo anti-fraude**: cada empleado queda vinculado a un
   `dispositivoId` (UUID en localStorage); si marca desde otro equipo se bloquea. El admin
   puede reiniciar el vínculo.
-- **Sesión** en localStorage (el empleado sigue logueado aunque cierre la app).
+- **Sesión** en localStorage (`planilla_session`; el empleado sigue logueado aunque cierre la app o entre a STC).
 - **Cierre de mes automático**: a partir del día 1 del mes siguiente, el mes anterior
   queda de solo lectura (`mesCerrado`).
 - **Calculadora**: solo cálculo en pantalla, no guarda nada en Firebase. Tramos de renta
@@ -251,10 +295,15 @@ de `.validate`** o la base lo rechaza.
   Un `<select class="sx-oculto">` se muestra como tarjetas en su `.sx-ops[data-for]` (`sxPintarOps`,
   se redibuja solo al abrir la ventana). Los atajos de fecha son `.he-chips[data-fecha]` + `sxFecha`.
   Si agregas una ventana nueva, usa ese mismo patrón.
-- **Excel de Asistencia** (`exportarAsistencia`): usa ExcelJS + html2canvas (en `js/lib`, se cargan solo al
-  exportar; el resto de exports sigue con SheetJS, `prepararExcel`). Hojas: Gráficas (capturas de las tarjetas del
-  grupo con `agCapturar`), Mapa del mes (celdas de colores con letra T/S/X/J/F y nota con las horas),
-  Por persona (frase + gráficas de entrada/salida), Resumen y Detalle.
+- **Excel de Asistencia** (`exportarAsistencia`): la página prepara los datos, `js/asistencia-graficas.js` dibuja las
+  gráficas en un lienzo que nunca entra a la página y `js/asistencia-excel.js` (Web Worker) las comprime y arma el
+  archivo con ExcelJS. Hojas: Gráficas, Mapa del mes (celdas de colores con letra T/S/X/J/F y nota con las horas), Por
+  persona (frase + gráficas de entrada/salida), Resumen y Detalle. **Nunca volver a fotografiar la página**: antes se
+  metían cajas de 900 px en `<body>` y html2canvas copiaba la app entera por cada foto; en el teléfono la pantalla se
+  encogía y se congelaba 1–3 s por persona. Si cambia una gráfica de la app (`agVistaGrupo`, `agDiaPersona`,
+  `agSemana`), cambiar también su dibujo. Los demás Excel siguen con SheetJS.
+- **Ventanita de espera** (`conEspera` + `js/espera.js`): todo Excel la usa. Dice por dónde va, se puede cancelar, avisa
+  «Excel listo» y, si falla, lo dice ahí mismo con «Volver a intentar». Mientras está abierta, otro toque no hace nada.
 
 ---
 
@@ -582,7 +631,7 @@ espejo, unos pocos MB. Medición y comparación de pantallas antes/después en l
     asoma por detrás de ella con el ceño fruncido, niega con la mano y dice «Mmm… ese PIN no es» (SVG
     `.nvc-login-santa` dentro de la tarjeta; ojo: necesita `html.nav-casa #loginScreen .login-form>…{position:absolute}`
     porque `.nav-casa .login-form>:not(.nv-extra)` pone `position:relative`). Al entrar: Santa sale de la esquina de
-    abajo, saluda y dice «¡Hola, <primer nombre>!» (de `innova_session`), guiña y se va (`.nvc-bienvenida-santa`, fijo,
+    abajo, saluda y dice «¡Hola, <primer nombre>!» (de `planilla_session`), guiña y se va (`.nvc-bienvenida-santa`, fijo,
     sin bloquear toques). Movimiento reducido: sin escenas. El 24 de dic el listón y el moño quedan dentro de la tarjeta
     de galleta.
   - **«¡Listo, guardado!» de Navidad en casa: «Enciende el árbol», con la mascota de protagonista** (13 nov 2026;
@@ -624,7 +673,7 @@ espejo, unos pocos MB. Medición y comparación de pantallas antes/después en l
     con el motor de `navidad-casa.js` (expuesto como `window.__nvMotor`). En PC, si sobra margen, la casita y el árbol
     van en los márgenes. Cordón de foquitos encendido arriba del contenido (clases propias `.nvc-guirnalda/.nvc-luz`
     para no chocar con la historia de la mascota). Encabezados rojo terciopelo con gorrito de Santa y la botita con
-    el primer nombre de quien entró (de `innova_session`). Cada 40–70 s Santa y sus renos cruzan con estela dorada en
+    el primer nombre de quien entró (de `planilla_session`). Cada 40–70 s Santa y sus renos cruzan con estela dorada en
     su propio lienzo `.nvc-santa` (z-index 90: encima del contenido, debajo de la barra; sin bloquear toques). Para
     probar: `__nvcSanta()` en la consola. Rendimiento: paisaje pintado una vez (y al cambiar tamaño o pantalla); la
     capa viva (luces, nieve, Santa) a ~30 cps solo con una pantalla de adentro a la vista; movimiento reducido: quieto
@@ -898,9 +947,8 @@ Los colores de estado (verde a tiempo, rojo tarde, etc.) no se tocan en los tema
     (`.nvc-santa`) solo se muestra mientras Santa vuela; la nieve `.nv-amb` no sale cuando ya está el «Valle nevado».
   - Lienzos a 30 cuadros por segundo y resolución tope ≤1.5× (la pólvora de Año Nuevo iba a 60 y 1.5×: ahora 30 y
     1.25×). La mecha del botón de Año Nuevo se mueve con `transform` (usaba `left`).
-  - **Entrada limpia** (`entradaConTema` en index.html + `html.nv-entrando`): al abrir la app con Navidad, el contenido
-    espera a que los módulos terminen de decorar (220 ms sin cambios, tope 1.3 s) y aparece de una vez; antes se veía
-    la app normal, luego la Navidad encima y luego las luces («se abre un tema sobre otro»).
+  - **Entrada limpia**: ver «App fluida» (vale para todos los temas y sin tema). Los adornos se ponen en el mismo cuadro
+    en que aparece el encabezado (los módulos `*-dentro.js` decoran sin esperar cuando `falta()`).
   - Resultado (×4, app quieta, ocupado %): Pre login 86→76, Pre adentro 76→~68, Casa login 80→65, Año login 99→97
     (34→44 cps; a ×2: 77→58 %). Con la app en reposo (25 s sin tocar) todo lo nuestro queda en 0 %.
   - **La mascota** (green-actor/navidad-companero, de Codex; cambios mínimos autorizados por la usuaria): animaba a 60 cps
@@ -961,9 +1009,10 @@ del tema se quita todo; no toca la mascota). Estilos en `css/temas/navidad.css` 
   de luces solo le pone `position:relative` a contenedores sin posición propia (`fijar()`).
 - El contenido también va vestido: Guardar en rojo terciopelo con acebo, «Marcar entrada» verde pino, «Hoy» en rojo,
   campos crema con costura, cajas del Dashboard en verde, rojo, azul noche y dorado con su ícono; el «HOY» del Dashboard se lee.
-- Cuidado: el módulo escucha cambios con MutationObserver y **nunca** redibuja en el mismo instante (siempre con
-  `setTimeout`): redibujar de inmediato al cambiar una clase de `<html>` hacía un ciclo con otros módulos y congelaba la app.
-  No escucha cambios de `style` (la mascota los cambia sin parar). Las luces son SVG con brillo por opacidad (CSS); se
+- Cuidado: el módulo escucha cambios con MutationObserver y **nunca** redibuja desde ahí: lo deja para 120 ms después, o
+  para el siguiente cuadro (una vez por cuadro) si cambió la pestaña o si la app volvió a pintar el bloque donde iba una
+  tira (`faltaTira()`). Redibujar de inmediato al cambiar una clase de `<html>` hacía un ciclo con otros módulos y
+  congelaba la app. No escucha cambios de `style` (la mascota los cambia sin parar). Las luces son SVG con brillo por opacidad (CSS); se
   pausan en reposo y con movimiento reducido quedan fijas. Cada capa SVG tiene sus propios degradados (ids únicos).
 
 ### Sorpresas escondidas de Navidad (`js/navidad-sorpresas.js`)
@@ -1160,6 +1209,39 @@ Seguridad, funcionamiento y estética, probados en una copia local con emuladore
   pestañas del técnico tienen que caber en 360 px.
 - Todo campo lleva `<label for>` o `aria-label`.
 - Año Nuevo: el cielo no dibuja estrellas ni luces encima de textos ni botones (`zonasTexto` en `js/navidad-ano-dentro.js`).
+
+### App fluida (25 dic 2026)
+Queja: «que la app se vea fluida, que no se vean errores». Se filmó cada botón en tamaño de teléfono y se quitó lo que
+parpadeaba, brincaba o se armaba por pedazos. Cómo funciona ahora (casi todo en `index.html`, junto a `screen()`):
+
+- **Entrar y reabrir** (`entrarSuave`): la pantalla de antes (logo o login) se queda encima (`.encima`) hasta que la de
+  adentro está completa, y se funde. Lo que pinte algo al abrir se anota con `alAbrir(promesa)`; si no, aparece tarde y
+  empuja lo demás. Espera 1.6 s como máximo: con poca señal entra igual y lo que falta deja su hueco (`.armando`,
+  `.hueco`). Lo que abra ventanas al entrar espera `entradaLista` y revisa `hayEncima()`. Solo puede haber una
+  `.screen.active` (los temas la buscan así).
+- **Lo que se lee al entrar se pide junto, no en fila** (la ficha con el cierre de sesión general; suspensión, historial,
+  asueto y programación en el formulario): con señal de celular cada pregunta a la base son 0.15 s o más, y eran ocho
+  seguidas.
+- **Los adornos de los temas** decoran en el instante en que la app avisa con el evento `innova:vista` (`seVe()`): cambió
+  la vista, o ya llegó todo al entrar (`detail.armada`). Lo demás lo miran una vez por cuadro, nunca en cada cambio de la
+  página: con el tema puesto eso trababa los teléfonos medianos.
+- **Nada de `html:has(…)` ni `body:has(…)` en el CSS**: con una sola de esas reglas el navegador revisa los estilos de
+  toda la página (2,300 elementos) cada vez que algo cambia. La pantalla en que se está va en `body[data-pantalla]` (lo
+  pone `screen()`) y si hay una ventana abierta, en `body.con-ventana` (lo pone `fondoQuieto()`).
+- **Antes del logo** (`html.abre`, lo quita `screen()`): la página ya trae el fondo del tema; antes salía un cuadro casi blanco.
+- **Pestañas** (`cambiarVista`): primero se pinta el botón marcado y hasta el siguiente cuadro se cambia lo demás (todo
+  junto, un teléfono mediano tardaba 0.3 s en dar señales); la primera vez, el contenido cambia cuando ya está dibujado
+  (o a los 200 ms). Los botones pasan `1` como último dato (`tocada`); llamadas desde el código, sin él.
+- **Listas que cargan** (`cargando(el)`): deja lo que se veía y pone la ruedita solo si pasa un cuarto de segundo; a los
+  5 s dice que hay poca señal. No escribir `<div class="spin">` a mano antes de leer.
+- **Quitar algo de la página** (`quitar(el)`): se desvanece. **Avisos que abren espacio** (`conAlto`): empujan suave.
+- **Ventanas** (`.mo`): solo poner o quitar `open`; entran y salen solas. Con una abierta, lo de atrás no se desliza (táctil).
+  Los desenfoques de pantalla completa van solo en computadora.
+- **Nada puede ensanchar la página**: el teléfono encoge toda la pantalla. `#employeeScreen` y `#adminScreen` llevan
+  `overflow-x:clip`; lo que se mida o dibuje aparte, en un lienzo que no esté en la página.
+- **Escenas del login**: miden la tarjeta sin su animación de entrada (`subida()`) y antes de dibujarse (`encuadrar`).
+
+Al agregar algo: tocarlo en tamaño de teléfono, con y sin tema, y mirar el **movimiento**, no solo cómo queda.
 
 ---
 

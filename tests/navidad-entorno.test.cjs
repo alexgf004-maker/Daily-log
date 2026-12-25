@@ -156,7 +156,8 @@ test('el globo se ancla por encima de la cabeza y la punta apunta a ella',()=>{
  const f=dialogueFixture();f.dialogue.destroy();
  f.parent.getBoundingClientRect=()=>({left:0,top:0,width:320,height:568});
  f.mount.querySelector=()=>({querySelector:()=>({getBoundingClientRect:()=>({left:240,top:440,width:50,height:58})})});
- f.document.createElement=()=>{const n=new Node();n.getBoundingClientRect=()=>({width:200,height:35});n.remove=()=>{};return n;};
+ // El globo aparece con un rebote (crece desde .7): cuenta su tamaño final, no el de ese momento, o se sale de la pantalla.
+ f.document.createElement=()=>{const n=new Node();n.offsetWidth=200;n.offsetHeight=35;n.getBoundingClientRect=()=>({width:140,height:24.5});n.remove=()=>{};return n;};
  let expression=null;const d=f.ctx.NavidadEntorno.createDialogue(f.mount,{container:()=>f.parent,stage:()=> 'pre',express:e=>expression=e});d.say('pre');const node=f.parent.children[0];
  assert.ok(parseFloat(node.style.top)+35<440);assert.ok(parseFloat(node.style.left)+200<=310);
  assert.ok(Math.abs(parseFloat(node.style.left)+parseFloat(node.values['--nv-cola-x'])+6-265)<1);
