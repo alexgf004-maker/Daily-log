@@ -103,6 +103,17 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
 .btn-login:hover{box-shadow:0 14px 28px -10px rgba(37,99,235,.85)}
 .btn-login:active{transform:scale(.98)}
 .btn-login:active svg{transform:translateX(3px)}
+/* Entrando: el botón gira y no se puede volver a tocar (cada toque era un intento más) */
+.lg-gira{display:none;width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:lgGira .7s linear infinite;flex-shrink:0}
+@keyframes lgGira{to{transform:rotate(360deg)}}
+.btn-login.cargando{pointer-events:none;cursor:default}
+.btn-login.cargando>.lg-gira{display:block}
+.btn-login.cargando>svg{display:none}
+.mt-adm-btn.cargando{pointer-events:none;opacity:.7}
+/* El usuario como lo guarda el navegador, «carlos.perez (Planilla)»: el navegador lo lee y lo rellena, nadie lo ve (js/acceso.js) */
+input.lg-ident{position:absolute!important;left:0!important;bottom:0!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;border:0!important;opacity:0!important;pointer-events:none!important}
+/* PIN nuevo: se tapa con CSS y no con type=password, para que el navegador no ofrezca inventar una contraseña */
+.pin-tapado{-webkit-text-security:disc}
 .login-footer{margin:22px auto 0;max-width:300px;text-align:center;font-size:12px;line-height:1.5;color:rgba(255,255,255,.55)}
 @media (prefers-reduced-motion:reduce){.lg-anim,.login-logo::before{animation:none}}
 
@@ -213,6 +224,12 @@ tbody tr:hover td{background:var(--bluelt)}
 .fr .fg{margin-bottom:0;flex:1;min-width:120px}
 .he-box{background:var(--bluelt);border-radius:var(--r);padding:14px;margin-top:12px;border:1px solid var(--bluemid)}
 .spin{width:22px;height:22px;border:2px solid var(--gray200);border-top-color:var(--blue);border-radius:50%;animation:sp .6s linear infinite;margin:24px auto}
+/* Aviso de poca señal en la pantalla del logo (todas tienen fondo oscuro) */
+.boot-lento{position:absolute;left:0;right:0;bottom:max(9vh,env(safe-area-inset-bottom));z-index:5;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 24px;text-align:center;color:#fff;font-family:var(--sans);animation:bootLento .4s ease both}
+.boot-lento b{font-size:16px;font-weight:800}
+.boot-lento span{font-size:13.5px;color:rgba(255,255,255,.82)}
+.boot-lento button{margin-top:12px;min-height:44px;padding:0 22px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;font:700 14px var(--sans);cursor:pointer}
+@keyframes bootLento{from{opacity:0;transform:translateY(8px)}}
 .boot-spin{width:26px;height:26px;border:2.5px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp .6s linear infinite}
 .maint-ring{width:64px;height:64px;border-radius:50%;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.25);display:flex;align-items:center;justify-content:center;margin:0 auto;animation:maintPulse 2.4s ease-in-out infinite}
 @keyframes maintPulse{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.22)}50%{box-shadow:0 0 0 12px rgba(74,222,128,0)}}

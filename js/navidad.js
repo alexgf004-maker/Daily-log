@@ -340,7 +340,7 @@
         antes=ahora; }).observe(ls,{attributes:true,attributeFilter:['class']});
     }
     // primer nombre de quien acaba de entrar (de la sesión); si no, el del usuario recordado
-    function nombreSesion(){ try{ var m=JSON.parse(localStorage.getItem('innova_session')||'null'); var t=((m&&(m.nombre||m.username))||'').trim().split(/[\s.]+/)[0].replace(/[^a-záéíóúñü]/gi,''); if(t) return t.charAt(0).toUpperCase()+t.slice(1).toLowerCase(); }catch(e){} return nombre(); }
+    function nombreSesion(){ try{ var m=JSON.parse(localStorage.getItem('planilla_session')||'null'); var t=((m&&(m.nombre||m.username))||'').trim().split(/[\s.]+/)[0].replace(/[^a-záéíóúñü]/gi,''); if(t) return t.charAt(0).toUpperCase()+t.slice(1).toLowerCase(); }catch(e){} return nombre(); }
     // al entrar: una guirnalda de foquitos se enciende arriba y caen copos, menos de un segundo
     function bienvenida(){
       var b=document.createElement('div'); b.className='nv-extra nv-bienvenida'; b.setAttribute('aria-hidden','true');

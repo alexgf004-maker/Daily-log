@@ -31,7 +31,7 @@
 
   function activo(){ return document.documentElement.classList.contains('nav-casa'); }
   function pantallaAdentro(){ var a=document.querySelector('.screen.active'); return a&&(a.id==='employeeScreen'||a.id==='adminScreen')?a:null; }
-  function nombre(){ try{ var m=JSON.parse(localStorage.getItem('innova_session')||'null'); var t=(m&&(m.nombre||m.username)||'').trim().split(/[\s.]+/)[0]; return t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():''; }catch(e){ return ''; } }
+  function nombre(){ try{ var m=JSON.parse(localStorage.getItem('planilla_session')||'null'); var t=(m&&(m.nombre||m.username)||'').trim().split(/[\s.]+/)[0]; return t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():''; }catch(e){ return ''; } }
   function esc(t){ return String(t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   // cada copia con sus propios id: un degradado definido dentro de una pantalla oculta no se pinta en otra
   function propio(svg){ n++; return svg.replace(/id="(\w+)"/g,'id="$1_c'+n+'"').replace(/url\(#(\w+)\)/g,'url(#$1_c'+n+')'); }

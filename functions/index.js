@@ -14,7 +14,7 @@
  *     (botón "Avisar al equipo" en Programar), probarAviso (botón en el perfil),
  *     avisoCierreMes (pendientes antes del cierre de mes) y probarAvisoCierre (botón del admin).
  *
- * Los PIN viven en `pins/{uid}` = { hash, salt } (sha256(salt + pin)). Las
+ * Los PIN viven en `pins/{uid}` = { hash, salt, actualizado, anteriores } (sha256(salt + pin)). Las
  * reglas de la base deben negar `pins`, `pins_viejos` y `seguridad_intentos` a la app.
  * Los PIN viejos estaban en `users/{uid}/pin` como sha256('INNOVA_SALT_2025_' + pin)
  * o en texto (muy antiguos); se migran al primer login correcto.
@@ -68,11 +68,18 @@ const sumarFallo = (v, maximo) => {
   if (v.fallos >= maximo) { v.bloqueadoHasta = ahora + BLOQUEO_MS; v.fallos = 0; v.desde = ahora; }
   return v;
 };
+// Devuelve un intento apartado que no era de alguien adivinando (un PIN que esa persona ya cambió). Cuenta neutra:
+// si fue el que completó el límite, quita el bloqueo pero deja los demás fallos.
+const devolverIntento = (clave, maximo) => rtdb().ref(`seguridad_intentos/${clave}`).transaction(v => {
+  if (!v) return v;
+  const { bloqueadoHasta, ...x } = v;
+  return bloqueadoHasta > Date.now() ? { ...x, fallos: maximo - 1 } : { ...v, fallos: Math.max(0, (v.fallos || 0) - 1) };
+}).catch(() => {});
 const anotarFallo = (clave, maximo) => rtdb().ref(`seguridad_intentos/${clave}`).transaction(v => sumarFallo(v, maximo));
 // Aparta un intento ANTES de revisar el PIN: "¿está bloqueado?" y "súmalo" en una sola operación. Antes se
 // preguntaba, se revisaba el PIN y se anotaba el fallo al final: con cientos de solicitudes a la vez, todas
 // preguntaban antes de que se anotara el primer fallo y el límite no frenaba nada. Si el PIN era el correcto,
-// se borra con limpiarFallos.
+// se borra con limpiarFallos. Devuelve cuántos intentos quedan (0 = con este se bloqueó).
 async function apartarIntento(clave, maximo, vuelta = 0) {
   let hasta = 0, r;
   try {
@@ -86,6 +93,8 @@ async function apartarIntento(clave, maximo, vuelta = 0) {
     throw e;
   }
   if (!r.committed) throw errorBloqueo(hasta || Date.now() + BLOQUEO_MS);
+  const v = r.snapshot.val() || {};
+  return v.bloqueadoHasta > Date.now() ? 0 : Math.max(0, maximo - (v.fallos || 0));
 }
 const limpiarFallos = clave => rtdb().ref(`seguridad_intentos/${clave}`).remove().catch(() => {});
 
@@ -93,17 +102,26 @@ const limpiarFallos = clave => rtdb().ref(`seguridad_intentos/${clave}`).remove(
 // Devuelve una función que revisa un PIN, y si el PIN venía del formato viejo
 async function pinGuardado(uid, usuario) {
   const p = (await rtdb().ref(`pins/${uid}`).once('value')).val();
-  if (p && p.hash) return { revisar: pin => iguales(sha256((p.salt || '') + pin), p.hash), viejo: false };
+  const es = (x, pin) => iguales(sha256((x.salt || '') + pin), x.hash);
+  if (p && p.hash) return {
+    revisar: pin => es(p, pin), viejo: false,
+    // ¿Es un PIN que ya cambió? → { hasta, por } (el navegador suele rellenar el viejo)
+    anterior: pin => { const a = (p.anteriores || []).find(x => x && x.hash && es(x, pin)); return a ? { hasta: a.hasta || 0, por: a.por || '' } : null; },
+  };
   const viejo = (usuario && usuario.pin) || (await rtdb().ref(`pins_viejos/${uid}`).once('value')).val();
   if (!viejo) return null;
   const s = String(viejo);
-  return { revisar: pin => s.length === 64 ? iguales(sha256(SAL_VIEJA + pin), s) : iguales(String(pin), s), viejo: true };
+  return { revisar: pin => s.length === 64 ? iguales(sha256(SAL_VIEJA + pin), s) : iguales(String(pin), s), viejo: true, anterior: () => null };
 }
-// Guarda el PIN en la rama protegida y lo borra de la ficha del usuario
-async function guardarPin(uid, pin) {
-  const salt = nuevaSal();
+// Guarda el PIN en la rama protegida y lo borra de la ficha del usuario. Los últimos 3 que tuvo quedan (cifrados
+// igual) solo para poder decirle «ese es tu PIN anterior». por: 'persona' (lo cambió ella) u 'oficina'.
+async function guardarPin(uid, pin, por) {
+  const salt = nuevaSal(), ahora = Date.now();
+  const antes = (await rtdb().ref(`pins/${uid}`).once('value')).val();
+  const igual = antes && antes.hash && iguales(sha256((antes.salt || '') + pin), antes.hash);   // le ponen el mismo: no es un cambio
+  const anteriores = [...(antes && antes.hash && !igual ? [{ hash: antes.hash, salt: antes.salt || '', hasta: ahora, por }] : []), ...((antes && antes.anteriores) || [])].slice(0, 3);
   await rtdb().ref().update({
-    [`pins/${uid}`]: { hash: sha256(salt + pin), salt, actualizado: Date.now() },
+    [`pins/${uid}`]: { hash: sha256(salt + pin), salt, actualizado: ahora, ...(anteriores.length ? { anteriores } : {}) },
     [`users/${uid}/pin`]: null,
     [`pins_viejos/${uid}`]: null,
   });
@@ -144,7 +162,7 @@ exports.login = onCall(async req => {
   // listo cuando la persona termina de escribir el PIN (no revisa nada ni cuenta intentos)
   if (req.data?.despertar === true) return { ok: true };
   const username = normUsuario(req.data?.username);
-  const pin = String(req.data?.pin || '');
+  let pin = String(req.data?.pin || ''), nuevoPin = req.data?.nuevoPin != null ? String(req.data.nuevoPin) : null;
   if (!username || !pin) throw new HttpsError('invalid-argument', 'Escribe tu usuario y tu PIN.');
 
   const ip = String(req.rawRequest?.ip || req.rawRequest?.headers?.['x-forwarded-for'] || 'sin-ip').split(',')[0].trim();
@@ -156,14 +174,25 @@ exports.login = onCall(async req => {
     rtdb().ref('config/mantenimiento').once('value'),
   ]);
   // El PIN se revisa hasta que el intento ya quedó apartado (también si el usuario no existe)
-  const [guardado] = await Promise.all([u ? pinGuardado(u.uid, u) : null, apartarIntento(claveU, MAX_FALLOS_USUARIO)]);
+  const [guardado, quedan] = await Promise.all([u ? pinGuardado(u.uid, u) : null, apartarIntento(claveU, MAX_FALLOS_USUARIO)]);
 
-  const incorrecto = async () => {
-    await anotarFallo(claveIp, MAX_FALLOS_IP);   // el del usuario ya quedó anotado al apartarlo
-    throw new HttpsError('permission-denied', 'Usuario o PIN incorrecto');
+  // Además del mensaje va por qué no entró: { quedan } o { anterior: { hasta, por } } (la app lo explica)
+  const incorrecto = async anterior => {
+    if (anterior) await devolverIntento(claveU, MAX_FALLOS_USUARIO);   // no es alguien adivinando: no lo acerca al bloqueo
+    else await anotarFallo(claveIp, MAX_FALLOS_IP);                    // el del usuario ya quedó anotado al apartarlo
+    throw new HttpsError('permission-denied', 'Usuario o PIN incorrecto', anterior ? { anterior } : { quedan });
   };
 
-  if (!u || !guardado || !guardado.revisar(pin)) return incorrecto();
+  if (!u || !guardado) return incorrecto();
+  if (!guardado.revisar(pin)) {
+    const anterior = guardado.anterior(pin);
+    // Se cortó la señal justo al guardar el PIN nuevo y la app lo vuelve a mandar: si ya estaba guardado, entra.
+    // Solo si `pin` era el de antes (si no, cada solicitud probaría dos PIN con un intento), y si el nuevo no es,
+    // cuenta como cualquier fallo: con un PIN viejo conocido se podría adivinar el de ahora sin límite.
+    if (!anterior || nuevoPin === null || !pinValido(nuevoPin)) return incorrecto(anterior);
+    if (!guardado.revisar(nuevoPin)) return incorrecto(null);
+    pin = nuevoPin; nuevoPin = null;
+  }
   await limpiarFallos(claveU);   // el PIN era el correcto: el intento apartado no cuenta
 
   if (!activo(u)) throw new HttpsError('permission-denied', 'Usuario inactivo. Pide a David que lo revise.');
@@ -173,7 +202,6 @@ exports.login = onCall(async req => {
   // PIN demasiado fácil (1234, 1111, 1990…): no entra hasta elegir uno nuevo. La app vuelve a llamar con
   // { username, pin, nuevoPin }; el PIN actual se revisa igual que siempre (mismos límites de intentos).
   const debil = pinDebil(pin);
-  const nuevoPin = req.data?.nuevoPin != null ? String(req.data.nuevoPin) : null;
   if (debil && nuevoPin === null) return { cambiarPin: true, motivo: debil };
   if (nuevoPin !== null) {
     if (!pinValido(nuevoPin)) throw new HttpsError('invalid-argument', 'El PIN nuevo debe tener de 4 a 8 números.');
@@ -185,7 +213,7 @@ exports.login = onCall(async req => {
   try {
     const [token] = await Promise.all([
       admin.auth().createCustomToken(u.uid, { role: u.role }),
-      nuevoPin !== null ? guardarPin(u.uid, nuevoPin) : guardado.viejo ? guardarPin(u.uid, pin) : null,
+      nuevoPin !== null ? guardarPin(u.uid, nuevoPin, 'persona') : guardado.viejo ? guardarPin(u.uid, pin) : null,
     ]);
     return { token };
   } catch (e) {
@@ -205,9 +233,13 @@ exports.cambiarPin = onCall(async req => {
   const clave = 'c_' + claveSegura(yo.uid);
   await apartarIntento(clave, MAX_FALLOS_USUARIO);
   const guardado = await pinGuardado(yo.uid, yo);
-  if (!guardado || !guardado.revisar(actual)) throw new HttpsError('permission-denied', 'El PIN actual es incorrecto.');
+  if (!guardado || !guardado.revisar(actual)) {
+    // Mismo caso del login: el cambio ya se había guardado y la respuesta se perdió
+    if (guardado && guardado.anterior(actual) && guardado.revisar(nuevo)) { await limpiarFallos(clave); return { ok: true }; }
+    throw new HttpsError('permission-denied', 'El PIN actual es incorrecto.');
+  }
   await limpiarFallos(clave);
-  await guardarPin(yo.uid, nuevo);
+  await guardarPin(yo.uid, nuevo, 'persona');
   return { ok: true };
 });
 
@@ -251,7 +283,7 @@ exports.guardarUsuario = onCall(async req => {
       await ref.set({ ...datos, activo: true, creadoEn: Date.now() });   // desde cuándo está: no se le anotan asuetos anteriores
     }
     // Con un PIN nuevo puesto por el admin, la persona entra ya (sin esperar los 15 min si se había bloqueado)
-    if (pin) { await guardarPin(id, pin); await limpiarFallos('u_' + claveSegura(username)); }
+    if (pin) { await guardarPin(id, pin, 'oficina'); await limpiarFallos('u_' + claveSegura(username)); }
     return { uid: id };
   } finally { await soltar(); }
 });

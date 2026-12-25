@@ -47,7 +47,7 @@ técnicos y comerciales de INNOVA.
     La app ya **no descarga** la lista de usuarios ni los PIN.
   - Funciones: `login`, `cambiarPin` (el propio usuario), `guardarUsuario` (admin crea/edita,
     PIN opcional al editar), `migrarPines` (se llama sola una vez por teléfono al entrar un admin).
-  - Los PIN viven en `pins/{uid}` = `{hash, salt}` (sha256(salt+pin)). Los del formato viejo
+  - Los PIN viven en `pins/{uid}` = `{hash, salt, actualizado, anteriores}` (sha256(salt+pin)). Los del formato viejo
     (`users/{uid}/pin` con salt `INNOVA_SALT_2025_`, o `pins_viejos/{uid}`) se convierten al
     primer login correcto. `pins`, `pins_viejos` y `seguridad_intentos` no los debe leer la app.
   - **PIN demasiado fáciles (dic 2026)**: `functions/pin.js` (`pinDebil`) los reconoce: mismo número (1111), seguidos
@@ -64,12 +64,47 @@ técnicos y comerciales de INNOVA.
     ya está apartado: "Ese usuario ya existe"; un apartado de más de 1 min se ignora). Si aun así
     hubiera dos fichas con el mismo usuario, `login` usa la activa (`usuarioPorNombre`), así que
     desactivar la copia nunca deja a nadie afuera. `creando_usuario` tampoco lo lee la app.
-  - La sesión guardada (`innova_session`) solo vale si además hay sesión de Firebase Auth con el
-    mismo uid; si no, pide entrar de nuevo ("La app se actualizó").
+  - La sesión guardada (`planilla_session`, ver «Una dirección, varias apps») solo vale si además hay sesión de
+    Firebase Auth con el mismo uid; si no, pide entrar de nuevo ("La app se actualizó").
+  - **Una dirección, varias apps (dic 2026, `js/acceso.js`)**: Planilla, STC-innova y NetTracker viven en
+    `alexgf004-maker.github.io`. Para el navegador son **un solo sitio**: comparten `localStorage`, contraseñas guardadas
+    y cachés. Por eso a los técnicos les salía «PIN incorrecto» con el PIN que rellenaba el navegador:
+    - Planilla y STC guardaban su sesión con el mismo nombre (`innova_session`): entrar a una sacaba de la otra. Planilla
+      usa `planilla_session` y solo borra `innova_session` si es suya (tiene `id` y no `uid`). `leerSesion` pasa la sesión
+      vieja al nombre nuevo y, una sola vez por teléfono, recupera a quien STC ya había sacado.
+    - Chrome guarda un PIN por usuario **y sitio**: entrar a STC cambiaba el de Planilla. Planilla se guarda como
+      `carlos.perez (Planilla)`. Ese nombre va en un campo oculto con `autocomplete="username"` (`loginIdent`,
+      `maintIdent`), que nadie escribe; el que se ve lleva `autocomplete="off"`. Chrome prefiere lo que la persona
+      escribió sobre lo que pone el código, así que la marca **no** se puede poner en el campo visible.
+    - Al cambiar el PIN (obligado o en Mi Perfil) y al entrar con uno escrito a mano, `recordarEnNavegador` le pasa el PIN
+      bueno al navegador: Chrome corrige el que tenía sin preguntar, aunque la persona ignore el aviso.
+    - Regla: las claves nuevas de `localStorage` empiezan con `planilla_`. Si algún día se usan cachés, borrar solo las
+      propias (los service workers de STC y NetTracker borran **todas** las del sitio al activarse).
+  - **El login explica por qué no entra** (`avisoNoEntra`): el servidor contesta siempre «Usuario o PIN incorrecto» y además
+    `{quedan}` (intentos) o `{anterior:{hasta,por}}` si es un PIN que esa persona ya cambió. `guardarPin` conserva los
+    últimos 3 (`anteriores`, cifrados igual) solo para eso; un PIN anterior no acerca al bloqueo (`devolverIntento`). Lo
+    que rellenó el navegador y no sirvió se borra del campo; lo que escribió la persona, no.
+  - **Si se corta la señal al guardar el PIN nuevo**, la app vuelve a mandar lo mismo y el servidor entra si ya estaba
+    guardado. Si el nuevo no coincide cuenta como fallo normal: sin eso, con un PIN viejo conocido se podría adivinar el
+    de ahora sin límite.
+  - **Campos de PIN nuevo**: son `type="text"` tapados con CSS (`PIN_TAPADO`, `.pin-tapado`), no `type="password"`: ahí
+    Chrome ofrecía inventar una contraseña con letras y símbolos, que no sirve como PIN.
+  - El login y el ingreso de mantenimiento son `<form>` de verdad (los navegadores los reconocen) **sin `name`** en los
+    campos: así nada puede terminar en la dirección. Un ingreso a la vez (`unIngreso`, «Entrando…»): antes cada toque era
+    un intento.
   - **Límite de intentos del PIN** (5 por usuario cada 15 min): `apartarIntento` anota el intento **antes** de revisar el
     PIN, en una sola transacción, y lo borra si era correcto. No volver a «revisar y anotar después»: con muchas
     solicitudes a la vez el límite no frenaba nada (dic 2026). Un PIN nuevo puesto por el admin quita el bloqueo.
   - Firebase App Check con reCAPTCHA v3 (site key `6Lfd1bMsAAAAAGk4puMSgSLebxVqffk-qsouUIie`).
+    - **Nunca esperar sin límite (dic 2026, `js/verificacion.js`)**: la base no se conecta hasta tener la clave de App Check,
+      y Firebase no reintenta ni avisa si un archivo de Google no baja. Con mala señal bastaba una falla para quedarse en
+      la pantalla del logo hasta cerrar la app. `reintentarVerificacion()` (antes de `initializeAppCheck`) lo vuelve a pedir
+      e `insistir()` vuelve a preguntar si Google no contesta.
+    - Al llamar una función (`fns.contextProvider`) la app espera esa clave 4 s como máximo (después decide el servidor) y
+      no espera la identificación de las notificaciones: con los avisos activados, si fallaba, la solicitud nunca salía.
+    - `#bootScreen` avisa a los 9 s («Hay poca señal») y, si faltó un archivo de la app, recarga sola hasta 3 veces. Ese
+      script no depende de ningún archivo (va en `index.html`, sin `type="module"`).
+    - La copia local de pruebas va sin App Check; para probar esto hay que dejarlo e imitar a Google.
 
 ---
 
@@ -87,9 +122,13 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /js/programacion.js    → catálogos de campañas/vehículos, CRUD, guardado de programación
 /js/musica.js          → música de fondo (login y app): subida del admin, caché en el teléfono, botón de silencio
 /js/avisos.js          → avisos al celular (notificaciones): activar/apagar/probar, token del teléfono
+/js/acceso.js          → lo que el teléfono guarda para entrar: la sesión y el PIN en el navegador
+/js/verificacion.js    → App Check con mala señal: reintentar y no esperar sin límite
+/js/pin.js             → PIN demasiado fáciles (la misma regla que functions/pin.js)
 /js/lib/               → librerías de Excel e imágenes (xlsx, exceljs, html2canvas), se cargan solo al exportar. Van en la
                          propia app y no desde un servidor ajeno; versiones y origen en js/lib/LEEME.md
-/tests/                → pruebas (`node --test tests/*.cjs tests/*.mjs`): asistencia, horas extra, calculadora, PIN, temas
+/tests/                → pruebas (`node --test tests/*.cjs tests/*.mjs`): asistencia, horas extra, calculadora, PIN,
+                         sesión, App Check y temas
 /sw.js                 → service worker: solo muestra los avisos y abre la app al tocarlos (no guarda caché)
 /manifest.json, /icono-*.png → app instalable (pantalla de inicio); en iPhone los avisos lo necesitan
 /functions/            → servidor (Cloud Functions): login/PIN (index.js) y avisos (avisos.js)
@@ -178,7 +217,7 @@ de `.validate`** o la base lo rechaza.
 - **Vínculo de dispositivo anti-fraude**: cada empleado queda vinculado a un
   `dispositivoId` (UUID en localStorage); si marca desde otro equipo se bloquea. El admin
   puede reiniciar el vínculo.
-- **Sesión** en localStorage (el empleado sigue logueado aunque cierre la app).
+- **Sesión** en localStorage (`planilla_session`; el empleado sigue logueado aunque cierre la app o entre a STC).
 - **Cierre de mes automático**: a partir del día 1 del mes siguiente, el mes anterior
   queda de solo lectura (`mesCerrado`).
 - **Calculadora**: solo cálculo en pantalla, no guarda nada en Firebase. Tramos de renta
@@ -582,7 +621,7 @@ espejo, unos pocos MB. Medición y comparación de pantallas antes/después en l
     asoma por detrás de ella con el ceño fruncido, niega con la mano y dice «Mmm… ese PIN no es» (SVG
     `.nvc-login-santa` dentro de la tarjeta; ojo: necesita `html.nav-casa #loginScreen .login-form>…{position:absolute}`
     porque `.nav-casa .login-form>:not(.nv-extra)` pone `position:relative`). Al entrar: Santa sale de la esquina de
-    abajo, saluda y dice «¡Hola, <primer nombre>!» (de `innova_session`), guiña y se va (`.nvc-bienvenida-santa`, fijo,
+    abajo, saluda y dice «¡Hola, <primer nombre>!» (de `planilla_session`), guiña y se va (`.nvc-bienvenida-santa`, fijo,
     sin bloquear toques). Movimiento reducido: sin escenas. El 24 de dic el listón y el moño quedan dentro de la tarjeta
     de galleta.
   - **«¡Listo, guardado!» de Navidad en casa: «Enciende el árbol», con la mascota de protagonista** (13 nov 2026;
@@ -624,7 +663,7 @@ espejo, unos pocos MB. Medición y comparación de pantallas antes/después en l
     con el motor de `navidad-casa.js` (expuesto como `window.__nvMotor`). En PC, si sobra margen, la casita y el árbol
     van en los márgenes. Cordón de foquitos encendido arriba del contenido (clases propias `.nvc-guirnalda/.nvc-luz`
     para no chocar con la historia de la mascota). Encabezados rojo terciopelo con gorrito de Santa y la botita con
-    el primer nombre de quien entró (de `innova_session`). Cada 40–70 s Santa y sus renos cruzan con estela dorada en
+    el primer nombre de quien entró (de `planilla_session`). Cada 40–70 s Santa y sus renos cruzan con estela dorada en
     su propio lienzo `.nvc-santa` (z-index 90: encima del contenido, debajo de la barra; sin bloquear toques). Para
     probar: `__nvcSanta()` en la consola. Rendimiento: paisaje pintado una vez (y al cambiar tamaño o pantalla); la
     capa viva (luces, nieve, Santa) a ~30 cps solo con una pantalla de adentro a la vista; movimiento reducido: quieto
