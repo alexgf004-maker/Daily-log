@@ -302,7 +302,7 @@ html.tema-navidad body{overflow-x:clip}
 
 /* ═ Reposo (window.__nvReposo en js/navidad-dentro.js / js/navidad-casa-dentro.js): tras 25 s sin tocar la pantalla
    adentro, las animaciones decorativas se pausan y siguen al primer toque. No toca la mascota. ═ */
-html.nv-reposo body:not(:has(#loginScreen.active)) :is(.nvd-gota,.nvd-au svg,.nvd-au i,.nv-amb i,.nvp-anillo,.vid,.nvq-halo,.nvc-bota,.nvp-adv-regalo,.nvd-car *):not(.nv-mascota *){animation-play-state:paused!important}
+html.nv-reposo body:not([data-pantalla=loginScreen]) :is(.nvd-gota,.nvd-au svg,.nvd-au i,.nv-amb i,.nvp-anillo,.vid,.nvq-halo,.nvc-bota,.nvp-adv-regalo):not(.nv-mascota *){animation-play-state:paused!important}
 
 /* ═ Navidad: «Mi programación» envuelta en listón y Calendario de Adviento con su cordón de 24 foquitos ═
    Pre-Navidad en azul noche con listón plateado; Navidad en casa en rojo terciopelo con listón dorado. */
@@ -422,8 +422,8 @@ html.tema-navidad .nvs-presionando{transition:transform .65s ease-out;transform:
 .nvc-noche{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
 /* Santa vuela por encima del contenido y por debajo de la barra de arriba (z-index 100) y de las ventanas */
 .nvc-santa{position:fixed;inset:0;width:100vw;height:100vh;z-index:90;pointer-events:none}
-html.nvc-con-noche body:has(#loginScreen.active) .nvc-santa,html.nvc-con-noche body:has(#bootScreen.active) .nvc-santa{display:none}
-html.nvc-con-noche body:has(#loginScreen.active) .nvc-noche,html.nvc-con-noche body:has(#bootScreen.active) .nvc-noche,html.nvc-con-noche body:has(#maintenanceScreen.active) .nvc-noche{display:none}
+html.nvc-con-noche body:is([data-pantalla=loginScreen],[data-pantalla=bootScreen]) .nvc-santa{display:none}
+html.nvc-con-noche body:is([data-pantalla=loginScreen],[data-pantalla=bootScreen],[data-pantalla=maintenanceScreen]) .nvc-noche{display:none}
 html.nvc-con-noche.nav-casa .content{background:transparent}
 .nav-casa .topbar{background:linear-gradient(180deg,#031428,#0a2d55);border-bottom:1px solid rgba(242,196,90,.35)}
 .nav-casa .tb-name .inn{color:#ffd27a}
@@ -713,7 +713,7 @@ html.nav-pre{--nvp-cordon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.or
 .nv-amb i:nth-child(3n){width:8px;height:8px;opacity:.45}
 .nv-amb i:nth-child(4n){width:5px;height:5px;border-radius:50%;background:#cfe6f6;opacity:.7}
 @keyframes nvAmbCae{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(16px,52vh) rotate(180deg)}100%{transform:translate(-6px,108vh) rotate(360deg)}}
-body:has(#loginScreen.active) .nv-amb{display:none}
+body[data-pantalla=loginScreen] .nv-amb{display:none}
 /* adentro el «Valle nevado» de fondo ya trae su nieve: esta segunda capa de copos (encima de todo) sobraba */
 html.nvd-con-valle .nv-amb{display:none}
 @media (prefers-reduced-motion:reduce){.nv-amb{display:none}}
@@ -1036,7 +1036,7 @@ html.nvd-con-valle .nv-amb{display:none}
 /* «Valle nevado»: el paisaje va en un lienzo fijo debajo de todo; el contenido deja de tener fondo propio para que se vea */
 .nvd-valle{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
 html.nvd-con-valle.nav-pre .content{background:transparent}
-html.nvd-con-valle.nav-pre body:has(#loginScreen.active) .nvd-valle{display:none}
+html.nvd-con-valle.nav-pre body[data-pantalla=loginScreen] .nvd-valle{display:none}
 /* «Revisión de ayer» (aviso .rban del Dashboard): campanita con cinta de bastón de dulce. Roja y dorada en casa
    (y Año Nuevo), azul y plateada en Pre-Navidad; verde cuando no hubo incidencias. La campana se mece de vez en cuando. */
 html.tema-navidad .rban{position:relative;overflow:hidden;background:#fffaf3!important;border:1px solid #f1dcc2!important;box-shadow:0 10px 22px -14px rgba(60,20,10,.55);padding-top:7px}

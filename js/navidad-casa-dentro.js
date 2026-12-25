@@ -171,8 +171,11 @@
 
   function iniciar(){
     new MutationObserver(revisar).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-    // las pantallas se vuelven a pintar (encabezados nuevos) o se cambia de pantalla: se revisa con calma
-    new MutationObserver(function(){ if(!listo) return; if(falta()){ clearTimeout(pend); decorar(); } else pronto(); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    // las pantallas se vuelven a pintar (encabezados nuevos) o se cambia de pantalla: se mira cuando la app avisa
+    // ('innova:vista') y, si no, una vez por cuadro (en cada cambio trababa los teléfonos medianos)
+    var cuadro=0, mirar=function(e){ if(listo&&(e&&e.detail&&e.detail.armada||falta())){ clearTimeout(pend); decorar(); } };
+    new MutationObserver(function(){ if(!listo) return; pronto(); if(!cuadro) cuadro=requestAnimationFrame(function(){ cuadro=0; mirar(); }); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    document.addEventListener('innova:vista',mirar);
     revisar();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',iniciar); else iniciar();

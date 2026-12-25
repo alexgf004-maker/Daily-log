@@ -27,7 +27,7 @@
 .mu-amb i{position:absolute;top:-24px;width:9px;height:12px;border-radius:70% 10% 70% 10%;background:linear-gradient(135deg,#fdba74,#ea580c);opacity:.5;animation:muCaeApp 16s linear infinite}
 .mu-amb i:nth-child(3n){width:7px;height:9px;background:linear-gradient(135deg,#f9a8d4,#db2777)}
 @keyframes muCaeApp{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(18px,52vh) rotate(260deg)}100%{transform:translate(-6px,110vh) rotate(520deg)}}
-body:has(#loginScreen.active) .mu-amb{display:none}
+body[data-pantalla=loginScreen] .mu-amb{display:none}
 @media (prefers-reduced-motion:reduce){.mu-amb{display:none}}
 /* Marcaje "los pétalos arman tu flor" (florMarcajeMU / petalosLineaMU / armarFlorMU en index.html) */
 .mk3-dot.mu{background:none!important;width:40px;height:40px;color:inherit}

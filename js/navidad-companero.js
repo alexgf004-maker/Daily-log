@@ -277,11 +277,16 @@ function focus(){
   regulate();schedule();
 }
 function init(){
+  // Otra pestaña u otro encabezado a la vista: se pasa en ese mismo cuadro (llegaba 40 ms después y el texto se acomodaba a la
+  // vista). Se mira cuando la app avisa que cambió de vista ('innova:vista') y, si no, una sola vez por cuadro, antes de
+  // pintar: hacerlo en cada cambio trababa los teléfonos medianos al entrar
+  var cuadro=0,mirar=function(e){if(e?.detail?.armada||mount&&screen?.classList.contains('active')&&header(screen)!==hero){clearTimeout(pending);sync();}};
   observer=new MutationObserver(function(records){
-    if(!records.some(function(r){return !r.target.closest?.('.nv-mascota-interior,.nv-bota-tirada,.nv-soplo-entorno');}))return;
-    // Otra pestaña u otro encabezado a la vista: se pasa en ese mismo cuadro (llegaba 40 ms después y el texto se acomodaba a la vista)
-    if(mount&&screen?.classList.contains('active')&&header(screen)!==hero){clearTimeout(pending);sync();}else schedule();
+    // lo que se mueve dentro de un dibujo (foquitos que titilan) no cambia de encabezado
+    if(!records.some(function(r){return r.target.ownerSVGElement===undefined&&!r.target.closest?.('.nv-mascota-interior,.nv-bota-tirada,.nv-soplo-entorno');}))return;
+    schedule();if(!cuadro&&window.requestAnimationFrame)cuadro=requestAnimationFrame(function(){cuadro=0;mirar();});
   });
+  document.addEventListener('innova:vista',mirar);
   observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
   var app=document.getElementById('appContainer');if(app)observer.observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
   document.addEventListener('focusin',focus);document.addEventListener('focusout',function(){setTimeout(focus,0);});

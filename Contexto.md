@@ -1009,9 +1009,10 @@ del tema se quita todo; no toca la mascota). Estilos en `css/temas/navidad.css` 
   de luces solo le pone `position:relative` a contenedores sin posición propia (`fijar()`).
 - El contenido también va vestido: Guardar en rojo terciopelo con acebo, «Marcar entrada» verde pino, «Hoy» en rojo,
   campos crema con costura, cajas del Dashboard en verde, rojo, azul noche y dorado con su ícono; el «HOY» del Dashboard se lee.
-- Cuidado: el módulo escucha cambios con MutationObserver y **nunca** redibuja en el mismo instante (siempre con
-  `setTimeout`): redibujar de inmediato al cambiar una clase de `<html>` hacía un ciclo con otros módulos y congelaba la app.
-  No escucha cambios de `style` (la mascota los cambia sin parar). Las luces son SVG con brillo por opacidad (CSS); se
+- Cuidado: el módulo escucha cambios con MutationObserver y **nunca** redibuja desde ahí: lo deja para 120 ms después, o
+  para el siguiente cuadro (una vez por cuadro) si cambió la pestaña o si la app volvió a pintar el bloque donde iba una
+  tira (`faltaTira()`). Redibujar de inmediato al cambiar una clase de `<html>` hacía un ciclo con otros módulos y
+  congelaba la app. No escucha cambios de `style` (la mascota los cambia sin parar). Las luces son SVG con brillo por opacidad (CSS); se
   pausan en reposo y con movimiento reducido quedan fijas. Cada capa SVG tiene sus propios degradados (ids únicos).
 
 ### Sorpresas escondidas de Navidad (`js/navidad-sorpresas.js`)
@@ -1218,9 +1219,19 @@ parpadeaba, brincaba o se armaba por pedazos. Cómo funciona ahora (casi todo en
   empuja lo demás. Espera 1.6 s como máximo: con poca señal entra igual y lo que falta deja su hueco (`.armando`,
   `.hueco`). Lo que abra ventanas al entrar espera `entradaLista` y revisa `hayEncima()`. Solo puede haber una
   `.screen.active` (los temas la buscan así).
+- **Lo que se lee al entrar se pide junto, no en fila** (la ficha con el cierre de sesión general; suspensión, historial,
+  asueto y programación en el formulario): con señal de celular cada pregunta a la base son 0.15 s o más, y eran ocho
+  seguidas.
+- **Los adornos de los temas** decoran en el instante en que la app avisa con el evento `innova:vista` (`seVe()`): cambió
+  la vista, o ya llegó todo al entrar (`detail.armada`). Lo demás lo miran una vez por cuadro, nunca en cada cambio de la
+  página: con el tema puesto eso trababa los teléfonos medianos.
+- **Nada de `html:has(…)` ni `body:has(…)` en el CSS**: con una sola de esas reglas el navegador revisa los estilos de
+  toda la página (2,300 elementos) cada vez que algo cambia. La pantalla en que se está va en `body[data-pantalla]` (lo
+  pone `screen()`) y si hay una ventana abierta, en `body.con-ventana` (lo pone `fondoQuieto()`).
 - **Antes del logo** (`html.abre`, lo quita `screen()`): la página ya trae el fondo del tema; antes salía un cuadro casi blanco.
-- **Pestañas** (`cambiarVista`): el botón se marca al instante; la primera vez, el contenido cambia cuando ya está
-  dibujado (o a los 200 ms). Los botones pasan `1` como último dato (`tocada`); llamadas desde el código, sin él.
+- **Pestañas** (`cambiarVista`): primero se pinta el botón marcado y hasta el siguiente cuadro se cambia lo demás (todo
+  junto, un teléfono mediano tardaba 0.3 s en dar señales); la primera vez, el contenido cambia cuando ya está dibujado
+  (o a los 200 ms). Los botones pasan `1` como último dato (`tocada`); llamadas desde el código, sin él.
 - **Listas que cargan** (`cargando(el)`): deja lo que se veía y pone la ruedita solo si pasa un cuarto de segundo; a los
   5 s dice que hay poca señal. No escribir `<div class="spin">` a mano antes de leer.
 - **Quitar algo de la página** (`quitar(el)`): se desvanece. **Avisos que abren espacio** (`conAlto`): empujan suave.

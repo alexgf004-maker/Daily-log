@@ -158,17 +158,20 @@
     s._bs.forEach(function(b,i){ var l=s._ls[i]; if(!l) return; var on=b.classList.contains('active'), bd=b.querySelector('.tab-bd'), aviso=!on&&bd&&bd.style.display!=='none'&&num(bd)>0;
       if(on&&!l.classList.contains('on')) saltito(l,'pop',400); l.classList.toggle('on',on); l.classList.toggle('espera',!!aviso); });
   }
-  // tira con texto y un cordón: total foquitos, «encendidos» prendidos; todos → titilan rápido
+  // tira con texto y un cordón: total foquitos, «encendidos» prendidos; todos → titilan rápido. Si la app vuelve a pintar
+  // el bloque donde estaba, se devuelve la misma en ese cuadro (desaparecía un instante y lo de abajo brincaba)
+  var tiras={};
   function tira(despuesDe,antesDe,id,total,encendidos,texto){
-    var t=document.getElementById(id);
-    if(!t){ t=document.createElement('div'); t.id=id; t.className='lz-tira'; t.innerHTML='<span class="lz-tira-t"></span><span class="lz-tira-c"></span>'; }
+    var t=document.getElementById(id)||tiras[id]; tiras[id]=t;
+    if(!t){ t=document.createElement('div'); t.id=id; t.className='lz-tira'; t.innerHTML='<span class="lz-tira-t"></span><span class="lz-tira-c"></span>'; tiras[id]=t; }
     if(antesDe){ if(t.nextElementSibling!==antesDe) antesDe.parentNode.insertBefore(t,antesDe); } else if(despuesDe&&despuesDe.nextElementSibling!==t) despuesDe.parentNode.insertBefore(t,despuesDe.nextSibling);
     var tx=t.querySelector('.lz-tira-t'); if(tx.textContent!==texto) tx.textContent=texto;
     var c=t.querySelector('.lz-tira-c'), w=c.clientWidth||200, n=Math.max(1,total), clave=n+'@'+w, s=c.querySelector(':scope>svg.lz-capa');
     if(!s||s.dataset.k!==clave){ var paso=w/n, k=Math.max(.42,Math.min(.85,paso/26)); cordon(c,'tcord',2,w-2,5,Math.min(8,4+n),n,k); s=c.querySelector(':scope>svg.lz-capa'); s.dataset.k=clave; s._ls=[].slice.call(s.querySelectorAll('.lz')); }
     encender(s._ls,Math.min(n,encendidos)); t.classList.toggle('lz-lleno',encendidos>=n&&total>0);
   }
-  function quitarTira(id){ var t=document.getElementById(id); if(t) t.remove(); }
+  function quitarTira(id){ var t=document.getElementById(id); if(t) t.remove(); delete tiras[id]; }
+  function faltaTira(){ for(var id in tiras) if(!tiras[id].isConnected) return true; return false; }
   function dashboard(scr){
     var dt=scr.id==='adminScreen'&&scr.querySelector('.dtiles'); if(!visible(dt)){ quitarTira('lzEquipo'); return; }
     var ok=num(dt.querySelector('[data-k="ok"] .v')), tarde=num(dt.querySelector('[data-k="tarde"] .v')), sin=num(dt.querySelector('[data-k="sin"] .v')), n=ok+tarde+sin;
@@ -193,7 +196,7 @@
 
   function decorar(){ var scr=pantalla(); if(!scr) return; nDec++; document.documentElement.classList.add('nvc-luces'); pestanas(scr); marcaje(scr); tarjetas(scr); menuAdmin(scr); dashboard(scr); pendientes(scr); programacion(scr); }
   function quitar(){
-    document.querySelectorAll('svg.lz-capa,.lz-ic,.lz-tira').forEach(function(e){ clearInterval(e._iv); e.remove(); });
+    document.querySelectorAll('svg.lz-capa,.lz-ic,.lz-tira').forEach(function(e){ clearInterval(e._iv); e.remove(); }); tiras={};
     document.querySelectorAll('.lz-menu-h').forEach(function(e){ e.classList.remove('lz-menu-h'); });
     document.querySelectorAll('.lz-host').forEach(function(e){ e.classList.remove('lz-host','lz-lleno','lz-corre'); });
     document.documentElement.classList.remove('nvc-luces');
@@ -209,8 +212,12 @@
     return !(t.classList&&(t.classList.contains('lz')||t.classList.contains('lz-ic')||t.classList.contains('lz-host')||t.classList.contains('lz-tira')||t.classList.contains('lz-menu-h'))); }
   function iniciar(){
     new MutationObserver(revisar).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-    // al cambiar de pestaña las luces salen en ese mismo cuadro; lo demás, con calma
-    new MutationObserver(function(ms){ if(!listo||!ms.some(ajeno)) return; var v=vista(); if(v!==enVista){ enVista=v; clearTimeout(pend); decorar(); } else pronto(); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-pressed']});
+    // al cambiar de pestaña las luces salen en ese mismo cuadro: cuando la app avisa ('innova:vista') y, si no, una vez por
+    // cuadro (en cada cambio trababa los teléfonos medianos); lo demás, con calma
+    var cuadro=0, mirar=function(e){ if(!listo) return; var v=vista(); if(v!==enVista||(e&&e.detail&&e.detail.armada)){ enVista=v; clearTimeout(pend); decorar(); }
+      else if(faltaTira()){ var s=pantalla(); if(s){ dashboard(s); pendientes(s); programacion(s); } } };
+    new MutationObserver(function(ms){ if(!listo||!ms.some(ajeno)) return; pronto(); if(!cuadro) cuadro=requestAnimationFrame(function(){ cuadro=0; mirar(); }); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-pressed']});
+    document.addEventListener('innova:vista',mirar);
     setInterval(function(){ if(listo&&!document.hidden) pronto(); },60000);   // el avance de la jornada en el marcaje
     var tm=0; window.addEventListener('resize',function(){ if(!listo) return; clearTimeout(tm); tm=setTimeout(decorar,250); });
     revisar();

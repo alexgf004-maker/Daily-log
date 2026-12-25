@@ -561,7 +561,7 @@
 })();
 </script>
 </head>
-<body>
+<body data-pantalla="bootScreen">
 
 <!-- MANTENIMIENTO -->
 <div id="maintenanceScreen" class="screen">
@@ -1071,12 +1071,13 @@ function despertarServidor(){
   llamar('login',{despertar:true}).catch(()=>{});
 }
 const pausa=ms=>new Promise(r=>setTimeout(r,ms));
+const trasPintar=()=>Promise.race([new Promise(r=>requestAnimationFrame(()=>setTimeout(r))),pausa(120)]);   // después del próximo cuadro
 const screen  = id => {
   if(id==='loginScreen'||id==='maintenanceScreen') despertarServidor();
   const antes=document.querySelector('.screen.active'), nueva=$(id), y=window.scrollY;
   turnoEntrada++; document.querySelectorAll('.screen').forEach(quitarEncima);
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  nueva.classList.add('active'); document.documentElement.classList.remove('abre'); yaVistas.clear(); yaVistas.add('empReg').add('adDash');
+  nueva.classList.add('active'); document.body.dataset.pantalla=id; document.documentElement.classList.remove('abre'); yaVistas.clear(); yaVistas.add('empReg').add('adDash');
   window.scrollTo(0,0);
   document.body.style.overflow = id==='loginScreen' ? 'hidden' : '';
   if((id==='employeeScreen'||id==='adminScreen')&&antes&&antes!==nueva) entrarSuave(nueva,antes,y);
@@ -1091,26 +1092,26 @@ let turnoVista=0; const yaVistas=new Set();   // pestañas que ya se dibujaron u
 const alAbrir=p=>{ porArmar.push(p); return p; };
 const quitarEncima=s=>{ s.classList.remove('encima','fuera','armando'); s.inert=false; };
 function entrarSuave(nueva,antes,y){
-  const turno=turnoEntrada, sigue=()=>turno===turnoEntrada;
+  const turno=turnoEntrada, sigue=()=>turno===turnoEntrada, tope=performance.now()+1600;
   porArmar=[]; antes.classList.add('encima'); antes.inert=true; antes.scrollTop=y;
   entradaLista=(async()=>{
     await pausa(0);   // quien llamó a screen() apenas va a pedir los datos
     let completo=false; const todo=Promise.allSettled(porArmar).then(()=>{ completo=true; });
-    await Promise.race([todo.then(()=>yaQuieta(nueva)),pausa(1600)]);
+    await Promise.race([todo.then(()=>{ seVe(true); return yaQuieta(nueva); }),pausa(Math.max(0,tope-performance.now()))]);
     if(!sigue()) return;
     if(!completo){ nueva.classList.add('armando'); todo.then(()=>nueva.classList.remove('armando')); }
     antes.classList.add('fuera'); await pausa(300);
     if(sigue()) quitarEncima(antes);
   })();
 }
-// Con un tema, cada módulo decora por su cuenta: se espera a que la pantalla deje de cambiar (los movimientos de la
-// mascota no cuentan). Sin tema bastan dos cuadros
+// Con un tema, cada módulo decora por su cuenta: se espera a que la pantalla deje de cambiar (la mascota y los dibujos
+// que titilan no cuentan: nunca paran). Sin tema bastan dos cuadros
 function yaQuieta(scr){
   if(!/\btema-/.test(document.documentElement.className)) return pausa(40);
   return new Promise(ok=>{
     let calma=0; const fin=()=>{ mo.disconnect(); clearTimeout(calma); ok(); };
-    const mo=new MutationObserver(ms=>{ if(ms.every(m=>m.target.closest?.('.nv-mascota'))) return; clearTimeout(calma); calma=setTimeout(fin,160); });
-    mo.observe(scr,{childList:true,subtree:true,attributes:true,attributeFilter:['class']}); calma=setTimeout(fin,220);
+    const mo=new MutationObserver(ms=>{ if(ms.every(m=>m.target.ownerSVGElement!==undefined||m.target.closest?.('.nv-mascota'))) return; clearTimeout(calma); calma=setTimeout(fin,130); });
+    mo.observe(scr,{childList:true,subtree:true,attributes:true,attributeFilter:['class']}); calma=setTimeout(fin,130);
   });
 }
 // Lo que se abre solo (resúmenes, recorridos, novedades) espera a que se termine de entrar y a que no haya otra ventana
@@ -2121,7 +2122,7 @@ async function entrarConServidor(u,campo,ident,al){
   }
   try{
     const cred=await signInWithCustomToken(auth,r.token);
-    const snap=await conLimite(getFirebase(refFirebase(db,`users/${cred.user.uid}`)),25000,null);
+    const [snap]=await Promise.all([conLimite(getFirebase(refFirebase(db,`users/${cred.user.uid}`)),25000,null), conLimite(leerCierreSesion(),25000,0)]);
     if(!snap||!snap.exists()) throw new Error('sin ficha');
     const { pin:_viejo, ...ficha }=snap.val();
     // El navegador no lo tenía, tenía otro, o lo tenía sin la marca de Planilla: que guarde este. Si ya tenía uno de
@@ -2222,7 +2223,6 @@ window.maintLogin=async()=>{
   const found=await unIngreso(document.querySelector('.mt-adm-btn'),()=>entrarConServidor(u,$('maintPin'),$('maintIdent'),al));
   if(!found) return;
   if(found.role!=='admin'){ signOut(auth).catch(()=>{}); al.innerHTML=avisoLogin('Acceso solo para administración','La app está en mantenimiento');return;}
-  await leerCierreSesion();
   me=found;
   guardarSesion(me);
   marcarInicioSesion();
@@ -2243,7 +2243,7 @@ window.doLogin = async ()=>{
   }
   const found=await unIngreso($('loginBtn'),async()=>{
     const f=await entrarConServidor(u,$('loginPin'),$('loginIdent'),al);
-    if(f) await Promise.all([retenerParaMusica(), leerCierreSesion()]);
+    if(f) await retenerParaMusica();
     return f;
   });
   if(!found) return;
@@ -2316,14 +2316,16 @@ if(navigator.storage && navigator.storage.persist){
 // ── RESTORE SESSION ON PAGE LOAD ──────────────────
 (async()=>{
   try{
-    // Verificar mantenimiento primero
+    // Primero el mantenimiento. El cierre de sesión general y la ficha de la persona se piden a la vez: en fila, con señal
+    // de celular, el logo duraba más de medio segundo de más
+    const pCierre=leerCierreSesion(), pFicha=authListo.then(u=>u?get(ref(db,`users/${u.uid}`)):null); pFicha.catch(()=>{});
     const enMant=await checkMaintenance();
     if(enMant){
       // Solo admin puede pasar — si hay sesión guardada de admin, dejarla pasar
       const usr=await authListo, user=leerSesion(usr&&usr.uid);
       if(user&&usr){
         try{
-          const snap=usr.uid===user.id?await get(ref(db,`users/${user.id}`)):null;
+          const snap=usr.uid===user.id?await pFicha:null;
           if(snap&&snap.exists()){
             const { pin, ...fresh }=snap.val();
             if(fresh.activo&&fresh.role==='admin'){
@@ -2350,13 +2352,13 @@ if(navigator.storage && navigator.storage.persist){
     // Sesión de antes del login por servidor (o vencida): hay que volver a entrar
     if(!usr){ borrarSesion(); screen('loginScreen'); avisoSesionCerrada(); return; }
     // ¿El admin cerró la sesión a todos después de que esta empezó?
-    const cierre=await leerCierreSesion();
+    const cierre=await pCierre;
     if(sesionVencida(cierre)){
       borrarSesion(); screen('loginScreen'); avisoSesionCerrada(); return;
     }
     try {
       if(user.id!==usr.uid){ window.doLogout(); return; }
-      const snap = await get(ref(db,`users/${user.id}`));
+      const snap = await pFicha;
       if(!snap.exists()) { window.doLogout(); return; }
       const { pin, ...fresh } = snap.val();
       if(!fresh.activo) { window.doLogout(); return; }
@@ -2519,14 +2521,23 @@ window.cerrarNovedadesRegistro=()=>{
 };
 
 // EMP TABS
+// Aviso para los adornos de los temas (js/navidad-*.js): apareció otra vista, decorarla en este mismo instante. Con
+// `armada` (al entrar) ya llegaron todos los datos: que se ponga todo de una vez, sin la pausa de siempre
+const seVe=armada=>document.dispatchEvent(new CustomEvent('innova:vista',{detail:{armada:armada===true}}));
 // El botón se marca al instante. La primera vez que se toca una pestaña, se cambia cuando su contenido ya está dibujado
 // (o a los 200 ms, con la ruedita): antes se veía un momento el encabezado solo y la lista caía después
 function cambiarVista(todas,id,cargar,tocada){
-  const turno=++turnoVista, poner=()=>{ if(turno!==turnoVista) return; yaVistas.add(id); todas.forEach(v=>v!==id&&$(v)&&hide(v)); show(id); };
-  if(!tocada||yaVistas.has(id)){ poner(); return cargar?.(); }
-  const lista=cargar?.();
-  if(!lista) return poner();
-  Promise.race([Promise.resolve(lista).catch(()=>{}),pausa(200)]).then(poner);
+  const turno=++turnoVista, poner=()=>{ if(turno!==turnoVista) return; yaVistas.add(id); todas.forEach(v=>v!==id&&$(v)&&hide(v)); show(id); seVe(); };
+  if(!tocada){ poner(); return cargar?.(); }
+  // Primero se pinta el botón marcado y hasta entonces se trabaja: todo junto, un teléfono mediano tardaba un cuarto de
+  // segundo en dar señales de que se había tocado
+  trasPintar().then(()=>{
+    if(turno!==turnoVista) return;
+    if(yaVistas.has(id)){ poner(); return cargar?.(); }
+    const lista=cargar?.();
+    if(!lista) return poner();
+    Promise.race([Promise.resolve(lista).catch(()=>{}),pausa(200)]).then(poner);
+  });
 }
 const VISTAS_EMP={r:'empReg',h:'empHist',c:'empCalc',p:'empPerfil'};
 window.empTab=(t,btn,tocada)=>{
@@ -2981,7 +2992,7 @@ function initForm(){
   limpiarErrForm();
   hide('heBox'); hide('heResumen');
   renderFechaChips();
-  alAbrir(ajustarMinFecha().then(()=>window.onFechaChange()));
+  alAbrir(Promise.all([ajustarMinFecha().then(renderFechaChips), window.onFechaChange()]));
 }
 
 // Horario base según día de semana
@@ -2994,8 +3005,8 @@ async function renderProgEmpCard(){
   if(!cont||!me||me.role!=='empleado'){ if(cont) cont.style.display='none'; return; }
   try{
     const hoy=today();
-    const prog=await obtenerProgramacion(db,{ref,get},hoy);
-    const grupo=grupoDeEmpleado(prog, me.id);
+    const lectura=obtenerProgramacion(db,{ref,get},hoy); _progDia.set(hoy,lectura.catch(()=>null));   // la misma lectura sirve para las actividades
+    const grupo=grupoDeEmpleado(await lectura, me.id);
     if(!grupo){ cont.style.display='none'; return; }
     cont.style.display='';
     // Compañeros por id (no por nombre: el nombre guardado en la programación
@@ -3409,7 +3420,11 @@ window.onFechaChange = async function(){
 
   // 1. Suspensión — bloqueo total
   // (sin señal no se espera: se muestra el formulario normal y el servidor revisa al enviar)
-  const elegida=f.value, susp=await conTiempo(esSuspension(me.id, elegida),navigator.onLine===false?1:6000).catch(()=>null);
+  // Suspensión, historial, asueto y programación se piden juntos: uno tras otro, con señal de celular, el formulario
+  // tardaba más de medio segundo en quedar listo
+  const elegida=f.value, limite=navigator.onLine===false?1:6000, pide=p=>conTiempo(p,limite).catch(()=>null);
+  const pSusp=pide(esSuspension(me.id,elegida)), pRegs=pide(get(ref(db,`registros/${me.id}`))), pAsueto=esAsueto(elegida); progDelDia(elegida);
+  const susp=await pSusp;
   if(f.value!==elegida) return;
   if(susp){
     hide('camposNormal');hide('camposEspecial');hide('heResumen');hide('heBox');hide('tipoDiaGrid');hide('btnGuardarReg');
@@ -3425,9 +3440,9 @@ window.onFechaChange = async function(){
 
   // 1b. Vacaciones aprobadas — bloqueo
   try{
-    const vacSnap=await conTiempo(get(ref(db,`registros/${me.id}`)),navigator.onLine===false?1:6000);
+    const vacSnap=await pRegs;
     if(f.value!==elegida) return;
-    if(vacSnap.exists()){
+    if(vacSnap?.exists()){
       const regs=Object.values(vacSnap.val());
       const vacAprobada=regs.find(r=>r.tipoDia==='vacaciones'&&r.estadoEspecial==='aprobado'&&r.vacIni&&r.vacFin&&f.value>=r.vacIni&&f.value<=r.vacFin);
       if(vacAprobada){
@@ -3443,7 +3458,8 @@ window.onFechaChange = async function(){
   }catch(e){}
 
   // 2. Asueto
-  const asueto=await esAsueto(f.value);
+  const asueto=await pAsueto;
+  if(f.value!==elegida) return;
   if(asueto){
     tipoDia='asueto';
     hide('camposNormal');hide('heResumen');hide('heBox');hide('camposEspecial');hide('tipoDiaGrid');hide('btnGuardarReg');
@@ -4659,7 +4675,7 @@ window.abrirPerfilEmp=async(uid, nombre, mesInicial)=>{
   const lista=cargarPerfilEmpleado();
   await Promise.race([lista,pausa(250)]);
   if(perfilEmpUID!==uid) return;
-  hide('regsLista'); show('adEmpPerfil');
+  hide('regsLista'); show('adEmpPerfil'); seVe();
   window.scrollTo(0,0);
   await lista;
 };
@@ -4673,7 +4689,7 @@ window.perfilMesNav=(delta)=>{
 
 window.volverListaEmps=()=>{
   perfilEmpUID=null;
-  hide('adEmpPerfil'); show('regsLista');
+  hide('adEmpPerfil'); show('regsLista'); seVe();
   loadFiltEmps(); // refleja aprobaciones hechas en el perfil
 };
 
@@ -6469,7 +6485,7 @@ window.cargarAsistencia=async()=>{
   }
 };
 
-window.volverAsistLista=()=>{ asistDetUid=null; hide('asistDetVista'); show('asistListaVista'); };
+window.volverAsistLista=()=>{ asistDetUid=null; hide('asistDetVista'); show('asistListaVista'); seVe(); };
 
 // ── Comportamiento: gráficas del mes con los mismos datos del resumen (sin lecturas extra) ──
 let asistModo=(()=>{ try{ const m=localStorage.getItem('asistModo'); return m==='graf'||m==='dia'?m:'lista'; }catch(e){ return 'lista'; } })();
@@ -6943,7 +6959,7 @@ window.abrirAsistEmp=(uid,mantenerScroll)=>{
     ${modoDet==='dias'
       ?`<div class="rg-det"><div class="rg-det-k">Entradas y salidas del mes</div>${dias.length?dias.join(''):'<div class="dt-vacio" style="padding:4px 14px 14px">Sin días en este mes</div>'}</div>`
       :`<div class="rg-det"><div class="rg-det-k">Incidencias</div>${incid.length?incid.join(''):'<div class="dt-vacio" style="padding:4px 14px 14px">Sin incidencias este mes 🎉</div>'}</div>`}`;
-  hide('asistListaVista'); show('asistDetVista');
+  hide('asistListaVista'); show('asistDetVista'); seVe();
   if(!mantenerScroll) window.scrollTo(0,0);
 };
 
@@ -6996,7 +7012,7 @@ window.onSabadoFechaChange=async()=>{
   const yaAsignados=snap.exists()&&Array.isArray(snap.val().empleados)?snap.val().empleados:[];
   $('sabadoBtnQuitar').style.display=snap.exists()?'':'none';
   if(!emps.length){ cont.innerHTML='<div class="sx-vacio">No hay empleados con sede asignada.</div>'; return; }
-  cont.innerHTML=emps.map(u=>`<label class="sx-chk"><input type="checkbox" value="${u.id}" ${yaAsignados.includes(u.id)?'checked':''}>${escHtml(u.nombre)}</label>`).join('');
+  conAlto(cont,emps.map(u=>`<label class="sx-chk"><input type="checkbox" value="${u.id}" ${yaAsignados.includes(u.id)?'checked':''}>${escHtml(u.nombre)}</label>`).join(''));   // la lista crece suave
   sxCuenta('sabadoEmpleados','sabCuenta');
 };
 
@@ -8943,12 +8959,24 @@ window.closeModal=id=>$(id).classList.remove('open');
 document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
 // Al abrir una ventana tipo hoja: dibuja las opciones en tarjetas y marca los atajos de fecha
 // (las ventanas se crean al iniciar sesión, por eso se observa todo el documento)
-new MutationObserver(cambios=>cambios.forEach(c=>{
-  const m=c.target;
-  if(!m.classList?.contains('sx-mo')||!m.classList.contains('open')||/\bopen\b/.test(c.oldValue||'')) return;
-  sxPintarOps(m);
-  m.querySelectorAll('.he-chips[data-fecha]').forEach(x=>sxMarcarFecha(x.dataset.fecha));
-})).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class'],attributeOldValue:true});
+new MutationObserver(cambios=>{
+  let ventana=false;
+  cambios.forEach(c=>{
+    const m=c.target;
+    if(m.classList?.contains('mo')||m.classList?.contains('us-sheet')) ventana=true;
+    if(!m.classList?.contains('sx-mo')||!m.classList.contains('open')||/\bopen\b/.test(c.oldValue||'')) return;
+    sxPintarOps(m);
+    m.querySelectorAll('.he-chips[data-fecha]').forEach(x=>sxMarcarFecha(x.dataset.fecha));
+  });
+  if(ventana) fondoQuieto();
+}).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class'],attributeOldValue:true});
+// En el teléfono, con una ventana abierta lo de atrás no se desliza (body.con-ventana en css/styles.css). Es una marca y no
+// un html:has(…) en el CSS: con esa regla el navegador revisaba los estilos de toda la página cada vez que algo cambiaba
+function fondoQuieto(){
+  const si=!!document.querySelector('.mo.open,.rm-card,.pn-capa,.esp,.us-sheet.on'), b=document.body.classList;
+  if(b.contains('con-ventana')!==si) b.toggle('con-ventana',si);
+}
+new MutationObserver(fondoQuieto).observe(document.body,{childList:true});
 document.addEventListener('change',e=>{ if(e.target.type==='date'&&e.target.id) sxMarcarFecha(e.target.id); });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.mo.open').forEach(m=>m.classList.remove('open'));if($('nvPan'))cerrarNovedades();}});
 

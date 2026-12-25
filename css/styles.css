@@ -230,8 +230,8 @@ tbody tr:hover td{background:var(--bluelt)}
 .mo.open{display:flex}
 /* El desenfoque de atrás solo en computadora: en el teléfono hay que rehacerlo en cada cuadro y traba la ventana */
 @media (hover:hover) and (pointer:fine){.mo{background:rgba(15,23,42,.55);backdrop-filter:blur(4px)}}
-/* Con una ventana abierta, lo de atrás no se desliza */
-@media (pointer:coarse){html:has(:is(.mo.open,.rm-card,.pn-capa,.esp,.us-sheet.on)){overflow:hidden}}
+/* Con una ventana abierta, lo de atrás no se desliza (la marca la pone fondoQuieto() en index.html) */
+@media (pointer:coarse){body.con-ventana{overflow:hidden}}
 /* Entran y salen suave (el fondo oscuro aparecía y desaparecía de golpe). En un navegador viejo abren y cierran sin efecto */
 @supports (transition-behavior:allow-discrete){
   .mo{transition:background-color .2s,backdrop-filter .2s,display .2s allow-discrete}
