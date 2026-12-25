@@ -36,10 +36,12 @@
 
   /* ── dibujos ── */
   // cielo con estrellas, el volcán (cima achatada y El Picacho) y la ciudad encendida a sus pies
-  function cielo(w,h,terraza){ var R=semilla(5), s='', i, y=terraza?h-62:h*.86;
-    for(i=0;i<w*h/900;i++) s+='<circle cx="'+(R()*w|0)+'" cy="'+(R()*y*.85|0)+'" r="'+(.4+R()*.8).toFixed(1)+'" fill="#fff" opacity="'+(.3+R()*.6).toFixed(2)+'"/>';
+  // zonas: lo que se lee en el encabezado; ahí no van estrellas ni luces (una junto a una letra parecía un punto o una tilde)
+  function cielo(w,h,terraza,zonas){ var R=semilla(5), s='', i, y=terraza?h-62:h*.86;
+    function libre(cx,cy){ return !zonas.some(function(z){ return cx>z[0]&&cx<z[2]&&cy>z[1]&&cy<z[3]; }); }
+    for(i=0;i<w*h/900;i++){ var ex=R()*w|0, ey=R()*y*.85|0, er=(.4+R()*.8).toFixed(1), eo=(.3+R()*.6).toFixed(2); if(libre(ex,ey)) s+='<circle cx="'+ex+'" cy="'+ey+'" r="'+er+'" fill="#fff" opacity="'+eo+'"/>'; }
     s+='<path d="M-10 '+(y+10)+'C'+(w*.2).toFixed(0)+' '+(y-26)+' '+(w*.38).toFixed(0)+' '+(y-34)+' '+(w*.5).toFixed(0)+' '+(y-30)+'L'+(w*.58).toFixed(0)+' '+(y-36)+'C'+(w*.7).toFixed(0)+' '+(y-24)+' '+(w*.85).toFixed(0)+' '+(y-8)+' '+(w+10)+' '+(y+4)+'V'+h+'H-10Z" fill="#1d1236"/>';
-    for(i=0;i<w/2.5;i++) s+='<circle cx="'+(R()*w).toFixed(0)+'" cy="'+(y+R()*16).toFixed(0)+'" r="'+(.5+R()*.8).toFixed(1)+'" fill="'+['#ffd27a','#ffb35c','#fff1c0'][i%3]+'" opacity="'+(.5+R()*.5).toFixed(2)+'"/>';
+    for(i=0;i<w/2.5;i++){ var lx=R()*w, ly=y+R()*16, lr=(.5+R()*.8).toFixed(1), lo=(.5+R()*.5).toFixed(2); if(libre(lx,ly)) s+='<circle cx="'+lx.toFixed(0)+'" cy="'+ly.toFixed(0)+'" r="'+lr+'" fill="'+['#ffd27a','#ffb35c','#fff1c0'][i%3]+'" opacity="'+lo+'"/>'; }
     return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+s+'</svg>'; }
   // la terraza: guirnalda de bombillos, baranda de madera y la mesa (en la franja de abajo, 80 px de alto)
   function terraza(w,id){ var s='', i, h=80, yb=h-26, nb=Math.max(6,Math.round(w/38)), mx=w*.5, my=yb-8, p='M0 '+(yb-34);
@@ -64,6 +66,14 @@
     if(d.getMonth()!==11) return '¡Feliz <b>'+anio+'</b>!';
     var f=32-d.getDate(); return f===1?'Mañana empieza el <b>'+anio+'</b>':'Faltan <b>'+f+'</b> días para el <b>'+anio+'</b>'; }
 
+  // recuadros de los textos y botones del encabezado, en coordenadas del propio encabezado
+  function zonasTexto(h){ var b=h.getBoundingClientRect(), z=[], r=document.createRange();
+    function meter(c){ if(c.width) z.push([c.left-b.left-5,c.top-b.top-2,c.right-b.left+5,c.bottom-b.top+2]); }
+    h.querySelectorAll('*').forEach(function(el){ if(el.closest('.nvad-fondo,.nvad-pol,.nvad-esc,.nv-mascota,svg,canvas')) return;
+      if(/^(BUTTON|INPUT|SELECT)$/.test(el.tagName)){ meter(el.getBoundingClientRect()); return; }
+      for(var n=el.firstChild;n;n=n.nextSibling) if(n.nodeType===3&&n.nodeValue.trim()){ r.selectNodeContents(n); [].forEach.call(r.getClientRects(),meter); } });
+    return z; }
+
   /* ── armar y quitar ── */
   function armar(h){
     var terr=h.matches(TERRAZA), w=Math.round(h.offsetWidth), hh=Math.round(h.offsetHeight), firma=w+'x'+hh;
@@ -80,7 +90,7 @@
       w=Math.round(h.offsetWidth); hh=Math.round(h.offsetHeight); firma=w+'x'+hh;   // la cuenta y el relleno cambian el alto
     }
     if(e.firma===firma) return; e.firma=firma;
-    h.querySelector(':scope>.nvad-fondo').innerHTML=cielo(w,hh,terr);
+    h.querySelector(':scope>.nvad-fondo').innerHTML=cielo(w,hh,terr,zonasTexto(h));
     if(terr) h.querySelector(':scope>.nvad-esc').innerHTML=terraza(w,e.id);
     var k=Math.min(1.25,window.devicePixelRatio||1); e.W=w; e.H=hh; e.cv.width=Math.round(w*k); e.cv.height=Math.round(hh*k); e.ctx.setTransform(k,0,0,k,0,0);
   }
