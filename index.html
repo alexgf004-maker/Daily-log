@@ -1755,6 +1755,7 @@ function modalsHTML(){
         <div><div class="he-k2">Usuario</div><input type="text" id="uUsr" aria-label="Usuario" placeholder="juan.perez" autocomplete="off"></div>
         <div><div class="he-k2" id="uPinK">PIN (4–8 dígitos)</div><input type="text" id="uPin" aria-label="PIN de 4 a 8 dígitos" placeholder="••••" maxlength="8" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"></div>
       </div>
+      <ul class="pn-reglas ca-reglas" id="uReglas"></ul>
       <div class="sx-hint">Al editar, deja el PIN vacío para no cambiarlo.</div>
       <div class="he-k2">Rol</div>
       <select id="uRol" class="sx-oculto" onchange="onRolChange(this.value)">
@@ -8635,10 +8636,10 @@ window.guardarAusenciaUI=async()=>{
   const dias=$('ausDias').value;
   const fin=$('ausFin').value;
   const nota=$('ausNota').value.trim();
-  if(!uid){ al.innerHTML='<div class="alert ae" style="font-size:12px">Selecciona un empleado.</div>'; return; }
+  if(!uid) return errorVentana('moAusencia','ausEmpleado','Elige de quién es','Falta el empleado','Elige de quién es la ausencia');
   if(!ini){ al.innerHTML='<div class="alert ae" style="font-size:12px">Selecciona la fecha de inicio.</div>'; return; }
   if(tipo==='vacaciones'){
-    if(!fin){ al.innerHTML='<div class="alert ae" style="font-size:12px">Selecciona la fecha de fin.</div>'; return; }
+    if(!fin) return errorVentana('moAusencia','ausFin','Elige el último día','Falta la fecha final','Elige hasta qué día son las vacaciones');
     if(fin<ini){ al.innerHTML='<div class="alert ae" style="font-size:12px">La fecha fin debe ser mayor o igual a inicio.</div>'; return; }
   }
   if(tipo==='incapacidad'){
@@ -8882,7 +8883,7 @@ window.quitarSedeATodos=async()=>{
   loadUsrs();
 };
 // Cuántos números se le piden al PIN según el rol elegido
-function pedirLargoPin(rol){ const n=largoMinimo(rol); $('uPinK').textContent=`PIN (${n}–8 dígitos)`; $('uPin').setAttribute('aria-label',`PIN de ${n} a 8 dígitos`); }
+function pedirLargoPin(rol){ if(ERR_OP==='B') setTimeout(reglasPinUsuario); quitarErrorVentana($('moUsr')); const n=largoMinimo(rol); $('uPinK').textContent=`PIN (${n}–8 dígitos)`; $('uPin').setAttribute('aria-label',`PIN de ${n} a 8 dígitos`); }
 window.onRolChange=async(rol)=>{
   pedirLargoPin(rol);
   const sec=$('secEmpleadosAsig');
@@ -8932,6 +8933,20 @@ window.openModalUser=async(uid)=>{
   $('moUsr').classList.add('open');
 };
 
+const ERR_OP=(()=>{ try{ return localStorage.getItem('innova_err')||'A'; }catch(_){ return 'A'; } })();
+const CA_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg>';
+function quitarErrorVentana(m){ m.querySelectorAll('.ca-mal').forEach(e=>e.classList.remove('ca-mal')); m.querySelectorAll('.ca-msj,.ca-av').forEach(e=>e.remove()); }
+// id = campo · corto = lo que se dice pegado al campo · titulo/detalle = lo que se dice en la tarjetita
+function errorVentana(idVentana,id,corto,titulo,detalle){
+  const m=$(idVentana), campo=$(id), caja=campo.closest('.sx-row>div')||campo; quitarErrorVentana(m);
+  campo.classList.add('ca-mal'); const k=campo.closest('.sx-row>div')?.querySelector('.he-k2')||campo.previousElementSibling; k?.classList?.contains('he-k2')&&k.classList.add('ca-mal');
+  if(ERR_OP==='C'){ m.querySelector('.he-acts').insertAdjacentHTML('beforebegin',`<button type="button" class="mk-av mal ca-av"><span class="mk-av-ic">${CA_IC}</span><span class="mk-av-tx"><b>${titulo}</b><span>${detalle}</span></span><i class="ca-ir">Ver</i></button>`); m.querySelector('.ca-av').onclick=()=>{ campo.scrollIntoView({behavior:'smooth',block:'center'}); campo.focus({preventScroll:true}); }; const v=m.querySelector('.modal'); v.scrollTo({top:v.scrollHeight,behavior:'smooth'}); }
+  else { const reglas=ERR_OP==='B'&&id==='uPin'; if(!reglas) (caja===campo?campo:caja.lastElementChild).insertAdjacentHTML('afterend',ERR_OP==='B'?`<div class="ca-msj b"><i></i><span>${corto}</span></div>`:`<div class="ca-msj"><i>!</i><span>${corto}</span></div>`);
+    else { const ls=$('uReglas').querySelectorAll('li'), min=largoMinimo($('uRol').value); (campo.value.length<min?ls[0]:ls[1]).className='no'; } campo.scrollIntoView({behavior:'smooth',block:'center'}); }
+  campo.classList.remove('ca-tiembla'); void campo.offsetWidth; campo.classList.add('ca-tiembla');
+}
+document.addEventListener('input',e=>{ if(e.target.classList?.contains('ca-mal')){ const m=e.target.closest('.mo'); m&&quitarErrorVentana(m); } if(e.target.id==='uPin'||e.target.id==='uRol') reglasPinUsuario(); });
+function reglasPinUsuario(){ const u=$('uReglas'); if(!u||ERR_OP!=='B') return; const n=$('uPin').value, min=largoMinimo($('uRol').value); u.innerHTML=`<li class="${n.length>=min&&/^\d+$/.test(n)?'si':''}">De ${min} a 8 números</li><li class="${n.length>=min&&!pinDebil(n,min)?'si':''}">Que no sea fácil</li>`; }
 // Un solo guardado a la vez: un doble toque creaba el mismo usuario dos veces
 let guardandoUsr=false;
 window.saveUser=async()=>{
@@ -8947,7 +8962,7 @@ async function guardarUsuarioForm(){
   const rol=$('uRol').value||'empleado';
   if(!nom||!usr){al.innerHTML='<div class="alert ae">Nombre y usuario son obligatorios.</div>';return;}
   const mal=t=>{ al.innerHTML='<div class="alert ae"></div>'; al.firstChild.textContent=t; }, minimo=largoMinimo(rol);
-  if((!editUID||pin)&&(!/^\d{4,8}$/.test(pin)||pin.length<minimo)) return mal(`El PIN debe tener de ${minimo} a 8 números${minimo>4?', porque es de la oficina':''}.`);
+  if((!editUID||pin)&&(!/^\d{4,8}$/.test(pin)||pin.length<minimo)) return errorVentana('moUsr','uPin',`Lleva de ${minimo} a 8 números`,'Al PIN le faltan números',`El de un ${rol==='asistente'?'asistente':'empleado'} lleva de ${minimo} a 8`);
   const facil=pin&&minimo>4?pinDebil(pin,minimo):null; if(facil) return mal(`Ese PIN es muy fácil de adivinar (${facil}). Elige otro.`);
   const users=await getUsers();
   if(users.find(u=>u.username===usr&&u.id!==editUID)){al.innerHTML='<div class="alert ae">Ese usuario ya existe.</div>';return;}

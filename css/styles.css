@@ -1882,3 +1882,18 @@ button.ag-mn:hover{color:var(--blue)}
   .fx-tipo{gap:2px;padding:3px}.fx-tipo .tipo-btn{font-size:11px;padding-left:1px;padding-right:1px}
   #employeeScreen .tab{font-size:12px;padding-left:3px;padding-right:3px}
 }
+
+/* BORRADOR: errores en las ventanas de la oficina */
+.sx .ca-mal:not(.he-k2){border-color:#f87171!important;background:#fef2f2!important}
+.sx .he-k2.ca-mal{color:#b91c1c}
+.ca-tiembla{animation:caTiembla .42s ease both}
+@keyframes caTiembla{20%{translate:-6px 0}40%{translate:5px 0}60%{translate:-3px 0}80%{translate:2px 0}}
+.ca-msj{display:flex;gap:6px;align-items:flex-start;margin-top:7px;font-size:12px;font-weight:600;line-height:1.4;color:#b91c1c;animation:caBaja .22s ease both}
+.ca-msj i{width:16px;height:16px;border-radius:50%;background:#ef4444;color:#fff;font:800 10.5px/16px var(--sans);text-align:center;flex-shrink:0}
+.ca-msj.b i{background:#ef4444 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 5l6 6M11 5l-6 6' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/16px}
+@keyframes caBaja{from{opacity:0;translate:0 -5px}}
+.ca-reglas{flex-direction:row;flex-wrap:wrap;gap:6px 16px;margin-top:10px}.ca-reglas:empty{display:none}
+.ca-av{width:100%;box-sizing:border-box;align-items:center;margin-top:16px;font-family:var(--sans);text-align:left;cursor:pointer;animation:caSube .3s cubic-bezier(.2,.9,.3,1.2) both}
+.ca-av+.he-acts{margin-top:10px}
+.ca-ir{font:800 12.5px var(--sans);color:#b91c1c;flex-shrink:0;padding:0 4px}
+@keyframes caSube{from{opacity:0;translate:0 14px}}
