@@ -928,7 +928,7 @@
 
 <script type="module" onerror="window.__faltaArchivo&&__faltaArchivo()">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref as refFirebase, set, get as getFirebase, update, push, onValue, goOffline, goOnline, query as consultaFB, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, set, get, update, push, onValue, goOffline, goOnline, query as consultaFB, orderByChild, orderByKey, equalTo, startAt, endAt, startAfter, endBefore } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js";
 import { getAuth, signInWithCustomToken, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
@@ -937,9 +937,10 @@ import { today, ago, fmt, fmtLong, mesCerrado, horarioBase, toMins, fromMins, ca
 import { pinDebil } from "./js/pin.js?v=1";
 import { reintentarVerificacion, insistir, conLimite } from "./js/verificacion.js?v=1";
 import { guardarSesion, borrarSesion, leerSesion, sinMarca, tieneMarca, loPusoElNavegador, recordarEnNavegador, unirUsuario } from "./js/acceso.js?v=1";
-import { SEDES, NOMBRE_SEDES, sedeEfectiva, horarioOficial, marcarAsistencia, obtenerMarcajeDia, obtenerMarcajesMes, ESTADO_LABELS, chipEstado, fmtMin, mensajeMarcaje, prefetchUbicacion, alUbicar, ubicarSede, justificarMarcaje, fechaSV, marcaNoCuadra } from "./js/marcaje.js?v=4";
+import { SEDES, NOMBRE_SEDES, sedeEfectiva, horarioOficial, marcarAsistencia, obtenerMarcajeDia, marcasDia, marcasMes, ESTADO_LABELS, chipEstado, fmtMin, mensajeMarcaje, prefetchUbicacion, alUbicar, ubicarSede, justificarMarcaje, fechaSV, marcaNoCuadra } from "./js/marcaje.js?v=5";
 import { obtenerSabadosLaborales, guardarSabadoLaboral, quitarSabadoLaboral, empleadoTrabajaSabado, resumenMesTodos, resumenMesEmpleado, regsDelMes, solicitudFuera, asistenciaDia, diasHabilesAnteriores, diasHabilesEmpleado, altaDe } from "./js/asistencia.js?v=4";
 import { calcularDescuentos } from "./js/calculadora.js?v=2";
+import { crearEspejo, FIN } from "./js/espejo.js?v=1";
 import { abrirEspera, cargando, esperando } from "./js/espera.js?v=1";
 import { diaNavidad, diasDelCordon, cordonHTML, adventoHTML, abrirPuerta, lineaPersonalAdviento } from "./js/navidad-app.js?v=6";
 import { adornoNV, escenaMarcajeNV, pintarGuirnaldaNV, etiquetaRegaloNV } from "./js/navidad-marcaje.js?v=4";
@@ -995,51 +996,64 @@ async function llamar(nombre, datos){
   catch(e){ const x=new Error(mensajeServidor(e)); x.datos=e?.details||null; throw x; }
 }
 // Avisos al celular (js/avisos.js): se configura cuando ya existe db (más abajo)
-const configurarAvisosApp=()=>configurarAvisos({ app, db, ref:refFirebase, set, llamar, fb:{ getMessaging, getToken, deleteToken, isSupported } });
+const configurarAvisosApp=()=>configurarAvisos({ app, db, ref, set, llamar, fb:{ getMessaging, getToken, deleteToken, isSupported } });
 configurarAvisosApp();
 // Música de fondo (login y app): la sube el admin desde su perfil
-iniciarMusica({ db, ref: refFirebase, get: getFirebase, onValue, set, update });
+iniciarMusica({ db, ref, get, onValue, set, update });
 
-// ── Espejo en vivo de registros y marcajes (solo admin y asistente) ──────────
-// El Dashboard, Asistencia, Registros y Pendientes leen los registros y marcajes de todos, y el
-// Dashboard se refresca cada 30 s. Antes cada lectura volvía a descargar todo (cientos de MB al
-// día). Ahora, para un admin, se abre UNA escucha en vivo por nodo: Firebase baja el nodo
-// una vez y después solo manda lo que cambia. Las lecturas de esos nodos se contestan desde ahí,
-// con el mismo resultado que una lectura normal (y al día, porque la escucha recibe los cambios
-// de todos, incluidos los propios al instante). Si la escucha falla o tarda más de 30 s, se lee normal.
-const RUTAS=new WeakMap();
-const ref=(d,p)=>{ const r=refFirebase(d,p); RUTAS.set(r,p||''); return r; };
-const ESPEJOS={};
-let espejosActivos=false;
-// registros se abre al entrar (el Dashboard ya lo lee completo); marcajes solo cuando se pide el
-// historial de alguien (Asistencia, perfil del técnico), para que una visita corta no lo baje todo.
-function iniciarEspejos(){ espejosActivos=true; abrirEspejo('registros'); }
-function abrirEspejo(raiz){
-  if(ESPEJOS[raiz]) return;
-  const e={snap:null,fallo:false,off:null};
-  e.listo=new Promise(res=>{
-    try{ e.off=onValue(refFirebase(db,raiz),s=>{ e.snap=s; res(); },err=>{ e.fallo=true; e.snap=null; console.warn('Espejo '+raiz+' sin escucha:',err&&err.message); res(); }); }
-    catch(err){ e.fallo=true; res(); }
+// ── Registros y marcas de todos, siempre al día (solo admin y asistente; ver js/espejo.js) ───────────
+// No se baja el historial: solo los días que se están viendo, y cuando algo cambia llega solo ese cambio. De los
+// registros se tiene además, sin importar la fecha, lo que espera aprobación y las vacaciones (una solicitud se guarda
+// con el día en que se pidió). Los técnicos no usan esto: cada quien lee solo lo suyo.
+const entreFB=t=>[...(t.desde?[startAt(t.desde)]:[]),...(t.hasta?[endAt(t.hasta)]:[])];
+const escucharFB=(raiz,filtro)=>(uid,t,llego,fallo)=>onValue(consultaFB(ref(db,`${raiz}/${uid}`),...filtro(t)),s=>llego(s.val()),fallo);
+const regsVivos=crearEspejo({
+  escuchar:escucharFB('registros',t=>t.campo?[orderByChild(t.campo),equalTo(t.igual)]:[orderByChild('fecha'),...entreFB(t)]),
+  siempre:[{campo:'estadoHE',igual:'pendiente'},{campo:'estadoEspecial',igual:'pendiente'},{campo:'tipoDia',igual:'vacaciones'}]
+});
+const marcasVivas=crearEspejo({ escuchar:escucharFB('marcajes',t=>[orderByKey(),...entreFB(t)]) });
+let dejarDeOir=[], usuariosVivos=null, sinFicha=null;
+function iniciarEspejos(){
+  detenerEspejos();
+  const hoy=today(); regsVivos.abrir(hoy); marcasVivas.abrir(hoy);
+  usuariosVivos=new Promise((si,no)=>{
+    dejarDeOir.push(onValue(ref(db,'users'),s=>{ const lista=ponerUsuarios(s); si(); if(me&&$('adUsrs')&&$('adUsrs').style.display!=='none') pintarListaUsrs(lista); },e=>{ usuariosVivos=null; no(e); }));
   });
-  ESPEJOS[raiz]=e;
+  usuariosVivos.catch(()=>{});
+  // Con la pantalla ya puesta se baja, sin prisa, lo que piden las demás pestañas: así abren de una vez. Lo chico que se
+  // consulta a cada rato también se queda al día (mientras se escucha, `get` lo contesta al momento).
+  const mios=dejarDeOir;
+  regsVivos.cubrir(hoy).then(()=>entradaLista).then(()=>pausa(300)).then(async()=>{
+    if(mios!==dejarDeOir) return;   // cerró sesión mientras tanto
+    for(const p of ['asuetos','config/sabadosLaborales',...(isAdmin()?['observaciones']:[])]) dejarDeOir.push(onValue(ref(db,p),()=>{},()=>{}));
+    await regsVivos.cubrir(ago(40),hoy); await marcasVivas.cubrir(ago(40),hoy);
+    if(await buscarSinFicha()) refrescarVista();
+  }).catch(()=>{});
 }
-function detenerEspejos(){ espejosActivos=false; Object.keys(ESPEJOS).forEach(k=>{ try{ ESPEJOS[k].off&&ESPEJOS[k].off(); }catch(_){} delete ESPEJOS[k]; }); }
-async function get(r){
-  const p=RUTAS.get(r);
-  if(p!=null){
-    const ks=p.split('/').filter(Boolean);
-    if(espejosActivos&&ks[0]==='marcajes'&&ks.length===2&&!ESPEJOS.marcajes) abrirEspejo('marcajes');
-    const e=ks.length&&ESPEJOS[ks[0]];
-    if(e&&!e.fallo){
-      // Con señal lenta la primera descarga del espejo puede pasar de 8 s; leer aparte a los 8 s
-      // bajaba TODO el nodo por segunda vez, a la par, y lo hacía aún más lento. Se espera al espejo
-      // y solo si no contesta en 30 s se lee normal.
-      if(!e.snap) await Promise.race([e.listo,new Promise(res=>setTimeout(res,30000))]);
-      if(e.snap&&!e.fallo&&ESPEJOS[ks[0]]===e) return ks.length>1?e.snap.child(ks.slice(1).join('/')):e.snap;
-    }
-  }
-  return getFirebase(r);
+function detenerEspejos(){
+  regsVivos.cerrar(); marcasVivas.cerrar(); usuariosVivos=sinFicha=null;
+  dejarDeOir.forEach(f=>{ try{ f(); }catch(_){} }); dejarDeOir=[];
 }
+// Quien ya no tiene ficha (se borró a mano) pero sí registros también cuenta: pendientes, Excel del mes y auditoría. Se
+// pregunta qué hay entre una ficha y la siguiente, que casi siempre es nada: así no se baja el historial de los demás.
+function buscarSinFicha(){
+  if(!sinFicha) sinFicha=getUsers().then(async us=>{
+    const ids=us.map(u=>u.id); if(!ids.length) return 0;
+    const huecos=[null,...ids].map((a,i)=>[...(a?[startAfter(a)]:[]),...(ids[i]?[endBefore(ids[i])]:[])]);
+    const partes=await Promise.all(huecos.map(h=>get(consultaFB(ref(db,'registros'),orderByKey(),...h))));
+    const otros=partes.flatMap(p=>Object.keys(p.val()||{})); if(otros.length) regsVivos.personas(otros);
+    return otros.length;
+  }).catch(e=>{ sinFicha=null; throw e; });
+  return sinFicha;
+}
+// Marcas de una persona entre dos días ({fecha: {entrada, salida}}; puede traer más: quien llama filtra). La oficina ya
+// las tiene; el técnico baja solo esos días de las suyas (antes, su historial completo cada vez).
+async function leerMarcas(uid,desde,hasta=desde){
+  if(marcasVivas.activo){ await marcasVivas.cubrir(desde,hasta,[uid]); return marcasVivas.de(uid); }
+  return (await get(consultaFB(ref(db,`marcajes/${uid}`),orderByKey(),startAt(desde),endAt(hasta)))).val()||{};
+}
+const marcasDelDia=async(uid,fecha)=>marcasDia(await leerMarcas(uid,fecha),fecha);
+const marcasDelMes=async(uid,mes)=>marcasMes(await leerMarcas(uid,mes+'-01',mes+'-31'),mes);
 
 let me=null, editUID=null, rejKey=null, tipoDia='normal';
 const AUS_TIPO_LABEL={incapacidad:'Incapacidad',vacaciones:'Vacaciones',permiso:'Permiso',bienestar:'Día de bienestar',injustificado:'Permiso injustificado'};
@@ -2015,7 +2029,7 @@ let cierreConocido=0;   // última marca leída de la base, para guardarla al en
 const cierreVisto=()=>{ try{ const v=localStorage.getItem(SESION_CIERRE_KEY); return v==null?null:Number(v)||0; }catch(_){ return null; } };
 const marcarInicioSesion=()=>{ try{ localStorage.setItem(SESION_CIERRE_KEY,String(cierreConocido)); }catch(_){} };
 const sesionVencida=c=>!!c&&cierreVisto()!==c;
-async function leerCierreSesion(){ try{ cierreConocido=Number((await getFirebase(refFirebase(db,'config/cierreSesion'))).val())||0; }catch(_){} return cierreConocido; }
+async function leerCierreSesion(){ try{ cierreConocido=Number((await get(ref(db,'config/cierreSesion'))).val())||0; }catch(_){} return cierreConocido; }
 function avisoSesionCerrada(){
   const al=$('loginAlert');
   if(al) al.innerHTML=`<div class="mk-av info lg-av"><span class="mk-av-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span><div class="mk-av-tx"><b>La app se actualizó</b><span>Vuelve a entrar con tu usuario y PIN</span></div></div>`;
@@ -2035,7 +2049,7 @@ function cerrarSesionForzada(){
     .then(()=>location.reload());
 }
 try{
-  onValue(refFirebase(db,'config/cierreSesion'), sn=>{
+  onValue(ref(db,'config/cierreSesion'), sn=>{
     const c=Number(sn.val())||0;
     cierreConocido=c;
     if(me&&sesionVencida(c)) cerrarSesionForzada();
@@ -2122,7 +2136,7 @@ async function entrarConServidor(u,campo,ident,al){
   }
   try{
     const cred=await signInWithCustomToken(auth,r.token);
-    const [snap]=await Promise.all([conLimite(getFirebase(refFirebase(db,`users/${cred.user.uid}`)),25000,null), conLimite(leerCierreSesion(),25000,0)]);
+    const [snap]=await Promise.all([conLimite(get(ref(db,`users/${cred.user.uid}`)),25000,null), conLimite(leerCierreSesion(),25000,0)]);
     if(!snap||!snap.exists()) throw new Error('sin ficha');
     const { pin:_viejo, ...ficha }=snap.val();
     // El navegador no lo tenía, tenía otro, o lo tenía sin la marca de Planilla: que guarde este. Si ya tenía uno de
@@ -2839,7 +2853,7 @@ async function mostrarResumenMesAnterior(){
     const nomMesCap=nomMes.charAt(0).toUpperCase()+nomMes.slice(1);
     let asistHtml='';
     try{
-      const marcs=await obtenerMarcajesMes(db,{ref,get},me.id,mesStr).catch(()=>[]);
+      const marcs=await marcasDelMes(me.id,mesStr).catch(()=>[]);
       const inc=incidenciasMes(mesStr, Object.fromEntries(marcs.map(m=>[m.fecha,m])), todos, sabados, asuetos);
       asistHtml=`<div class="ai-en-aviso">${aiTarjetaA(inc,{titulo:'Tu asistencia en '+nomMesCap.split(' ')[0].toLowerCase(),detalle:false,mes:mesStr,cerrado:true})}</div>`;
     }catch(_){}
@@ -2917,7 +2931,7 @@ async function mostrarCierreMes(diasRestantes){
       ${!pendientes?'<div class="mk-av ok" style="margin-top:10px"><span class="mk-av-ic">✓</span><div class="mk-av-tx"><b>¡Vas al día!</b><span>No te falta ningún día por registrar</span></div></div>':''}`;
     // Cómo va su asistencia (lo que Recursos Humanos toma para planilla)
     try{
-      const marcs=await obtenerMarcajesMes(db,{ref,get},me.id,mes).catch(()=>[]);
+      const marcs=await marcasDelMes(me.id,mes).catch(()=>[]);
       const inc=incidenciasMes(mes, Object.fromEntries(marcs.map(m=>[m.fecha,m])), todos, sabados, asuetos);
       estado+=`<div class="ai-en-aviso">${aiTarjetaA(inc,{titulo:'Tu asistencia este mes',detalle:false,mes})}</div>`;
     }catch(_){}
@@ -3754,7 +3768,7 @@ async function refrescarMiProgramacion(){
 // ── Fecha según el servidor ──
 // Al conectarse, Firebase dice cuánto se aparta el reloj de este celular del suyo. Si el reloj cambió después de esa
 // medida (lo corrigieron, o el celular estuvo dormido), se vuelve a conectar para medir otra vez.
-onValue(refFirebase(db,'.info/serverTimeOffset'),s=>{ const v=s.val(); if(typeof v==='number'){ _srvDif=v; _srvReloj=Date.now()-performance.now(); } });
+onValue(ref(db,'.info/serverTimeOffset'),s=>{ const v=s.val(); if(typeof v==='number'){ _srvDif=v; _srvReloj=Date.now()-performance.now(); } });
 // Devuelve la fecha de hoy si la del celular no coincide con la del servidor (con 10 min de margen), o '' si está bien o
 // no se pudo saber
 async function fechaCelularMal(){
@@ -3766,7 +3780,7 @@ async function fechaCelularMal(){
 }
 const MSG_FECHA_CEL=f=>`Hoy es ${fmtLong(f)}. En los ajustes de tu celular activa la fecha y hora automáticas y vuelve a intentarlo`;
 window.addEventListener('online',reconectarFirebase);
-onValue(refFirebase(db,'.info/connected'),s=>{ if(s.val()===true){ _srvReloj=Date.now()-performance.now(); reenviarPendientes(); } });
+onValue(ref(db,'.info/connected'),s=>{ if(s.val()===true){ _srvReloj=Date.now()-performance.now(); reenviarPendientes(); } });
 
 const PEND_REG='innova_reg_pend';
 function regsPend(uid){
@@ -3782,14 +3796,13 @@ const _enVuelo=new Set();
 // anterior y se perdió la confirmación), cuenta como guardado.
 async function enviarRegistro(uid,key,datos){
   _enVuelo.add(key);
-  try{ await set(refFirebase(db,`registros/${uid}/${key}`),datos); }
+  try{ await set(ref(db,`registros/${uid}/${key}`),datos); }
   catch(e){
-    let ya=false; try{ ya=(await getFirebase(refFirebase(db,`registros/${uid}/${key}`))).exists(); }catch(_){}
+    let ya=false; try{ ya=(await get(ref(db,`registros/${uid}/${key}`))).exists(); }catch(_){}
     if(!ya) throw e;
   }
   finally{ _enVuelo.delete(key); }
   quitarPend(key);
-  invalidarRegsCache();
 }
 let _reenviando=false;
 async function reenviarPendientes(){
@@ -3830,8 +3843,8 @@ function conTiempo(pr,ms){
 // ¿Choca con lo que ya tiene registrado? Devuelve [mensaje, campo] o null. Solo se bajan los registros de esa fecha, no
 // todo el historial (con poca señal es mucho más rápido); para unas vacaciones sí hay que ver las demás solicitudes.
 async function problemaConRegistros(d, keyPropia){
-  const nodo=refFirebase(db,`registros/${d.userId}`), vac=d.tipoDia==='vacaciones';
-  const snap=await getFirebase(vac?nodo:consultaFB(nodo,orderByChild('fecha'),equalTo(d.fecha)));
+  const nodo=ref(db,`registros/${d.userId}`), vac=d.tipoDia==='vacaciones';
+  const snap=await get(vac?nodo:consultaFB(nodo,orderByChild('fecha'),equalTo(d.fecha)));
   const regs=Object.entries(snap.val()||{}).filter(([k,r])=>r&&k!==keyPropia).map(([,r])=>r);
   if(!vac) return regs.some(r=>ocupaDia(r,d.fecha))?['Ya tienes un registro para este día.','fecha']:null;
   const ya=regs.find(r=>r.tipoDia==='vacaciones'&&r.estadoEspecial!=='rechazado'&&r.vacIni&&r.vacFin&&r.vacIni<=d.vacFin&&r.vacFin>=d.vacIni);
@@ -3917,7 +3930,7 @@ window.guardarReg=async()=>{
   // Clave fija + copia en este celular ANTES de enviar: si la señal se cae o la app se cierra, se
   // reenvía sola (ver reenviarPendientes). Antes, a los 12 s salía "intenta de nuevo" aunque el
   // registro seguía en camino; si la persona cerraba la app ahí, se perdía.
-  const uidReg=me.id, key=push(refFirebase(db,`registros/${uidReg}`)).key;
+  const uidReg=me.id, key=push(ref(db,`registros/${uidReg}`)).key;
   apuntarPend(uidReg,key,datos,sinRevisar);
   if(sinRevisar){ restoreBtn(); initForm(); pintarPendEnvio(); window.scrollTo({top:0,behavior:'smooth'}); reenviarPendientes(); return; }
   let enCola=false;
@@ -4022,7 +4035,7 @@ async function loadHist(){
 
     // Marcajes del mes, indexados por fecha
     const [marcs, sabados, asuetos]=await Promise.all([
-      obtenerMarcajesMes(db,{ref,get},me.id,mes).catch(()=>[]),
+      marcasDelMes(me.id,mes).catch(()=>[]),
       obtenerSabadosLaborales(db,{ref,get},mes).catch(()=>({})),
       getAllAsuetos(parseInt(anio)).catch(()=>[])
     ]);
@@ -4177,8 +4190,10 @@ function abrirPerfilAdmin(){
 // el celular del empleado (podría decir el de otra persona) y no cambia cuando la oficina corrige un nombre.
 let _nombres=new Map();
 const nombreDe=(uid,alt)=>_nombres.get(uid)||alt||uid;
-async function getAllRegs(forzar=true){
-  const [raw]=await Promise.all([getRegistrosAll(forzar), getUsers().catch(()=>null)]);
+// Registros de todos entre dos fechas, en una lista. Sin fechas, el historial completo. Vienen además, de cualquier fecha,
+// las vacaciones y lo que espera aprobación: quien llama se queda con lo que necesita.
+async function getAllRegs(desde,hasta){
+  const [raw]=await Promise.all([getRegistrosAll(desde,hasta), getUsers().catch(()=>null)]);
   const a=[];
   for(const [uid,regs] of Object.entries(raw)){
     if(regs && typeof regs==='object'){
@@ -4189,50 +4204,31 @@ async function getAllRegs(forzar=true){
   }
   return a;
 }
+// Lo mismo por persona: { uid: { clave: registro } }
+async function getRegistrosAll(desde='',hasta=desde||FIN){ await regsVivos.cubrir(desde,hasta); return regsVivos.todos(); }
+// Los de una sola persona, con su clave
+async function regsDe(uid,desde,hasta=desde){ await regsVivos.cubrir(desde,hasta,[uid]); return Object.entries(regsVivos.de(uid)).map(([k,v])=>({...v,key:k})); }
+
 let _usersCache=null, _usersCacheAt=0, _usersVuelo=null;
 const USERS_CACHE_MS=15000; // 15 s
-async function getUsers(forzar){
-  const ahora=Date.now();
-  if(!forzar && _usersCache && (ahora-_usersCacheAt)<USERS_CACHE_MS){
-    return _usersCache;
-  }
-  if(_usersVuelo) return _usersVuelo;
-  _usersVuelo=get(ref(db,'users')).then(snap=>{
-    const a=[];
-    if(snap.exists()){
-      for(const [k,v] of Object.entries(snap.val())){
-        if(v && typeof v==='object') a.push({id:k,...v});
-      }
+function ponerUsuarios(snap){
+  const a=[];
+  if(snap.exists()){
+    for(const [k,v] of Object.entries(snap.val())){
+      if(v && typeof v==='object') a.push({id:k,...v});
     }
-    _usersCache=a; _usersCacheAt=Date.now();
-    _nombres=new Map(a.filter(u=>u.nombre).map(u=>[u.id,u.nombre]));
-    return a;
-  }).finally(()=>{ _usersVuelo=null; });
+  }
+  _usersCache=a; _usersCacheAt=Date.now();
+  _nombres=new Map(a.filter(u=>u.nombre).map(u=>[u.id,u.nombre]));
+  const ids=a.map(u=>u.id); regsVivos.personas(ids); marcasVivas.personas(ids);   // en la oficina, de ellos se escucha lo nuevo
+  return a;
+}
+async function getUsers(forzar){
+  if(usuariosVivos) try{ await usuariosVivos; return _usersCache; }catch(_){}   // la oficina la tiene siempre al día
+  if(!forzar && _usersCache && (Date.now()-_usersCacheAt)<USERS_CACHE_MS) return _usersCache;
+  if(!_usersVuelo) _usersVuelo=get(ref(db,'users')).then(ponerUsuarios).finally(()=>{ _usersVuelo=null; });
   return _usersVuelo;
 }
-function invalidarUsersCache(){ _usersCache=null; _usersCacheAt=0; _usersVuelo=null; }
-
-// Lee TODO el nodo registros de una sola vez (1 viaje en vez de 30) y lo cachea unos segundos.
-// Devuelve un objeto { uidEmpleado: { key: registro, ... }, ... }
-let _regsCache=null, _regsCacheAt=0, _regsVuelo=null;
-const REGS_CACHE_MS=8000; // 8 s: suficiente para reusar entre llamadas seguidas de un mismo render
-async function getRegistrosAll(forzar){
-  const ahora=Date.now();
-  if(!forzar && _regsCache && (ahora-_regsCacheAt)<REGS_CACHE_MS){
-    return _regsCache;
-  }
-  // Si ya hay una descarga en curso, se reutiliza (evita bajar todo dos veces)
-  if(_regsVuelo) return _regsVuelo;
-  const vuelo=get(ref(db,'registros')).then(snap=>{
-    const val=snap.exists()? snap.val() : {};
-    if(_regsVuelo===vuelo){ _regsCache=val; _regsCacheAt=Date.now(); }
-    return val;
-  }).finally(()=>{ if(_regsVuelo===vuelo) _regsVuelo=null; });
-  _regsVuelo=vuelo;
-  return vuelo;
-}
-// Invalida la caché cuando se escribe algo en registros (para no mostrar datos viejos)
-function invalidarRegsCache(){ _regsCache=null; _regsCacheAt=0; _regsVuelo=null; }
 
 // ── AUTO-REGISTRO ASUETOS Y VACACIONES ────────────────
 // Solo se revisan los últimos 40 días (antes, a un usuario nuevo le ponía todos los asuetos desde abril). La clave sale de
@@ -4284,10 +4280,8 @@ async function loadDash(){
   $('dashDate').textContent=fc.charAt(0).toUpperCase()+fc.slice(1);
   alAbrir(renderMarcajeCard());
 
-  // Todo arranca a la vez: registros (una sola descarga, compartida con los
-  // bloques y la revisión), usuarios, asistencia, revisión y observaciones.
-  const regsP=getAllRegs(true), usersP=getUsers();
-  dashPendP=regsP.then(regs=>{
+  // Todo arranca a la vez: registros de estos días, usuarios, asistencia, revisión y observaciones.
+  dashPendP=getAllRegs(today()).then(regs=>{
     const suyos=!isAdmin()&&me.empleadosAsig?.length?me.empleadosAsig:null;   // la asistente ve a su equipo, igual que en Pendientes
     const pend=regs.filter(r=>(!suyos||suyos.includes(r.userId))&&((r.he&&r.estadoHE==='pendiente')||(r.tipoDia&&r.tipoDia!=='normal'&&r.tipoDia!=='asueto'&&r.estadoEspecial==='pendiente')));
     dashPend=pend;
@@ -4301,15 +4295,12 @@ async function loadDash(){
   // ── Asistencia (marcaje GPS) ──
   dashAsistFechaSel=today();
   dashTileSel=null;
-  alAbrir(renderDashAsist()); alAbrir(renderAlertaAyer()); if(isAdmin()) alAbrir(pintarObsDash());
+  const visto=[alAbrir(renderDashAsist()),alAbrir(renderAlertaAyer())]; if(isAdmin()) alAbrir(pintarObsDash());
 
-  // Auto-registrar asuetos y vacaciones aprobadas: en segundo plano, no
-  // retrasa el dashboard (no cambia nada de lo que se muestra aquí).
-  if(isAdmin()){
-    Promise.all([regsP,usersP]).then(([regs,users])=>autoRegistrarDiasEspeciales(regs,users))
-      .then(n=>{ if(n) invalidarRegsCache(); }).catch(()=>{});
-  }
-
+  // Auto-registrar asuetos y vacaciones aprobadas: en segundo plano y cuando el dashboard ya se ve (no cambia nada de lo
+  // que se muestra aquí).
+  if(isAdmin()) Promise.allSettled(visto).then(()=>Promise.all([getAllRegs(ago(40),today()),getUsers()]))
+    .then(([regs,users])=>autoRegistrarDiasEspeciales(regs,users)).catch(()=>{});
 }
 async function pintarObsDash(){
   try{
@@ -4367,15 +4358,12 @@ window.pendVista=(v)=>{
 async function loadPend(){
   const l=$('pendList'); if(!l) return;
   cargando(l);
-  let all=await getAllRegs();
   // Asistente solo ve registros de sus empleados asignados
-  if(!isAdmin()&&me.empleadosAsig&&me.empleadosAsig.length>0){
-    all=all.filter(r=>me.empleadosAsig.includes(r.userId));
-  }
+  const leer=async(desde,hasta)=>{ const all=await getAllRegs(desde,hasta); return !isAdmin()&&me.empleadosAsig?.length>0?all.filter(r=>me.empleadosAsig.includes(r.userId)):all; };
+  const all=await leer(today());
   const he=all.filter(r=>r.he&&r.estadoHE==='pendiente');
   const sol=all.filter(r=>r.tipoDia&&r.tipoDia!=='normal'&&r.tipoDia!=='asueto'&&r.estadoEspecial==='pendiente');
-  const viat=all.filter(r=>r.viatico&&r.estadoViatico!=='rechazado'&&r.fecha&&r.fecha>=ago(31));
-  pendDatos={he,sol,viat};
+  const d=pendDatos={he,sol,viat:null};
   const cHe=$('pdCntHe'), cSol=$('pdCntSol');
   if(cHe) cHe.textContent=he.length||'';
   if(cSol) cSol.textContent=sol.length||'';
@@ -4386,7 +4374,10 @@ async function loadPend(){
     if(badge){ if(n){badge.textContent=n;badge.style.display='inline-block';} else badge.style.display='none'; }
   }
   pintarAvisoCierre(he,sol);
-  pintarPend();
+  if(pendVistaSel!=='viat') pintarPend();
+  // Los viáticos del último mes pueden venir todavía en camino: lo de arriba no los espera
+  d.viat=(await leer(ago(31),FIN)).filter(r=>r.viatico&&r.estadoViatico!=='rechazado'&&r.fecha&&r.fecha>=ago(31));
+  if(pendDatos===d&&pendVistaSel==='viat') pintarPend();
 }
 // Aviso de cierre de mes (el mes se cierra solo el día 1): del 3.er día antes del último hasta el
 // último, si quedan horas extra o solicitudes hasta fin de mes. Mismos días que el aviso al celular
@@ -4464,6 +4455,7 @@ function pintarPend(){
 
   // Viáticos del último mes, por día, para poder anular alguno
   const {viat}=pendDatos;
+  if(!viat){ cargando(l); return; }
   if(!viat.length){ l.innerHTML='<div class="empty"><div class="ei"></div><div class="et">Sin viáticos en el último mes</div></div>'; return; }
   const porDia={};
   viat.forEach(r=>{ (porDia[r.fecha]=porDia[r.fecha]||[]).push(r); });
@@ -4623,7 +4615,7 @@ async function loadFiltEmps(){
   const next=$('regsMesNext'); if(next) next.disabled=mes>=mesActualStr();
   cargando(l);
 
-  const [users, allRegs] = await Promise.all([getUsers(), getAllRegs()]);
+  const [users, allRegs] = await Promise.all([getUsers(), getAllRegs(mes+'-01',mes+'-31')]);   // más lo pendiente de cualquier mes
   if(regsMes!==mes) return; // cambió de mes mientras cargaba
   let emps = users.filter(u=>u.role!=='admin'&&u.role!=='asistente'&&(u.activo===true||u.activo==='true'));
   if(!isAdmin()&&me.empleadosAsig&&me.empleadosAsig.length>0){
@@ -4763,15 +4755,14 @@ window.cargarPerfilEmpleado=async()=>{
   [l,$('adEmpResumen'),$('adEmpCal')].forEach(e=>otra?cargando(e,{vaciar:true}):cargando(e));   // de otra persona: no se deja a la vista lo de la anterior
 
   const anio=parseInt(mes.slice(0,4));
-  const [snap, sabados, asuetos, users]=await Promise.all([
-    get(ref(db,`registros/${uid}`)),
+  const [todos, sabados, asuetos, users]=await Promise.all([
+    regsDe(uid,mes+'-01',mes+'-31'),
     obtenerSabadosLaborales(db,{ref,get},mes).catch(()=>({})),
     getAllAsuetos(anio).catch(()=>[]),
     getUsers().catch(()=>[])
   ]);
   if(perfilEmpUID!==uid||($('adEmpMes')?.value||mesActualStr())!==mes) return; // cambió mientras cargaba
 
-  const todos=snap.exists()?Object.entries(snap.val()).map(([k,v])=>({...v,key:k})):[];
   const items=todos.filter(r=>r.fecha&&r.fecha.startsWith(mes)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
 
   // ── Resumen ──
@@ -4930,7 +4921,7 @@ async function navidadApp(){
     // el cordón personal es de los días de Pre-Navidad (13–30 nov); fuera de la etapa, vista previa
     const P=T.diaPre(), fechas=P.real?P.fechas:null, meses=fechas?[...new Set(fechas.map(f=>f.slice(0,7)))]:[];
     const [marcs,sabados,asuetos]=fechas?await Promise.all([
-      Promise.all(meses.map(m=>obtenerMarcajesMes(db,{ref,get},me.id,m).catch(()=>[]))).then(a=>a.flat()),
+      Promise.all(meses.map(m=>marcasDelMes(me.id,m).catch(()=>[]))).then(a=>a.flat()),
       Promise.all(meses.map(m=>obtenerSabadosLaborales(db,{ref,get},m).catch(()=>({})))).then(a=>Object.assign({},...a)),
       getAllAsuetos(Number(fechas[0].slice(0,4))).catch(()=>[])]):[[],{},[]];
     const dias=diasDelCordon({fechas,hoy:today(),anio:nd.anio,diaHoy:nd.dia,real:!!fechas,uid:me.id,marcajes:marcs,sabados,asuetos,empleadoTrabajaSabado});
@@ -5018,7 +5009,7 @@ window.cicloTemaGlobal=async()=>{
 };
 // Escucha config/tema (también en el login): si el admin lo cambia, se aplica solo en todos los teléfonos
 try{
-  onValue(refFirebase(db,'config/tema'), sn=>{
+  onValue(ref(db,'config/tema'), sn=>{
     const T=window.__temas; if(!T) return;
     const v=sn.val(); const g=v&&(v.modo==='on'||v.modo==='off')?{modo:v.modo,tema:v.tema||T.ref.id,en:Number(v.en)||0}:null;
     T.global=g;
@@ -5093,7 +5084,7 @@ window.toggleTransicion=async()=>{
 };
 // Música de la app (solo admin): subir MP3, encender/apagar para todos, quitar
 async function pintarMusicaAdmin(){
-  let m=null; try{ m=(await getFirebase(refFirebase(db,'config/musica'))).val(); }catch(_){}
+  let m=null; try{ m=(await get(ref(db,'config/musica'))).val(); }catch(_){}
   const st=$('musStatus'); if(!st) return;
   const mb=n=>(n/1048576).toFixed(1)+' MB';
   st.textContent=m?.version?`${m.nombre||'Canción'} · ${mb(m.bytes||0)} · toca para cambiarla`:`Sin música · toca para subir un MP3 (máx. ${MUSICA_MAX/1048576} MB)`;
@@ -5248,16 +5239,13 @@ window.exportarEmpleadoIndividual=async()=>{
   await conEspera(`Excel de ${nomMes}`,async esp=>{
   const lib=libreriaExcel(); lib.catch(()=>{});
   esp.paso('Leyendo los registros',.15);
-  const snap=await get(ref(db,`registros/${uid}`));
-  if(!snap.exists()) throw sinDatos('Sin registros para exportar.');
-  const items=Object.entries(snap.val()).map(([k,v])=>({...v,key:k}))
-    .filter(r=>r.fecha&&r.fecha.startsWith(mes)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const items=(await regsDe(uid,mes+'-01',mes+'-31')).filter(r=>r.fecha&&r.fecha.startsWith(mes)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   if(!items.length) throw sinDatos('Sin registros en este mes.');
 
   esp.paso('Leyendo las marcas',.4);
   let marcajesPorFecha={};
   try{
-    const marcs=await obtenerMarcajesMes(db,{ref,get},uid,mes);
+    const marcs=await marcasDelMes(uid,mes);
     marcajesPorFecha=Object.fromEntries(marcs.map(m=>[m.fecha,m]));
   }catch(e){}
   esp.paso('Armando el archivo',.65); await lib; await respiro();
@@ -5298,7 +5286,8 @@ window.exportarMesCompleto=async()=>{
   await conEspera(`Excel de ${nomMes}`,async esp=>{
   const lib=libreriaExcel(); lib.catch(()=>{});
   esp.paso('Leyendo los registros',.12);
-  const [users,allRegs]=await Promise.all([getUsers(),getAllRegs()]);
+  await buscarSinFicha();
+  const [users,allRegs]=await Promise.all([getUsers(),getAllRegs(mes+'-01',mes+'-31')]);
   const delMes=allRegs.filter(r=>r.fecha&&r.fecha.startsWith(mes));
   // Los activos y también quien ya no está pero registró en el mes: sus horas y viáticos cuentan en el total
   const conRegs=new Set(delMes.map(r=>r.userId));
@@ -5312,7 +5301,7 @@ window.exportarMesCompleto=async()=>{
   let marcajesIdx={}, leidos=0;
   try{
     const listas=await Promise.all(emps.map(async u=>{
-      const marcs=await obtenerMarcajesMes(db,{ref,get},u.id,mes);
+      const marcs=await marcasDelMes(u.id,mes);
       esp.paso('Leyendo las marcas',.3+.4*(++leidos)/emps.length);
       return marcs.map(m=>({userId:u.id,...m}));
     }));
@@ -5852,7 +5841,7 @@ window.eliminarAsueto=async(key)=>{
   const a=(await getAsuetosBD()).find(x=>x.key===key); if(!a) return loadAsuetos();
   // El día queda como un día normal: se borra también el asueto que la app le anotó a cada persona (si no, el calendario
   // seguiría diciendo que fue asueto). En un mes cerrado el historial no se toca.
-  const cerrado=mesCerrado(a.fecha), delDia=(await getAllRegs(true)).filter(r=>r.fecha===a.fecha);
+  const cerrado=mesCerrado(a.fecha), delDia=(await getAllRegs(a.fecha)).filter(r=>r.fecha===a.fecha);
   const anotados=cerrado?[]:delDia.filter(r=>r.tipoDia==='asueto'), trabajado=delDia.filter(r=>(r.tipoDia||'normal')==='normal'&&r.he&&r.estadoHE!=='rechazado').length;
   const personas=n=>n===1?'1 persona':`${n} personas`;
   if(!confirm(`¿Quitar «${a.nombre}» del ${fmt(a.fecha)}? Ese día quedará como un día normal.`
@@ -5861,7 +5850,7 @@ window.eliminarAsueto=async(key)=>{
   const cambios={[`asuetos/${key}`]:null};
   anotados.forEach(r=>{ cambios[`registros/${r.userId}/${r.key}`]=null; });
   if(!await enviarCambio(update(ref(db),cambios))) return;
-  invalidarRegsCache(); asuetosCacheAnio=-1; loadAsuetos();
+  asuetosCacheAnio=-1; loadAsuetos();
 };
 
 // ── Compañeros del día (solo oficina) ──
@@ -5903,13 +5892,13 @@ window.verCompanero=async(uid,fecha)=>{
   const mo=document.createElement('div'); mo.className='mo open cmp-mo'; mo.id='moComp';
   mo.innerHTML=`<div class="modal ds"><div class="ds-grab"></div><div id="moCompC"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div><button class="btn btn-gh ds-cerrar" onclick="cerrarComp()">Cerrar</button></div>`;
   mo.addEventListener('click',e=>{ if(e.target===mo) cerrarComp(); });
-  const datos=Promise.all([getUsers(), get(ref(db,`registros/${uid}`)), obtenerMarcajeDia(db,{ref,get},uid,fecha).catch(()=>null)]);
+  const datos=Promise.all([getUsers(), regsDe(uid,fecha), marcasDelDia(uid,fecha).catch(()=>null)]);
   await Promise.race([datos.catch(()=>{}),pausa(250)]);   // se abre ya con lo que puso (o con la ruedita, si tarda)
   if(!me||n!==compN) return;
   document.body.appendChild(mo);
-  const [users, snap, marc]=await datos;
+  const [users, suyos, marc]=await datos;
   const u=users.find(x=>x.id===uid);
-  const regs=snap.exists()?Object.entries(snap.val()).map(([k,v])=>({...v,key:k})).filter(x=>x&&x.fecha===fecha):[];
+  const regs=suyos.filter(x=>x.fecha===fecha);
   const r=regs.find(x=>ocupaDia(x,fecha))||regs[0];
   const c=$('moCompC'); if(!c) return;
   const d=new Date(fecha+'T12:00:00');
@@ -5934,7 +5923,7 @@ window.openDet=async(uid,key,fromAdmin)=>{
   const r=snap.val();
   const ev=r.estadoViatico||(r.viatico?'aprobado':'na');
   const eh=r.estadoHE||(r.he?'pendiente':'na');
-  const marc=await obtenerMarcajeDia(db,{ref,get},uid,r.fecha).catch(()=>null);
+  const marc=await marcasDelDia(uid,r.fecha).catch(()=>null);
   const esEsp=r.tipoDia&&r.tipoDia!=='normal';
   const etiq={asueto:'Asueto',vacaciones:'Vacaciones',incapacidad:'Incapacidad',permiso:'Permiso',bienestar:'Día de bienestar',injustificado:'Permiso injustificado'};
   let titulo=fmtLong(r.fecha).replace(',','');
@@ -6014,9 +6003,11 @@ function usrInfo(u){
 }
 
 async function loadUsrs(){
-  invalidarUsersCache();
-  const l=$('usrList');cargando(l);
-  const users=await getUsers();
+  cargando($('usrList'));
+  pintarListaUsrs(await getUsers(true));
+}
+// También cuando la lista cambia mientras se está viendo (lo que acaba de guardar el servidor, u otra persona de la oficina)
+function pintarListaUsrs(users){
   usrTodos=users.filter(u=>u.role!=='admin').sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
   const act=usrTodos.filter(u=>u.activo===true||u.activo==='true');
   $('usrCnt').innerHTML=`<span><b>${act.length}</b>Activos</span><span><b>${usrTodos.filter(u=>u.role==='asistente').length}</b>Asistentes</span><span><b>${usrTodos.length-act.length}</b>Inactivos</span>`;
@@ -6205,9 +6196,15 @@ async function renderDashAsist(){
   const cont=$('dashAsistList');
   if(!cardAsist||!cont) return;
   const td=today();
-  const fecha=dashAsistFechaSel||td;
+  const fecha=dashAsistFechaSel||td, esHoy=fecha===td;
+  // Etiqueta de fecha + deshabilitar "siguiente" si ya es hoy
+  $('dashAsistFecha').textContent=esHoy?'Hoy':fmtLong(fecha).replace(/^\w/,c=>c.toUpperCase());
+  const btnNext=$('dashAsistNext'); if(btnNext) btnNext.disabled=esHoy;
   try{
-    const users=await getUsers();
+    // Todo a la vez: con poca señal, pedir una cosa después de la otra suma las esperas
+    const [users,sabados,asuetos,todosRegs]=await Promise.all([getUsers(), obtenerSabadosLaborales(db,{ref,get},fecha.slice(0,7)),
+      getAllAsuetos(parseInt(fecha.slice(0,4))), getRegistrosAll(fecha), marcasVivas.cubrir(fecha), dashPendP]);
+    if((dashAsistFechaSel||td)!==fecha) return;   // ya se pidió otro día
     let emps=users.filter(u=>u.role==='empleado'&&(u.activo===true||u.activo==='true')&&sedeEfectiva(u,td));
     if(!isAdmin()&&me.empleadosAsig&&me.empleadosAsig.length>0){
       emps=emps.filter(u=>me.empleadosAsig.includes(u.id));
@@ -6215,18 +6212,7 @@ async function renderDashAsist(){
     if(!emps.length){ cardAsist.style.display='none'; return; }
     cardAsist.style.display='';
 
-    // Etiqueta de fecha + deshabilitar "siguiente" si ya es hoy
-    const esHoy=fecha===td;
-    $('dashAsistFecha').textContent=esHoy?'Hoy':fmtLong(fecha).replace(/^\w/,c=>c.toUpperCase());
-    const btnNext=$('dashAsistNext'); if(btnNext) btnNext.disabled=esHoy;
-
-    const marcajesArr=await Promise.all(emps.map(async u=>{
-      const m=await obtenerMarcajeDia(db,{ref,get},u.id,fecha);
-      return {uid:u.id, m};
-    }));
-    const marcajesDia=Object.fromEntries(marcajesArr.map(x=>[x.uid,x.m]));
-    const sabados=await obtenerSabadosLaborales(db,{ref,get},fecha.slice(0,7));
-    const asuetos=await getAllAsuetos(parseInt(fecha.slice(0,4)));
+    const marcajesDia=Object.fromEntries(emps.map(u=>[u.id,marcasDia(marcasVivas.de(u.id),fecha)]));
     const res=asistenciaDia(emps, marcajesDia, fecha, sabados, asuetos);
 
     const dow=new Date(fecha+'T12:00:00').getDay();
@@ -6234,8 +6220,6 @@ async function renderDashAsist(){
     const noLaboral=!!asuetoHoy||(dow===0)||(dow===6&&!sabados[fecha]);
 
     // "Sin marcar entrada" excluye a quien tiene ausencia aprobada ese día (vacaciones, permiso…)
-    const todosRegs=await getRegistrosAll();
-    if(dashPendP) await dashPendP;
     const sinMarcar=noLaboral?[]:res.noMarcoEntrada.filter(x=>!ausenciaEnFecha(todosRegs[x.uid],fecha));
 
     dashTileData={
@@ -6302,6 +6286,7 @@ window.dashAsistDia=(delta)=>{
   const nueva=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   if(nueva>td) return; // no ir al futuro
   dashAsistFechaSel=nueva;
+  cargando($('dashAsistList'));   // un día de hace semanas puede tardar: no se dejan los números de otro día bajo esta fecha
   renderDashAsist();
 };
 
@@ -6310,17 +6295,12 @@ async function renderAlertaAyer(){
   if(!cont) return;
   const td=today();
   try{
-    const sabadosMes=await obtenerSabadosLaborales(db,{ref,get},td.slice(0,7));
-    // También traer del mes anterior por si el día hábil anterior cae ahí
-    const prevMes=(()=>{ const d=new Date(td+'T12:00:00'); d.setMonth(d.getMonth()-1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; })();
-    const sabadosPrev=await obtenerSabadosLaborales(db,{ref,get},prevMes);
-    const sabados={...sabadosPrev,...sabadosMes};
-
-    const y=parseInt(td.slice(0,4)), asuetos=[...await getAllAsuetos(y), ...(td.slice(5)<'01-20'?await getAllAsuetos(y-1):[])];   // en enero, también los del año anterior
+    // Todos los sábados laborales: el día hábil anterior puede caer en el mes pasado (y en enero, los asuetos del año anterior)
+    const y=parseInt(td.slice(0,4));
+    const [sabados,users,...anios]=await Promise.all([obtenerSabadosLaborales(db,{ref,get}), getUsers(), getAllAsuetos(y), ...(td.slice(5)<'01-20'?[getAllAsuetos(y-1)]:[])]), asuetos=anios.flat();
     const fechas=diasHabilesAnteriores(td, sabados, asuetos);
     if(!fechas.length){ cont.innerHTML=''; return; }
 
-    const users=await getUsers();
     let emps=users.filter(u=>u.role==='empleado'&&(u.activo===true||u.activo==='true')&&sedeEfectiva(u,td));
     if(!isAdmin()&&me.empleadosAsig&&me.empleadosAsig.length>0){
       emps=emps.filter(u=>me.empleadosAsig.includes(u.id));
@@ -6329,20 +6309,16 @@ async function renderAlertaAyer(){
 
     // Acumular incidencias de todos los días hábiles anteriores
     let tarde=[], salidaTemprana=[], noMarco=[], noEntrada=[], noSalida=[];
-    // Marcajes de todos los días a revisar, en paralelo (los lunes son 2+ días)
-    const marcajesPorFecha=await Promise.all(fechas.map(async fecha=>{
-      const arr=await Promise.all(emps.map(async u=>[u.id, await obtenerMarcajeDia(db,{ref,get},u.id,fecha)]));
-      return Object.fromEntries(arr);
-    }));
-    for(const [iF,fecha] of fechas.entries()){
-      const marcajesDia=marcajesPorFecha[iF];
+    // Registros y marcas de los días a revisar (los lunes pueden ser 2: viernes y sábado)
+    const [todos]=await Promise.all([getRegistrosAll(fechas[0],fechas[fechas.length-1]), marcasVivas.cubrir(fechas[0],fechas[fechas.length-1])]);
+    for(const fecha of fechas){
+      const marcajesDia=Object.fromEntries(emps.map(u=>[u.id,marcasDia(marcasVivas.de(u.id),fecha)]));
       const res=asistenciaDia(emps, marcajesDia, fecha, sabados, asuetos);
       const etiqueta=fmt(fecha);
       tarde.push(...res.tarde.map(x=>({...x,fecha:etiqueta})));
       salidaTemprana.push(...res.salidaTemprana.map(x=>({...x,fecha:etiqueta})));
 
       // Helper: ¿el empleado tiene día justificado (vacaciones/incap/permiso) esa fecha?
-      const todos=await getRegistrosAll();
       const estaJustificado=uid=>{
         const regs=todos[uid];
         if(!regs) return false;
@@ -6416,13 +6392,12 @@ async function empleadosParaAsistencia(){
 
 // Marcajes de un empleado en un mes, indexados por fecha
 async function marcajesEmpleadoMes(uid, mes){
-  const marcs=await obtenerMarcajesMes(db,{ref,get},uid,mes);
+  const marcs=await marcasDelMes(uid,mes);
   return Object.fromEntries(marcs.map(m=>[m.fecha,m]));
 }
 // Registros de un empleado en un mes, indexados por fecha
 async function regsEmpleadoMes(uid, mes){
-  const snap=await get(ref(db,`registros/${uid}`));
-  return snap.exists()?regsDelMes(Object.values(snap.val()),mes):{};
+  return regsDelMes(await regsDe(uid,mes+'-01',mes+'-31'),mes);
 }
 
 let asistCache=null; // guarda el último resumen para el detalle y el Excel
@@ -7192,7 +7167,7 @@ async function cargarProgramacionFecha(fecha){
     const [prog,users]=await Promise.all([
       obtenerProgramacion(db,{ref,get},fecha),
       getUsers(),
-      getRegistrosAll(), // calienta el caché para que cargarAusentesProg no espere de nuevo
+      regsVivos.cubrir(fecha), // de paso, los ausentes de ese día (cargarAusentesProg)
     ]);
     if(n!==progCargaN) return;
     progGrupos = prog?.grupos ? JSON.parse(JSON.stringify(prog.grupos)) : [];
@@ -7391,7 +7366,7 @@ function escucharProgEnVivo(fecha){
     showToastEmp(`↻ La programación se actualizó con cambios de ${quien}.`, 4000);
   };
   const progVaciado=v=>!(v.grupos||[]).length&&progGrupos.length>0;
-  progEscucha=onValue(refFirebase(db,`programaciones/${fecha}`), sn=>{
+  progEscucha=onValue(ref(db,`programaciones/${fecha}`), sn=>{
     const v=sn.val();
     if(!v||v.dev===PROG_DEV) return;                   // vacío o es lo que guardó este mismo dispositivo
     // Si está escribiendo una zona, se aplica al salir del campo para no quitarle lo que teclea
@@ -7415,9 +7390,9 @@ function ausenciaEnFecha(regs, fecha){
 }
 
 // Empleados con vacaciones/incapacidad/permiso aprobado en esa fecha
-// Ausentes de la fecha del tablero (uid y tipo), con los registros en caché
+// Ausentes de la fecha del tablero (uid y tipo)
 async function cargarAusentesProg(fecha){
-  const todos=await getRegistrosAll();
+  const todos=await getRegistrosAll(fecha);
   const tipos={};
   progEmpleados.forEach(u=>{ const r=ausenciaEnFecha(todos[u.id], fecha); if(r) tipos[u.id]=r.tipoDia; });
   if(fecha!==progFecha) return; // cambió de fecha mientras se leía
@@ -8041,7 +8016,7 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
   const users=await getUsers();
   const empleados=users.filter(u=>u.role==='empleado'&&(u.activo===true||u.activo==='true'));
   const ausentes={vacaciones:[],incapacidad:[],permiso:[],bienestar:[],injustificado:[]};
-  const todosRegs=await getRegistrosAll();
+  const todosRegs=await getRegistrosAll(fechaImg);
   empleados.forEach(u=>{
     const reg=ausenciaEnFecha(todosRegs[u.id], fechaImg);
     if(reg) ausentes[reg.tipoDia].push(nombreMostrar(u));
@@ -8637,11 +8612,7 @@ window.guardarAusenciaUI=async()=>{
   const emp=users.find(u=>u.id===uid);
 
   // Registros existentes del empleado (para no duplicar)
-  const snap=await get(ref(db,`registros/${uid}`));
-  const existentes=new Set();
-  if(snap.exists()){
-    Object.values(snap.val()).forEach(r=>{ if(r.fecha&&(ocupaDia(r,r.fecha)||asuetoAuto(r))) existentes.add(r.fecha); });
-  }
+  const existentes=new Set((await regsDe(uid,fechas[0],fechas[fechas.length-1])).filter(r=>r.fecha&&(ocupaDia(r,r.fecha)||asuetoAuto(r))).map(r=>r.fecha));
 
   let escritos=0, saltadosCerrado=0, saltadosExiste=0;
   const promesas=[];
@@ -8662,7 +8633,6 @@ window.guardarAusenciaUI=async()=>{
   }
   if(promesas.length&&!await enviarCambio(Promise.all(promesas))){ al.innerHTML='<div class="alert ae" style="font-size:12px">Error al guardar. Revisa tu conexión.</div>'; return; }
 
-  invalidarRegsCache();
   refrescarAusentesProg();
   closeModal('moAusencia');
   let msg=`Se registraron ${escritos} día(s) de ${AUS_TIPO_LABEL[tipo].toLowerCase()} para ${emp?emp.nombre:''}.`;
@@ -8687,7 +8657,7 @@ async function renderAusencias(){
 
   // Ausencias de hoy en adelante, juntando los días seguidos del mismo tipo en un bloque
   const items=[];
-  const todosRegs=await getRegistrosAll();
+  const todosRegs=await getRegistrosAll(hoy,FIN);
   empleados.forEach(u=>{
     const raw=todosRegs[u.id];
     if(!raw) return;
@@ -8764,22 +8734,20 @@ async function renderAusencias(){
 window.quitarVacaciones=async(uid,ini,fin,nombre)=>{
   const hoy=today(), empezo=ini<hoy;
   if(!confirm(empezo?`¿Terminar las vacaciones de ${nombre}? Quedan hasta ayer: los días que ya pasaron se conservan y desde hoy registra normal.`:`¿Quitar las vacaciones de ${nombre} del ${fmt(ini)} al ${fmt(fin)}?`)) return;
-  const cambios={}, regs=(await get(ref(db,`registros/${uid}`))).val()||{};
-  for(const [k,r] of Object.entries(regs)){
-    if(!r||r.tipoDia!=='vacaciones') continue;
+  const cambios={};
+  for(const r of await regsDe(uid,hoy,FIN)){
+    const k=r.key; if(r.tipoDia!=='vacaciones') continue;
     const mismo=r.vacIni===ini&&r.vacFin===fin, futuro=r.fecha>=hoy&&r.fecha>=ini&&r.fecha<=fin;
     if(r.autoGenerado&&futuro&&(mismo||!r.vacIni)) cambios[k]=null;          // el registro de un día que ya no aplica
     else if(mismo) cambios[empezo?`${k}/vacFin`:k]=empezo?ago(1):null;       // la solicitud, o un día que ya pasó
   }
   if(!await enviarCambio(update(ref(db,`registros/${uid}`),cambios))) return;
-  invalidarRegsCache();
   refrescarAusentesProg();
   renderAusencias();
 };
 window.eliminarAusencia=async(keys,uid,nombre)=>{
   if(!confirm(`¿Quitar esta ausencia de ${nombre}? Se borrarán esos días de su historial.`)) return;
   if(!await enviarCambio(Promise.all(keys.map(k=>set(ref(db,`registros/${uid}/${k}`),null))))) return;
-  invalidarRegsCache();
   refrescarAusentesProg();
   renderAusencias();
 };
@@ -8820,7 +8788,7 @@ window.cargarMiMarcaje=async()=>{
   const next=$('adPerfilMarcajeNext'); if(next) next.disabled=mes>=mesActualStr();
   cargando(l);
   try{
-    const marcs=await obtenerMarcajesMes(db,{ref,get},me.id,mes);
+    const marcs=await marcasDelMes(me.id,mes);
     if(($('adPerfilMarcajeMes')?.value)!==mes) return;
     if(!marcs.length){ l.innerHTML='<div class="dt-vacio" style="padding:8px 0 4px">Sin marcajes en este mes</div>'; return; }
     const lado=(lbl,d)=>d?`<span class="ap-m"><span class="ap-m-l">${lbl}</span><b>${escHtml(d.horaStr||'—')}</b>${etiquetaChip(chipEstado(d),'sm')}</span>`:`<span class="ap-m"><span class="ap-m-l">${lbl}</span><b class="nada">—</b></span>`;
@@ -8839,7 +8807,8 @@ window.toggleAuditoria=async()=>{
   if(cont.style.display!=='none'){ cont.style.display='none'; return; }
   cont.innerHTML=''; cont.style.display=''; cargando(cont);
   try{
-    const [regs,users]=await Promise.all([getAllRegs(),getUsers()]);
+    await buscarSinFicha();
+    const [regs,users]=await Promise.all([getAllRegs(),getUsers()]);   // el historial completo
     const porId=Object.fromEntries(users.map(u=>[u.id,u]));
     const diaLocal=ts=>{ const d=new Date(ts); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
     const difDias=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000);

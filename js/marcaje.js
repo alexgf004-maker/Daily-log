@@ -282,15 +282,17 @@ export async function obtenerMarcajeDia(db, fns, uid, fecha){
   return snap.exists()?completarDia(snap.val(),fecha):null;
 }
 
-// ── Obtener todos los marcajes de un usuario en un mes (YYYY-MM) ──
-export async function obtenerMarcajesMes(db, fns, uid, mes){
-  const {ref,get}=fns;
-  const snap=await get(ref(db,`marcajes/${uid}`));
-  if(!snap.exists()) return [];
-  return Object.entries(snap.val())
-    .filter(([fecha])=>fecha.startsWith(mes))
-    .map(([fecha,v])=>({...completarDia(v,fecha),fecha}))
-    .sort((a,b)=>b.fecha.localeCompare(a.fecha));
+// ── De las marcas de una persona ({fecha: {entrada, salida}}), las de un día o las de un mes (YYYY-MM) ──
+export const marcasDia=(todas, fecha)=>completarDia(todas?.[fecha], fecha)||null;
+export const marcasMes=(todas, mes)=>Object.entries(todas||{})
+  .filter(([fecha])=>fecha.startsWith(mes))
+  .map(([fecha,v])=>({...completarDia(v,fecha),fecha}))
+  .sort((a,b)=>b.fecha.localeCompare(a.fecha));
+
+// Ya no la usa la app. Se queda para quien tenga la página de antes (al publicar, por unos minutos puede llegar la página
+// vieja con este archivo nuevo, y si le falta algo que pide no pasa del logo). Se puede quitar desde febrero de 2027.
+export async function obtenerMarcajesMes(db, {ref,get}, uid, mes){
+  return marcasMes((await get(ref(db,`marcajes/${uid}`))).val(), mes);
 }
 
 // ── Texto y color según estado y minutos de diferencia ──
