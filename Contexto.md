@@ -1284,6 +1284,23 @@ parpadeaba, brincaba o se armaba por pedazos. Cómo funciona ahora (casi todo en
 
 Al agregar algo: tocarlo en tamaño de teléfono, con y sin tema, y mirar el **movimiento**, no solo cómo queda.
 
+### Errores en el campo (26 dic 2026)
+
+Pedido: «ese error que sale de el pin … no va con la UI». Era un recuadro rojo viejo arriba del formulario; además, con la
+ventana corrida hacia abajo (lo normal en el celular) quedaba fuera de la vista y parecía que «Guardar» no hacía nada. De
+tres opciones se eligió la **A, «En el campo»**: el campo se pone rojo con su rótulo, debajo dice qué falta y la pantalla
+se mueve hasta ahí.
+
+- **`errorCampos(['uNom','Escribe el nombre'],['uPin','Lleva de 6 a 8 números'],…)`** (index.html): marca todos los que
+  falten y va al primero. Cada error se quita solo cuando su dato cambia, también con los atajos («Hoy», «Todos», + y −).
+- **`errorGeneral(raiz,texto)`**: cuando no hay un campo culpable (se cortó la señal, demasiados intentos), junto al botón.
+- **`quitarErrores(raiz)`** al abrir la ventana. Lo que rechaza el servidor también cae en su campo.
+- Se usa en Usuarios, Ausencias, Suspensión, Sábado laboral, Copiar programación, Vehículo, Campaña, Asuetos y «Cambiar
+  PIN». **Un formulario nuevo usa esto**, no el recuadro `.alert`: ese queda solo para avisos sueltos («PIN actualizado»,
+  «Asueto agregado», registros esperando señal), ya sin el borde grueso y con los colores de las demás tarjetitas.
+- Los textos van cortos: en «Usuario» y «PIN» el espacio es media pantalla.
+- El registro del técnico conserva lo suyo (`errForm`: aviso junto al botón y campo en rojo).
+
 ---
 
 ## 7. Carencias conocidas / deuda técnica (buenos objetivos de auditoría)
