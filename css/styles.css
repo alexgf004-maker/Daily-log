@@ -248,10 +248,25 @@ tbody tr:hover td{background:var(--bluelt)}
 .modal-title{font-size:16px;font-weight:700;color:var(--text);margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--gray200)}
 .modal-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 
-.alert{padding:10px 13px;border-radius:var(--r);font-size:13px;margin-bottom:12px;font-weight:500}
-.ae{background:var(--dangerlt);color:var(--danger);border-left:3px solid var(--danger)}
-.as{background:var(--greenlt);color:var(--green);border-left:3px solid var(--green)}
-.aw{background:var(--warnlt);color:var(--warn);border-left:3px solid var(--warn)}
+/* Avisos sueltos (se envió, se guardó, hay algo pendiente): mismos colores que las tarjetitas del login y del marcaje */
+.alert{padding:10px 13px;border-radius:12px;border:1px solid;font-size:13px;line-height:1.45;margin-bottom:12px;font-weight:500}
+.ae{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+.as{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+.aw{background:#fffbeb;border-color:#fde68a;color:#92400e}
+/* Errores en el campo: el campo en rojo y debajo qué pasa. Los pone errorCampos(); errorGeneral() es .fx-err.ca-gen */
+.ca-mal:not(.he-k2):not(.fl){border-color:#f87171!important;background-color:#fef2f2!important}
+.ca-mal:not(.he-k2):not(.fl):focus,.ca-mal:not(.he-k2):not(.fl):focus-within{box-shadow:0 0 0 3px rgba(239,68,68,.14)!important}
+.he-k2.ca-mal,.fl.ca-mal{color:#b91c1c!important}
+.pf-inp.ca-mal{color:#ef4444!important}
+.ca-tiembla{animation:caTiembla .42s ease both}
+@keyframes caTiembla{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.ca-msj{display:flex;gap:6px;align-items:flex-start;margin-top:7px;font-size:12px;font-weight:600;line-height:1.4;color:#b91c1c;animation:caBaja .22s ease both}
+.ca-msj i{width:16px;height:16px;border-radius:50%;background:#ef4444;color:#fff;font:800 10.5px/16px var(--sans);text-align:center;flex-shrink:0}
+.ca-msj span{min-width:0;overflow-wrap:anywhere}
+@keyframes caBaja{from{opacity:0;transform:translateY(-5px)}}
+.fx-err.ca-gen{margin:14px 0 0;animation:caBaja .22s ease both}
+.ca-gen+.he-acts,.ca-gen+.pf-btn{margin-top:10px}
+@media (prefers-reduced-motion:reduce){.ca-tiembla,.ca-msj,.fx-err.ca-gen{animation:none}}
 
 .empty{text-align:center;padding:44px 20px;color:var(--text2)}
 .ei{font-size:36px;margin-bottom:10px;opacity:.4}.et{font-size:14px}
@@ -878,8 +893,8 @@ html:not(.tema-halloween):not(.nav-casa):not(.nav-ano) .dtile.t-a :is(.v,.l,.go)
 .pf-inp{display:flex;align-items:center;gap:8px;border:1.5px solid var(--gray200);border-radius:12px;height:46px;padding:0 4px 0 12px;margin-top:8px;color:var(--gray400);background:#fff}
 .pf-inp:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.15);color:var(--blue)}
 .pf-inp>svg{width:17px;height:17px;flex-shrink:0}
-#empPerfil .pf-inp input{border:none;background:transparent;box-shadow:none;padding:0;height:42px;flex:1;min-width:0;font-size:15px;letter-spacing:.15em;color:var(--text)}
-#empPerfil .pf-inp input::placeholder{letter-spacing:0}
+#empPerfil .pf-inp input,#adPerfil .pf-inp input{border:none;background:transparent;box-shadow:none;padding:0;height:42px;flex:1;min-width:0;font-size:15px;letter-spacing:.15em;color:var(--text)}
+#empPerfil .pf-inp input::placeholder,#adPerfil .pf-inp input::placeholder{letter-spacing:0}
 .pf-ver{width:38px;height:38px;border:none;background:transparent;border-radius:9px;color:var(--gray400);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
 .pf-ver svg{width:18px;height:18px}
 .pf-ver .c{display:none}.pf-ver.visible .a{display:none}.pf-ver.visible .c{display:block}

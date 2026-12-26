@@ -61,7 +61,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=91" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=92" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -85,7 +85,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=91&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=92&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -1725,7 +1725,6 @@ function modalsHTML(){
       <div class="ds-grab"></div>
       <div class="he-k r">SUSPENSIÓN</div>
       <div class="ds-t">Registrar suspensión</div>
-      <div id="moSuspAlert"></div>
       <div id="moSuspNombre"></div>
       <div class="he-k2">Fecha</div>
       <input type="date" id="suspFecha" aria-label="Fecha de la suspensión">
@@ -1743,7 +1742,6 @@ function modalsHTML(){
       <div class="ds-grab"></div>
       <div class="he-k">USUARIOS</div>
       <div class="ds-t" id="moUsrTitle">Nuevo usuario</div>
-      <div id="moUsrAlert"></div>
       <div class="he-k2" style="margin-top:4px">Nombre completo</div>
       <input type="text" id="uNom" aria-label="Nombre completo" placeholder="Juan Pérez">
       <div class="he-k2">Nombre corto (opcional)</div>
@@ -1858,7 +1856,6 @@ function modalsHTML(){
       <div class="he-k">ASISTENCIA</div>
       <div class="ds-t">Sábado laboral</div>
       <div class="ds-s" style="margin-top:-6px">Marca quién trabaja ese sábado. Solo ellos contarán para tardanzas y ausencias ese día.</div>
-      <div id="moSabadoAlert"></div>
       <div class="he-k2">Fecha del sábado</div>
       <div class="he-chips" id="sabChips" style="margin:0 0 8px"></div>
       <input type="date" id="sabadoFecha" aria-label="Fecha del sábado" onchange="onSabadoFechaChange()">
@@ -1879,7 +1876,6 @@ function modalsHTML(){
         <div class="cp-t">¿De qué día la copio?</div>
         <div class="cp-s">Se copiará a <b id="copiarProgDestino"></b></div>
       </div>
-      <div id="moCopiarProgAlert"></div>
       <div class="cp-lista" id="copiarProgRecientes"></div>
       <label class="cp-otra"><span class="cp-otra-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="cp-otra-tx"><b>Otra fecha</b><span>Cualquier día anterior</span></span><input type="date" id="copiarProgFecha" onchange="progCopiarElegir(this.value)"></label>
       <div class="cp-bt">
@@ -1893,7 +1889,6 @@ function modalsHTML(){
       <div class="ds-grab"></div>
       <div class="he-k">CATÁLOGO</div>
       <div class="ds-t" id="moVehiculoTitle">Nuevo vehículo</div>
-      <div id="moVehiculoAlert"></div>
       <div class="he-k2" style="margin-top:4px">Nombre / placa</div>
       <input type="text" id="vehNombre" aria-label="Nombre o placa" placeholder="Ej: CPT-160" autocomplete="off">
       <div class="he-k2">Tipo</div>
@@ -1925,7 +1920,6 @@ function modalsHTML(){
       <div class="ds-grab"></div>
       <div class="he-k">CATÁLOGO</div>
       <div class="ds-t" id="moCampaniaTitle">Nueva campaña</div>
-      <div id="moCampaniaAlert"></div>
       <div class="he-k2" style="margin-top:4px">Nombre</div>
       <input type="text" id="campNombre" aria-label="Nombre de la campaña" placeholder="Ej: Inspección de acometidas" autocomplete="off">
       <div class="he-k2">Área</div>
@@ -1947,7 +1941,6 @@ function modalsHTML(){
       <div class="ds-grab"></div>
       <div class="he-k">AUSENCIAS</div>
       <div class="ds-t">Registrar ausencia</div>
-      <div id="moAusenciaAlert"></div>
       <div class="he-k2" style="margin-top:4px">Empleado</div>
       <select id="ausEmpleado" aria-label="Empleado"></select>
       <div class="he-k2">Tipo</div>
@@ -3998,23 +3991,29 @@ window.pfVerPin=(btn)=>{
   const ver=inp.type==='password'||inp.classList.contains('pin-tapado'); taparPin(inp,!ver);
   btn.classList.toggle('visible',ver); btn.setAttribute('aria-label',ver?'Ocultar PIN':'Mostrar PIN');
 };
+const textoLargoPin=(pin,minimo)=>/\D/.test(pin)?`Solo números, de ${minimo} a 8`:`Lleva de ${minimo} a 8 números`;
 // Cambiar el PIN desde Mi Perfil (técnico y oficina)
 let cambiandoPin=false;
 async function cambiarMiPin(pre,caja,idAlerta,btn){
   if(cambiandoPin) return;
   const al=$(idAlerta), campo=x=>$(pre?pre+x:x.charAt(0).toLowerCase()+x.slice(1));
-  const mal=t=>{ al.innerHTML='<div class="alert ae"></div>'; al.firstChild.textContent=t; };
-  al.innerHTML='';
+  const forma=campo('PinActual').closest('.pf-pin-form'), mal=(x,t)=>errorCampos([campo(x).id,t]);
+  al.innerHTML=''; quitarErrores(forma);
   const actual=campo('PinActual').value.trim(), nuevo=campo('PinNuevo').value.trim(), conf=campo('PinConfirm').value.trim();
-  if(!actual||!nuevo||!conf) return mal('Completa todos los campos.');
+  const faltan=[[actual,'PinActual','Escribe tu PIN actual'],[nuevo,'PinNuevo','Escribe el PIN nuevo'],[conf,'PinConfirm','Repite el PIN nuevo']].filter(x=>!x[0]);
+  if(faltan.length) return errorCampos(...faltan.map(([,x,t])=>[campo(x).id,t]));
   const minimo=largoMinimo(me?.role);
-  if(!/^\d{4,8}$/.test(nuevo)||nuevo.length<minimo) return mal(`El PIN nuevo debe tener de ${minimo} a 8 números.`);
-  if(nuevo!==conf) return mal('Los PIN nuevos no coinciden.');
-  if(nuevo===actual) return mal('El PIN nuevo debe ser diferente al actual.');
-  const facil=pinDebil(nuevo,minimo); if(facil) return mal(`Ese PIN es muy fácil de adivinar (${facil}). Elige otro.`);
+  if(!/^\d{4,8}$/.test(nuevo)||nuevo.length<minimo) return mal('PinNuevo',textoLargoPin(nuevo,minimo));
+  if(nuevo!==conf) return mal('PinConfirm','No es igual al PIN nuevo');
+  if(nuevo===actual) return mal('PinNuevo','Es el mismo que ya tienes');
+  const facil=pinDebil(nuevo,minimo); if(facil) return mal('PinNuevo',`Muy fácil: ${facil}`);
   cambiandoPin=true; if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
   try{ await llamar('cambiarPin',{actual,nuevo}); }
-  catch(e){ mal(/^Sin conexión/.test(e.message)?'Se cortó la señal. Revisa tu internet y toca otra vez «Actualizar PIN» (sin cambiar los números).':e.message); return; }
+  catch(e){
+    const t=e.message, x=/PIN actual es/.test(t)?'PinActual':/PIN nuevo|Ese PIN/.test(t)?'PinNuevo':'';
+    if(x) mal(x,t); else errorGeneral(forma,/^Sin conexión/.test(t)?'Se cortó la señal. Revisa tu internet y toca otra vez «Actualizar PIN» (sin cambiar los números).':t);
+    return;
+  }
   finally{ cambiandoPin=false; if(btn){ btn.disabled=false; btn.textContent='Actualizar PIN'; } }
   al.innerHTML='<div class="alert as">✓ PIN actualizado. Úsalo la próxima vez que entres.</div>';
   ['PinActual','PinNuevo','PinConfirm'].forEach(x=>{ const e=campo(x); e.value=''; taparPin(e,true); });
@@ -5701,6 +5700,48 @@ function sxMarcarFecha(id){
 window.sxTodos=(id,on)=>{ $(id).querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=on); $(id).dispatchEvent(new Event('change')); };
 window.sxCuenta=(id,lbl)=>{ const n=$(id).querySelectorAll('input:checked').length; $(lbl).textContent=n?`· ${n}`:''; };
 
+// ── Errores en el campo (ventanas de la oficina y «Cambiar PIN») ──
+// El campo se pone rojo, debajo dice qué pasa y la pantalla se mueve hasta ahí. Cada error se quita solo en cuanto su
+// dato cambia (al escribir, con un atajo de fecha, con «Todos»…). Antes era un recuadro arriba del formulario: con la
+// ventana corrida hacia abajo quedaba fuera de la vista y parecía que «Guardar» no hacía nada.
+const erroresCampo=new Map();   // campo → {valor que tenía, quitar()}
+const valorCampo=c=>c.value!==undefined?c.value:[...c.querySelectorAll('input:checked')].map(x=>x.value).join();
+function quitarErrores(raiz){
+  erroresCampo.forEach((e,campo)=>{ if(raiz.contains(campo)) e.quitar(); });
+  raiz.querySelectorAll('.ca-gen').forEach(e=>e.remove());
+}
+// errorCampos(['uNom','Escribe el nombre'],['uPin','Lleva de 6 a 8 números'],…): la pantalla va al primero
+function errorCampos(...lista){
+  quitarErrores($(lista[0][0]).closest('.modal,.pf-pin-form,.card'));
+  const cajas=lista.map(([id,texto])=>{
+    const campo=$(id), caja=campo.closest('.sx-mini,.pf-inp,.cp-otra')||campo, msj=document.createElement('div');
+    // Su rótulo: el de su columna o el primero que haya hacia arriba (entre los dos puede haber atajos de fecha)
+    let k=campo.closest('.sx-row>div,.fg')?.firstElementChild||caja.previousElementSibling;
+    while(k&&!k.matches('.he-k2,.fl,.sx-k2r')) k=k.previousElementSibling;
+    if(k?.matches('.sx-k2r')) k=k.firstElementChild;
+    msj.className='ca-msj'; msj.id=id+'Err'; msj.setAttribute('role','alert');
+    msj.innerHTML='<i aria-hidden="true">!</i><span></span>'; msj.lastChild.textContent=texto; caja.after(msj);
+    caja.classList.remove('ca-tiembla'); void caja.offsetWidth; caja.classList.add('ca-mal','ca-tiembla'); k?.classList.add('ca-mal');
+    campo.setAttribute('aria-invalid','true'); campo.setAttribute('aria-describedby',msj.id);
+    erroresCampo.set(campo,{ valor:valorCampo(campo), quitar(){
+      erroresCampo.delete(campo); msj.remove(); caja.classList.remove('ca-mal','ca-tiembla'); k?.classList.remove('ca-mal');
+      campo.removeAttribute('aria-invalid'); campo.removeAttribute('aria-describedby');
+    } });
+    return caja;
+  });
+  cajas[0].scrollIntoView({behavior:'smooth',block:'center'});
+}
+// Sin un campo culpable (se cortó la señal, demasiados intentos…): junto al botón, como en el registro del técnico
+function errorGeneral(raiz,texto){
+  quitarErrores(raiz);
+  const b=raiz.querySelector('.he-acts,.pf-btn');
+  b.insertAdjacentHTML('beforebegin','<div class="fx-err ca-gen" role="alert"><b aria-hidden="true">!</b><span></span></div>');
+  b.previousElementSibling.lastChild.textContent=texto; b.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+['input','change','click'].forEach(t=>document.addEventListener(t,()=>{
+  if(erroresCampo.size) setTimeout(()=>erroresCampo.forEach((e,campo)=>{ if(!campo.isConnected||valorCampo(campo)!==e.valor) e.quitar(); }));
+}));
+
 // ── OBSERVACIONES ──────────────────────────────────────
 let obsRegKey=null;
 window.openObs=(uid,key,empleado,fecha)=>{
@@ -5849,9 +5890,9 @@ async function loadAsuetos(){
 window.agregarAsueto=async()=>{
   const al=$('asuetoAlert');al.innerHTML='';
   const fecha=$('asuetoFecha')?.value, nombre=$('asuetoNombre')?.value.trim();
-  if(!fecha||!nombre){al.innerHTML='<div class="alert ae">Completa fecha y nombre.</div>';return;}
+  if(!fecha||!nombre) return errorCampos(...(fecha?[]:[['asuetoFecha','Elige la fecha']]),...(nombre?[]:[['asuetoNombre','Escribe el nombre']]));
   const ya=(await getAllAsuetos(+fecha.slice(0,4))).find(a=>a.fecha===fecha);
-  if(ya){al.innerHTML=`<div class="alert ae">El ${fmt(fecha)} ya está en la lista: ${escHtml(ya.nombre)}.</div>`;return;}
+  if(ya) return errorCampos(['asuetoFecha',`Ya está en la lista: ${ya.nombre}`]);
   if(!await enviarCambio(push(ref(db,'asuetos'),{fecha,nombre}))) return;
   $('asuetoFecha').value=''; $('asuetoNombre').value='';
   asuetosCacheAnio=-1;
@@ -6118,19 +6159,17 @@ let suspUID=null;
 window.openSuspension=(uid,nombre)=>{
   suspUID=uid;
   $('moSuspNombre').innerHTML=sxPersona(nombre,'Quedará en su historial');
-  $('moSuspAlert').innerHTML='';
+  quitarErrores($('moSusp'));
   $('suspFecha').value=today();
   $('suspMotivo').value='';
   $('moSusp').classList.add('open');
 };
 window.guardarSuspension=async()=>{
-  const al=$('moSuspAlert');
   const fecha=$('suspFecha').value;
   const motivo=$('suspMotivo').value.trim();
-  if(!fecha||!motivo){al.innerHTML='<div class="alert ae">Completa fecha y motivo.</div>';return;}
+  if(!fecha||!motivo) return errorCampos(...(fecha?[]:[['suspFecha','Elige la fecha']]),...(motivo?[]:[['suspMotivo','Escribe el motivo']]));
   if(!await enviarCambio(push(ref(db,`suspensiones/${suspUID}`),{fecha,motivo,creadoEn:Date.now()}))) return;
   closeModal('moSusp');
-  al.innerHTML='';
   loadUsrs();
 };
 
@@ -6976,7 +7015,7 @@ window.toggleAsistDetalle=()=>{};
 
 // ── Sábado laboral ──
 window.openSabadoLaboral=async()=>{
-  $('moSabadoAlert').innerHTML='';
+  quitarErrores($('moSabado'));
   $('sabadoFecha').value='';
   $('sabadoEmpleados').innerHTML='<div class="sx-vacio">Elige primero el sábado.</div>';
   $('sabadoBtnQuitar').style.display='none';
@@ -6994,12 +7033,11 @@ window.onSabadoFechaChange=async()=>{
   document.querySelectorAll('#sabChips button').forEach(b=>b.classList.toggle('on',b.dataset.f===fecha));
   $('sabCuenta').textContent='';
   const cont=$('sabadoEmpleados');
-  const alert=$('moSabadoAlert');
-  alert.innerHTML='';
+  quitarErrores($('moSabado'));
   if(!fecha){ return; }
   // Validar que sea sábado
   const dow=new Date(fecha+'T12:00:00').getDay();
-  if(dow!==6){ alert.innerHTML='<div class="alert ae" style="font-size:12px">La fecha seleccionada no es un sábado.</div>'; cont.innerHTML=''; $('sabadoBtnQuitar').style.display='none'; return; }
+  if(dow!==6){ errorCampos(['sabadoFecha','Ese día no es sábado']); cont.innerHTML='<div class="sx-vacio">Elige primero el sábado.</div>'; $('sabadoBtnQuitar').style.display='none'; return; }
   cargando(cont,{vaciar:true});
   const users=await getUsers();
   const emps=users.filter(u=>u.role==='empleado'&&(u.activo===true||u.activo==='true')&&sedeEfectiva(u,today()));
@@ -7015,12 +7053,12 @@ window.onSabadoFechaChange=async()=>{
 
 window.guardarSabado=async()=>{
   const fecha=$('sabadoFecha').value;
-  if(!fecha){ $('moSabadoAlert').innerHTML='<div class="alert ae" style="font-size:12px">Selecciona una fecha.</div>'; return; }
+  if(!fecha) return errorCampos(['sabadoFecha','Elige el sábado']);
   const dow=new Date(fecha+'T12:00:00').getDay();
-  if(dow!==6){ $('moSabadoAlert').innerHTML='<div class="alert ae" style="font-size:12px">La fecha no es un sábado.</div>'; return; }
+  if(dow!==6) return errorCampos(['sabadoFecha','Ese día no es sábado']);
   const checks=document.querySelectorAll('#sabadoEmpleados input[type=checkbox]:checked');
   const empleados=Array.from(checks).map(c=>c.value);
-  if(!empleados.length){ $('moSabadoAlert').innerHTML='<div class="alert ae" style="font-size:12px">Marca al menos un empleado.</div>'; return; }
+  if(!empleados.length) return errorCampos(['sabadoEmpleados','Marca al menos a una persona']);
   await guardarSabadoLaboral(db,{ref,set},fecha,empleados);
   closeModal('moSabado');
   if($('asistMes')?.value) cargarAsistencia();
@@ -7217,7 +7255,7 @@ window.progReintentarCarga=()=>cargarProgramacionFecha(progFecha);
 // a la que hace falta un lunes). Ahora se puede elegir cualquier fecha con
 // programación guardada.
 window.abrirCopiarProg=async()=>{
-  $('moCopiarProgAlert').innerHTML='';
+  quitarErrores($('moCopiarProg'));
   const snap=await get(ref(db,'programaciones'));
   const todas=snap.exists()?snap.val():{};
   const anteriores=Object.keys(todas).filter(f=>f<progFecha&&(todas[f]?.grupos||[]).length).sort((a,b)=>b.localeCompare(a));
@@ -7272,10 +7310,9 @@ window.progVaciar=async()=>{
 
 window.confirmarCopiarProg=async()=>{
   const fecha=$('copiarProgFecha').value;
-  const al=$('moCopiarProgAlert');
-  if(!fecha){ al.innerHTML='<div class="alert ae" style="font-size:12px">Elige una fecha.</div>'; return; }
+  if(!fecha) return errorCampos(['copiarProgFecha','Elige un día']);
   const prog=await obtenerProgramacion(db,{ref,get},fecha);
-  if(!prog||!prog.grupos||!prog.grupos.length){ al.innerHTML='<div class="alert ae" style="font-size:12px">Esa fecha no tiene una programación guardada.</div>'; return; }
+  if(!prog||!prog.grupos||!prog.grupos.length) return errorCampos(['copiarProgFecha','Ese día no tiene una programación guardada']);
   if(progGrupos.length && !confirm('Esto reemplazará lo que tienes ahora con la programación del '+fmt(fecha)+'. ¿Continuar?')) return;
   progGrupos=JSON.parse(JSON.stringify(prog.grupos));
   // "No disponibles" es de cada día: se conserva la del día destino (no se trae la del otro día).
@@ -8456,7 +8493,7 @@ let vehEditId=null;
 window.openVehiculo=(id)=>{
   vehEditId=id||null;
   $('moVehiculoTitle').textContent=id?'Editar vehículo':'Nuevo vehículo';
-  $('moVehiculoAlert').innerHTML='';
+  quitarErrores($('moVehiculo'));
   const v=id?progVehiculos.find(x=>x.id===id):null;
   $('vehNombre').value=v?.nombre||'';
   $('vehTipo').value=v?.tipo||'carro';
@@ -8470,7 +8507,7 @@ window.openVehiculo=(id)=>{
 };
 window.guardarVehiculoUI=async()=>{
   const nombre=$('vehNombre').value.trim();
-  if(!nombre){ $('moVehiculoAlert').innerHTML='<div class="alert ae" style="font-size:12px">Escribe el nombre o placa.</div>'; return; }
+  if(!nombre) return errorCampos(['vehNombre','Escribe el nombre o la placa']);
   const campanias=Array.from(document.querySelectorAll('#vehCampanias input:checked')).map(c=>c.value);
   await guardarVehiculo(db,{ref,set,push,update}, vehEditId, {nombre,tipo:$('vehTipo').value,estado:$('vehEstado').value,campanias});
   closeModal('moVehiculo');
@@ -8488,7 +8525,7 @@ let campEditId=null;
 window.openCampania=(id,area)=>{
   campEditId=id||null;
   $('moCampaniaTitle').textContent=id?'Editar campaña':'Nueva campaña';
-  $('moCampaniaAlert').innerHTML='';
+  quitarErrores($('moCampania'));
   const c=id?progCampanias.find(x=>x.id===id):null;
   $('campNombre').value=c?.nombre||'';
   $('campArea').value=c?.area||area||'campo';
@@ -8498,7 +8535,7 @@ window.openCampania=(id,area)=>{
 };
 window.guardarCampaniaUI=async()=>{
   const nombre=$('campNombre').value.trim();
-  if(!nombre){ $('moCampaniaAlert').innerHTML='<div class="alert ae" style="font-size:12px">Escribe el nombre.</div>'; return; }
+  if(!nombre) return errorCampos(['campNombre','Escribe el nombre']);
   const frecuente=$('campFrecuente')?$('campFrecuente').checked:true;
   await guardarCampania(db,{ref,set,push,update}, campEditId, {nombre,area:$('campArea').value,frecuente});
   closeModal('moCampania');
@@ -8569,7 +8606,6 @@ window.phCompartir=async(fecha)=>{
 // ── AUSENCIAS (atajo de admin) ──
 
 window.openAusencia=async()=>{
-  $('moAusenciaAlert').innerHTML='';
   // Cargar empleados en el selector
   const users=await getUsers();
   const empleados=users.filter(u=>u.role==='empleado'&&(u.activo===true||u.activo==='true')).sort((a,b)=>a.nombre.localeCompare(b.nombre));
@@ -8590,7 +8626,7 @@ window.onAusTipoChange=()=>{
   diasWrap.style.display=tipo==='incapacidad'?'':'none';
   finWrap.style.display=tipo==='vacaciones'?'':'none';
   iniLbl.textContent=(tipo==='incapacidad'||tipo==='vacaciones')?'Desde':'Fecha';
-  sxPintarOps($('moAusencia'));
+  quitarErrores($('moAusencia')); sxPintarOps($('moAusencia'));
   ausPintar();
 };
 window.ausMover=d=>{ $('ausDias').value=Math.max(1,(parseInt($('ausDias').value)||0)+d); ausPintar(); };
@@ -8628,23 +8664,19 @@ function ausenciaFechas(tipo, ini, dias, fin){
 }
 
 window.guardarAusenciaUI=async()=>{
-  const al=$('moAusenciaAlert');
   const uid=$('ausEmpleado').value;
   const tipo=$('ausTipo').value;
   const ini=$('ausIni').value;
   const dias=$('ausDias').value;
   const fin=$('ausFin').value;
   const nota=$('ausNota').value.trim();
-  if(!uid){ al.innerHTML='<div class="alert ae" style="font-size:12px">Selecciona un empleado.</div>'; return; }
-  if(!ini){ al.innerHTML='<div class="alert ae" style="font-size:12px">Selecciona la fecha de inicio.</div>'; return; }
-  if(tipo==='vacaciones'){
-    if(!fin){ al.innerHTML='<div class="alert ae" style="font-size:12px">Selecciona la fecha de fin.</div>'; return; }
-    if(fin<ini){ al.innerHTML='<div class="alert ae" style="font-size:12px">La fecha fin debe ser mayor o igual a inicio.</div>'; return; }
-  }
-  if(tipo==='incapacidad'){
-    const n=parseInt(dias||'0',10);
-    if(!n||n<1){ al.innerHTML='<div class="alert ae" style="font-size:12px">Indica cuántos días.</div>'; return; }
-  }
+  const n=parseInt(dias||'0',10), faltan=[];
+  if(!uid) faltan.push(['ausEmpleado','Elige al empleado']);
+  if(!ini) faltan.push(['ausIni','Elige la fecha']);
+  if(tipo==='vacaciones'&&!fin) faltan.push(['ausFin','Elige el último día']);
+  else if(tipo==='vacaciones'&&ini&&fin<ini) faltan.push(['ausFin','No puede ser antes de «Desde»']);
+  if(tipo==='incapacidad'&&(!n||n<1)) faltan.push(['ausDias','Indica cuántos días']);
+  if(faltan.length) return errorCampos(...faltan);
 
   const fechas=ausenciaFechas(tipo, ini, dias, fin);
   const users=await getUsers();
@@ -8670,7 +8702,7 @@ window.guardarAusenciaUI=async()=>{
     }));
     escritos++;
   }
-  if(promesas.length&&!await enviarCambio(Promise.all(promesas))){ al.innerHTML='<div class="alert ae" style="font-size:12px">Error al guardar. Revisa tu conexión.</div>'; return; }
+  if(promesas.length&&!await enviarCambio(Promise.all(promesas))) return errorGeneral($('moAusencia'),'No se guardó. Revisa tu conexión e intenta de nuevo.');
 
   refrescarAusentesProg();
   closeModal('moAusencia');
@@ -8882,7 +8914,7 @@ window.quitarSedeATodos=async()=>{
   loadUsrs();
 };
 // Cuántos números se le piden al PIN según el rol elegido
-function pedirLargoPin(rol){ const n=largoMinimo(rol); $('uPinK').textContent=`PIN (${n}–8 dígitos)`; $('uPin').setAttribute('aria-label',`PIN de ${n} a 8 dígitos`); }
+function pedirLargoPin(rol){ erroresCampo.get($('uPin'))?.quitar(); const n=largoMinimo(rol); $('uPinK').textContent=`PIN (${n}–8 dígitos)`; $('uPin').setAttribute('aria-label',`PIN de ${n} a 8 dígitos`); }
 window.onRolChange=async(rol)=>{
   pedirLargoPin(rol);
   const sec=$('secEmpleadosAsig');
@@ -8905,7 +8937,7 @@ async function cargarListaEmpleadosAsig(seleccionados=[]){
 window.openModalUser=async(uid)=>{
   editUID=uid||null;
   $('moUsrTitle').textContent=uid?'Editar usuario':'Nuevo usuario';
-  $('moUsrAlert').innerHTML='';
+  quitarErrores($('moUsr'));
   ['uNom','uNomCorto','uCargo','uUsr','uPin'].forEach(id=>{if($(id))$(id).value='';});
   $('uRol').value='empleado';
   $('secEmpleadosAsig').style.display='none';
@@ -8940,17 +8972,19 @@ window.saveUser=async()=>{
   try{ await guardarUsuarioForm(); } finally{ guardandoUsr=false; }
 };
 async function guardarUsuarioForm(){
-  const al=$('moUsrAlert');
   const nom=$('uNom').value.trim(),usr=$('uUsr').value.trim().toLowerCase(),pin=$('uPin').value.trim();
   const nomCorto=$('uNomCorto')?$('uNomCorto').value.trim():'';
   const cargo=$('uCargo')?$('uCargo').value.trim():'';
   const rol=$('uRol').value||'empleado';
-  if(!nom||!usr){al.innerHTML='<div class="alert ae">Nombre y usuario son obligatorios.</div>';return;}
-  const mal=t=>{ al.innerHTML='<div class="alert ae"></div>'; al.firstChild.textContent=t; }, minimo=largoMinimo(rol);
-  if((!editUID||pin)&&(!/^\d{4,8}$/.test(pin)||pin.length<minimo)) return mal(`El PIN debe tener de ${minimo} a 8 números${minimo>4?', porque es de la oficina':''}.`);
-  const facil=pin&&minimo>4?pinDebil(pin,minimo):null; if(facil) return mal(`Ese PIN es muy fácil de adivinar (${facil}). Elige otro.`);
+  const minimo=largoMinimo(rol), facil=pin&&minimo>4?pinDebil(pin,minimo):null, faltan=[];
+  if(!nom) faltan.push(['uNom','Escribe el nombre']);
+  if(!usr) faltan.push(['uUsr','Escribe el usuario']);
+  if(!pin){ if(!editUID) faltan.push(['uPin',`Escribe un PIN de ${minimo} a 8 números`]); }
+  else if(!/^\d{4,8}$/.test(pin)||pin.length<minimo) faltan.push(['uPin',textoLargoPin(pin,minimo)]);
+  else if(facil) faltan.push(['uPin',`Muy fácil: ${facil}`]);
+  if(faltan.length) return errorCampos(...faltan);
   const users=await getUsers();
-  if(users.find(u=>u.username===usr&&u.id!==editUID)){al.innerHTML='<div class="alert ae">Ese usuario ya existe.</div>';return;}
+  if(users.find(u=>u.username===usr&&u.id!==editUID)) return errorCampos(['uUsr','Ya hay alguien con ese usuario']);
   // Obtener empleados asignados si es asistente
   let empleadosAsig=[];
   if(rol==='asistente'){
@@ -8963,7 +8997,11 @@ async function guardarUsuarioForm(){
   if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
   try{
     await llamar('guardarUsuario',{uid:editUID||null,nombre:nom,nombreCorto:nomCorto,cargo,username:usr,role:rol,empleadosAsig:rol==='asistente'?empleadosAsig:[],sede,pin});
-  }catch(e){ return mal(e.message); }
+  }catch(e){
+    const t=e.message, id=/PIN/.test(t)?'uPin':/usuario (ya existe|debe tener)/.test(t)?'uUsr':'';
+    if(id) errorCampos([id,t]); else errorGeneral($('moUsr'),t);
+    return;
+  }
   finally{ if(btn){ btn.disabled=false; btn.textContent='Guardar'; } }
   closeModal('moUsr');loadUsrs();
 }
