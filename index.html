@@ -61,7 +61,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=92" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=93" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -85,7 +85,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=92&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=93&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -1235,7 +1235,6 @@ function renderEmployee(nombre){
         </div>
 
         <div class="fx-save-wrap">
-          <div id="empErr"></div>
           <button class="btn btn-p btn-full fx-save" id="btnGuardarReg" onclick="guardarReg()">Guardar registro</button>
         </div>
 
@@ -2009,7 +2008,7 @@ async function checkMaintenance(){
 
 // Aviso de error del login (mismo estilo que los avisos del marcaje)
 function avisoLogin(titulo, detalle){
-  return `<div class="mk-av mal lg-av"><span class="mk-av-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg></span><div class="mk-av-tx"><b>${titulo}</b>${detalle?`<span>${detalle}</span>`:''}</div></div>`;
+  return `<div class="mk-av mal lg-av" role="alert"><span class="mk-av-ic">${ICO_MAL}</span><div class="mk-av-tx"><b>${titulo}</b>${detalle?`<span>${detalle}</span>`:''}</div></div>`;
 }
 
 // ── Cerrar sesión a todos (admin) ──
@@ -2055,7 +2054,7 @@ window.cerrarSesionTodos=async()=>{
     cierreConocido=ahora; marcarInicioSesion();   // primero la tuya, para que no te saque a ti
     await set(ref(db,'config/cierreSesion'), ahora);
     pintarCierreSesion();
-  }catch(e){ alert('No se pudo: '+e.message); }
+  }catch(e){ avisoError('No se pudo cerrar la sesión a todos. '+motivoErrorProg(e)); }
 };
 async function pintarCierreSesion(){
   const st=$('cierreStatus'); if(!st) return;
@@ -2185,18 +2184,17 @@ function pedirPinNuevo({motivo,minimo=4,corto,conActual,enviar}){
       <div class="pf-inp">${candado}<input ${PIN_TAPADO} id="pnNuevo" aria-label="PIN nuevo" placeholder="PIN nuevo" maxlength="8" enterkeyhint="next">${ojo}</div>
       <div class="pf-inp">${candado}<input ${PIN_TAPADO} id="pnConf" aria-label="Repite el PIN nuevo" placeholder="Repite el PIN nuevo" maxlength="8" enterkeyhint="go">${ojo}</div>
       <ul class="pn-reglas"><li data-r="largo">De ${minimo} a 8 números</li><li data-r="facil">Que no sea fácil: ${minimo>4?'nada de 123456, 111111 ni una fecha':'nada de 1234, 1111, 1212 ni un año'}</li><li data-r="igual">Los dos iguales</li></ul>
-      <div class="pn-err" id="pnErr" role="alert"></div>
       <button type="submit" class="btn btn-p btn-full pf-btn" id="pnOk" disabled>${guardar}</button>
       <button type="button" class="pn-volver" id="pnVolver">${conActual?'Ahora no':'Volver'}</button>
     </form>`;
     document.body.appendChild(capa);
-    const ac=capa.querySelector('#pnActual'), nu=capa.querySelector('#pnNuevo'), co=capa.querySelector('#pnConf'), ok=capa.querySelector('#pnOk'), err=capa.querySelector('#pnErr');
+    const ac=capa.querySelector('#pnActual'), nu=capa.querySelector('#pnNuevo'), co=capa.querySelector('#pnConf'), ok=capa.querySelector('#pnOk'), carta=capa.firstElementChild;
     const revisar=()=>{
       for(const i of [ac,nu,co]) if(i) i.value=i.value.replace(/\D/g,'').slice(0,8);
       const n=nu.value, largo=n.length>=minimo, facil=largo?pinDebil(n,minimo):null, igual=largo&&n===co.value;
       const marca=(r,estado)=>capa.querySelector(`[data-r="${r}"]`).className=estado;
       marca('largo',n?(largo?'si':'no'):''); marca('facil',largo?(facil?'no':'si'):''); marca('igual',co.value?(igual?'si':'no'):'');
-      err.textContent=facil?`Muy fácil de adivinar: ${facil}.`:'';
+      carta.querySelector('.ca-gen')?.remove(); errorVivo('pnNuevo',facil?`Muy fácil: ${facil}`:'');
       ok.disabled=!(largo&&!facil&&igual&&(!ac||ac.value.length>=4));
     };
     for(const i of [ac,nu,co]) i?.addEventListener('input',revisar);
@@ -2207,16 +2205,18 @@ function pedirPinNuevo({motivo,minimo=4,corto,conActual,enviar}){
       ev.preventDefault();
       if(ok.disabled||guardando){ if(ac?.value&&!nu.value) nu.focus(); else if(nu.value&&!co.value) co.focus(); return; }
       const nuevo=nu.value; guardando=true;
-      ok.disabled=true; ok.textContent='Guardando…'; err.textContent='';
+      ok.disabled=true; ok.textContent='Guardando…'; quitarErrores(carta);
       try{ cerrar({ r:await enviar(nuevo,ac?.value), nuevo }); }
       catch(e){
         const corte=/^Sin conexión/.test(e.message); if(corte) duda=true;
-        guardando=false; ok.textContent=guardar; revisar();   // revisar() borra el mensaje: se escribe después
-        err.textContent=corte?`Se cortó la señal. Revisa tu internet y toca otra vez «${guardar}».`
-          :e.message==='Usuario o PIN incorrecto'?'Tu PIN ya no es el que escribiste. Toca «Volver» y entra con el de ahora.':e.message;
+        guardando=false; ok.textContent=guardar; revisar();   // revisar() quita la tira: se pone después
+        const m=e.message, id=/PIN actual es/.test(m)&&ac?'pnActual':/PIN nuevo|Ese PIN/.test(m)?'pnNuevo':'';
+        if(id) errorCampos([id,m.replace(/\.$/,'')]);
+        else errorGeneral(carta,corte?`Se cortó la señal. Revisa tu internet y toca otra vez «${guardar}».`
+          :m==='Usuario o PIN incorrecto'?'Tu PIN ya no es el que escribiste. Toca «Volver» y entra con el de ahora.':m);
       }
     };
-    setTimeout(()=>(conActual?capa.firstElementChild:nu).focus(),60);   // la que sale sola no abre el teclado: taparía el texto
+    setTimeout(()=>(conActual?carta:nu).focus(),60);   // la que sale sola no abre el teclado: taparía el texto
   });
 }
 // Quien ya estaba dentro cuando la oficina pasó a PIN de 6 números no vuelve a ver el login: se le pide aquí. Se le
@@ -2246,8 +2246,8 @@ function migrarPinesUnaVez(){
 
 window.maintLogin=async()=>{
   const u=sinMarca($('maintUser').value).toLowerCase();
-  const al=$('maintAlert'); al.innerHTML='';
-  if(!u||!$('maintPin').value.trim()){al.innerHTML=avisoLogin('Faltan datos','Escribe tu usuario y tu PIN');return;}
+  const al=$('maintAlert'), hayPin=$('maintPin').value.trim(); al.innerHTML='';
+  if(!u||!hayPin) return errorCampos(...(u?[]:[['maintUser','Escribe tu usuario']]),...(hayPin?[]:[['maintPin','Escribe tu PIN']]));
   const found=await unIngreso(document.querySelector('.mt-adm-btn'),()=>entrarConServidor(u,$('maintPin'),$('maintIdent'),al));
   if(!found) return;
   if(found.role!=='admin'){ signOut(auth).catch(()=>{}); al.innerHTML=avisoLogin('Acceso solo para administración','La app está en mantenimiento');return;}
@@ -2263,11 +2263,11 @@ const USUARIO_RECORDADO_KEY='innova_usuario_recordado';
 window.doLogin = async ()=>{
   const u=sinMarca($('loginUser').value).toLowerCase();
   if(entrando) return;
-  const al=$('loginAlert'); al.innerHTML='';
-  if(!u||!$('loginPin').value.trim()){
+  const al=$('loginAlert'), hayPin=$('loginPin').value.trim(); al.innerHTML='';
+  if(!u||!hayPin){
     // «Siguiente» del teclado en el usuario: pasa al PIN en vez de reclamar
     if(u&&document.activeElement===$('loginUser')){ $('loginPin').focus(); return; }
-    al.innerHTML=avisoLogin('Faltan datos','Escribe tu usuario y tu PIN');return;
+    return errorCampos(...(u?[]:[['loginUser','Escribe tu usuario']]),...(hayPin?[]:[['loginPin','Escribe tu PIN']]));
   }
   const found=await unIngreso($('loginBtn'),async()=>{
     const f=await entrarConServidor(u,$('loginPin'),$('loginIdent'),al);
@@ -2434,24 +2434,27 @@ async function pintarAvisos(pre){
     : est==='bloqueado'?`<div class="av-ayuda">${AV_BLOQ}</div>`
     : '';
 }
+const noActivo=e=>{ console.warn('[avisos]',e); avisoError('No se pudieron activar los avisos en este celular. '+(navigator.onLine===false?'No hay conexión a internet.':'Revisa tu conexión e inténtalo de nuevo.')); };
+const avDice=(pre,texto,mal)=>{ const m=$(pre+'AvisosMsg'); if(m) m.innerHTML=mal?tiraError(texto):escHtml(texto); };
 window.tocarAvisos=async(pre)=>{
   const fila=$(pre+'Avisos'); if(!fila||avOcupado) return;
   if(fila.dataset.est!=='apagado') return;
   avOcupado=true; fila.querySelector('.av-est').textContent='Activando…';
   try{ if(await activarAvisos(me.id)==='activo') avYaSeEntero(); }
-  catch(e){ alert('No se pudieron activar los avisos: '+e.message); }
+  catch(e){ noActivo(e); }
   finally{ avOcupado=false; }
   await pintarAvisos(pre); pintarAvisosInicio();
 };
+const AV_SIN_CEL='No encontré tu celular: vuelve a activar los avisos.';
 window.avProbar=async(pre)=>{
-  const m=$(pre+'AvisosMsg'); if(m) m.textContent='Enviando…';
-  try{ const r=await probarAviso(); if(m) m.textContent=r.telefonos?'Listo: en unos segundos te llega el aviso.':'No encontré tu celular, vuelve a activar los avisos.'; }
-  catch(e){ if(m) m.textContent=e.message; }
+  avDice(pre,'Enviando…');
+  try{ const r=await probarAviso(); r.telefonos?avDice(pre,'Listo: en unos segundos te llega el aviso.'):avDice(pre,AV_SIN_CEL,true); }
+  catch(e){ avDice(pre,e.message,true); }
 };
 window.avProbarCierre=async(pre)=>{
-  const m=$(pre+'AvisosMsg'); if(m) m.textContent='Enviando…';
-  try{ const r=await llamar('probarAvisoCierre'); if(m) m.textContent=!r.enviado?(r.mensaje||'No hay pendientes'):r.telefonos?'Listo: en unos segundos te llega el aviso de cierre.':'No encontré tu celular, vuelve a activar los avisos.'; }
-  catch(e){ if(m) m.textContent=e.message; }
+  avDice(pre,'Enviando…');
+  try{ const r=await llamar('probarAvisoCierre'); !r.enviado?avDice(pre,r.mensaje||'No hay pendientes'):r.telefonos?avDice(pre,'Listo: en unos segundos te llega el aviso de cierre.'):avDice(pre,AV_SIN_CEL,true); }
+  catch(e){ avDice(pre,e.message,true); }
 };
 window.avApagar=async(pre)=>{
   if(!confirm('¿Apagar los avisos en este celular?')) return;
@@ -2472,7 +2475,7 @@ async function pintarAvisosInicio(){
   c.style.display='';
 }
 window.avActivarInicio=async()=>{
-  try{ if(await activarAvisos(me.id)==='activo') avYaSeEntero(); }catch(e){ alert('No se pudieron activar los avisos: '+e.message); }
+  try{ if(await activarAvisos(me.id)==='activo') avYaSeEntero(); }catch(e){ noActivo(e); }
   pintarAvisosInicio();
 };
 window.avPosponer=()=>{ try{ localStorage.setItem(AV_POSPUESTO,String(Date.now()+7*864e5)); }catch(_){} pintarAvisosInicio(); };
@@ -2648,9 +2651,7 @@ window.trabajeEnAsueto=function(nombreAsueto){
   hide('tipoDiaGrid'); // no mostrar opciones de tipo — es día normal forzado
   show('camposNormal'); show('btnGuardarReg'); hide('camposEspecial');
   const empAlert=$('empAlert');
-  if(empAlert) empAlert.innerHTML=`<div class="alert" style="background:var(--warnlt);color:var(--warn);border-left:3px solid var(--warn);margin-bottom:12px">
-    ⚠️ Asueto (<b>${escHtml(nombreAsueto)}</b>) — todas las horas que registres contarán como horas extras.
-  </div>`;
+  if(empAlert) empAlert.innerHTML=`<div class="alert aw">Asueto (<b>${escHtml(nombreAsueto)}</b>): todas las horas que registres cuentan como horas extra.</div>`;
   const f=$('empFecha');
   if(f&&f.value){
     const entrada=$('empEntrada'), salida=$('empSalida');
@@ -2663,48 +2664,41 @@ window.trabajeEnAsueto=function(nombreAsueto){
 window.actualizarResumenVac=function(){
   const ini=$('vacIni')?.value, fin=$('vacFin')?.value;
   const el=$('vacResumen'); if(!el) return;
-  if(!ini||!fin){el.textContent='';return;}
-  if(fin<ini){el.innerHTML='<span style="color:var(--danger)">La fecha fin debe ser mayor o igual a inicio.</span>';return;}
+  const alReves=!!ini&&fin>='2000'&&fin<ini;   // '2000': en la compu, mientras se escribe el año pasa por 0002, 0020…
+  if(fin) errorVivo('vacFin',alReves?'No puede ser antes del inicio':'');
+  if(!ini||!fin||fin<ini){el.textContent='';return;}
   const d1=new Date(ini+'T12:00:00'), d2=new Date(fin+'T12:00:00');
   const dias=Math.round((d2-d1)/(1000*60*60*24))+1;
   el.innerHTML=`<span style="color:var(--blue)">${dias} día${dias>1?'s':''} — del ${fmt(ini)} al ${fmt(fin)}</span>`;
 };
 
+// Globo de abajo: azul para contar algo; con «mal», la tira roja de los errores (avisoError). Estilos en #toastEmp
 let toastEmpTimer;
-function showToastEmp(msg, duration=3500){
+function showToastEmp(msg, duration=3500, mal=false){
   clearTimeout(toastEmpTimer);
-  let t=document.getElementById('toastEmp');
-  if(!t){
-    t=document.createElement('div');
-    t.id='toastEmp';
-    t.style.cssText=`position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
-      background:#1e3a5f;color:#fff;padding:12px 20px;border-radius:10px;
-      font-family:var(--sans);font-size:13px;font-weight:500;
-      box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:999;
-      max-width:320px;width:90%;text-align:center;
-      transition:opacity .3s;white-space:pre-line`;
-    document.body.appendChild(t);
-  }
-  t.textContent=msg;
-  t.style.bottom=document.querySelector('.btn-personal-flot')?.getClientRects().length?'86px':'24px';   // en Programación tapaba «Personal libre»
-  t.style.opacity='1';
-  t.style.display='block';
-  toastEmpTimer=setTimeout(()=>{
-    t.style.opacity='0';
-    setTimeout(()=>t.style.display='none', 300);
-  }, duration);
+  let t=$('toastEmp');
+  if(!t){ t=document.createElement('div'); t.id='toastEmp'; t.onclick=()=>t.classList.remove('on'); document.body.appendChild(t); }
+  t.className=''; t.setAttribute('role',mal?'alert':'status');
+  if(mal) t.innerHTML='<b aria-hidden="true">!</b><span></span>';
+  (mal?t.lastChild:t).textContent=msg; void t.offsetWidth;
+  // alto: en Programación tapaba «Personal libre»; ofi: en la compu, al centro de lo que queda a la derecha del menú
+  t.className=(mal?'mal ':'')+(document.querySelector('.btn-personal-flot')?.getClientRects().length?'alto ':'')+($('adminScreen')?.classList.contains('active')?'ofi ':'')+'on';
+  toastEmpTimer=setTimeout(()=>t.classList.remove('on'),duration);
 }
 
 // Cambios que hace la oficina (aprobar, rechazar, justificar, sedes, asuetos…). Firebase los muestra en la pantalla al
 // instante y los envía cuando hay señal, pero si la app se cierra antes de que lleguen se pierden, y antes no se decía
 // nada: la ventana se quedaba abierta sin responder. Ahora, si el servidor no contesta en 5 s se avisa (y la pantalla
-// sigue), al llegar se confirma, y si no se pudo guardar se dice por qué. Devuelve false solo si no se guardó.
+// sigue), al llegar se confirma, y si no se pudo guardar se dice por qué: junto al botón de la ventana abierta (que se queda
+// como estaba, con lo escrito) o, si no hay, flotando abajo. Devuelve false solo si no se guardó.
 let cambiosEnCamino=0;
 function enviarCambio(pr){
+  const ventana=[...document.querySelectorAll('.mo.open .modal')].filter(m=>m.querySelector('.he-acts')).pop();
   let lento=false, t;
   cambiosEnCamino++;
   const fin=pr.then(()=>{ if(lento) showToastEmp('✓ El cambio ya se guardó.'); return true; },
-    e=>{ console.warn('[oficina] no se guardó',e); showToastEmp('⚠️ No se guardó el cambio. '+motivoErrorProg(e),6000); return false; })
+    e=>{ console.warn('[oficina] no se guardó',e); const m='No se guardó. '+motivoErrorProg(e);
+      if(!lento&&ventana?.closest('.mo.open')) errorGeneral(ventana,m); else avisoError(m); return false; })
     .finally(()=>{ cambiosEnCamino--; clearTimeout(t); });
   const espera=new Promise(res=>{ t=setTimeout(()=>{ lento=true; showToastEmp('📶 Hay poca señal: el cambio se está enviando. No cierres la app hasta que diga que se guardó.',600000); res(true); },5000); });
   return Promise.race([fin,espera]);
@@ -2731,9 +2725,7 @@ window.setTipoDia=function(tipo,btn){
     esAsueto(fecha).then(a=>{
       if(a){
         const al=$('empAlert');
-        if(al) al.innerHTML=`<div class="alert" style="background:var(--warnlt);color:var(--warn);border-left:3px solid var(--warn);margin-bottom:12px">
-          ⚠️ Día de asueto (<b>${escHtml(a.nombre)}</b>) — todas las horas que registres contarán como horas extras.
-        </div>`;
+        if(al) al.innerHTML=`<div class="alert aw">Día de asueto (<b>${escHtml(a.nombre)}</b>): todas las horas que registres cuentan como horas extra.</div>`;
       }
     });
     window.onFechaChange();
@@ -3017,7 +3009,7 @@ function initForm(){
   ['vacIni','vacFin'].forEach(id=>{ const e=$(id); if(e) e.value=''; });
   const vacRes=$('vacResumen'); if(vacRes) vacRes.textContent='';
   setViatico(false); viatCampo=false; viatTocado=false;
-  limpiarErrForm();
+  quitarErrores($('empReg'));
   hide('heBox'); hide('heResumen');
   renderFechaChips();
   alAbrir(Promise.all([ajustarMinFecha().then(renderFechaChips), window.onFechaChange()]));
@@ -3236,6 +3228,7 @@ function tajoHalloween(card,pt){
   setTimeout(()=>{ capa.remove(); card.classList.remove('hw-escena','hw-mal','hw-ok'); },3600);
 }
 
+window.recargarMarcaje=()=>renderMarcajeCard();
 async function renderMarcajeCard(msgHtml, recien){
   const cont=$('marcajeCard');
   if(!cont||!me||(me.role!=='empleado'&&me.role!=='admin')){ if(cont) cont.style.display='none'; return; }
@@ -3252,9 +3245,7 @@ async function renderMarcajeCard(msgHtml, recien){
   try{
     marc=await obtenerMarcajeDia(db,{ref,get},me.id,hoy);
   }catch(e){
-    cont.innerHTML=`<div class="card" style="border-left:3px solid var(--danger)">
-      <div style="font-size:13px;color:var(--danger)">No se pudo cargar el marcaje. Revisa tu conexión o inténtalo de nuevo.</div>
-    </div>`;
+    cont.innerHTML=noCargo('No se pudo cargar tu marcaje. Revisa tu conexión.','recargarMarcaje()');
     return;
   }
   const entrada=marc?.entrada, salida=marc?.salida;
@@ -3367,7 +3358,8 @@ async function renderMarcajeCard(msgHtml, recien){
 const ICO_PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>';
 const ICO_CEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>';
 const ICO_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12.5 10 17 19 7"/></svg>';
-const ICO_INFO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+const ICO_INFO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 11v7M12 6h.01"/></svg>';
+const ICO_MAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5.5v7.5M12 18h.01"/></svg>';
 function avisoMarcaje(tono, ico, titulo, detalle, ayuda){
   return `<div class="mk-av ${tono}"><span class="mk-av-ic">${ico}</span><div class="mk-av-tx"><b>${titulo}</b>${detalle?`<span>${detalle}</span>`:''}${ayuda?`<details class="mk-av-ayuda"><summary>¿Ya estás ahí? Ver qué hacer</summary><div>${ayuda}</div></details>`:''}</div></div>`;
 }
@@ -3419,7 +3411,7 @@ window.marcarAsistenciaUI=async function(tipo){
       case 'YA_MARCADO':
         html=avisoMarcaje('info',ICO_INFO,`Ya marcaste tu ${tipo} hoy`,''); break;
       default:
-        html=avisoMarcaje('mal',ICO_INFO,'No se pudo marcar',escHtml(e.message||'Intenta de nuevo'));
+        html=avisoMarcaje('mal',ICO_MAL,'No se pudo marcar',escHtml(e.message||'Intenta de nuevo'));
     }
     if(al) conAlto(al,html);
   }
@@ -3428,7 +3420,7 @@ window.marcarAsistenciaUI=async function(tipo){
 window.onFechaChange = async function(){
   const f=$('empFecha');
   renderFechaChips();
-  limpiarErrForm();
+  quitarErrores($('empReg'));
   if(!f||!f.value) return;
   show('btnGuardarReg');
   $('empFechaLbl').textContent=fmtLong(f.value);
@@ -3602,24 +3594,11 @@ window.setViatico=(v)=>{
   const sub=$('fxViatSub'); if(sub) sub.textContent=v?'Salí a campo · lleva viático':'No salí a campo';
 };
 function actualizarResumenForm(){ /* sin resumen visible */ }
-function limpiarErrForm(){
-  const e=$('empErr'); if(e) e.innerHTML='';
-  document.querySelectorAll('#empReg .fx-bad').forEach(x=>x.classList.remove('fx-bad'));
-  document.querySelector('#empReg .fx-err.aqui')?.remove();
+// Errores del registro: en su campo (errorCampos) o, si no es de un campo, junto al botón
+const CAMPOS_REG={fecha:'empFecha',entrada:'empEntrada',salida:'empSalida',horario:['empEntrada','empSalida'],he:'heJust',actividades:'empActs',desde:'vacIni',hasta:'vacFin',vacaciones:['vacIni','vacFin']};
+function errForm(...lista){   // errForm(['fecha','Elige el día'],…); sin campo: errForm(['','Se cortó la señal'])
+  if(lista[0][0]) errorCampos(...lista.map(([c,t])=>[CAMPOS_REG[c],t])); else errorGeneral($('empReg'),lista[0][1]);
 }
-// Error junto al botón + resaltar el campo que falta. La pantalla se va hasta ese campo: si queda lejos del botón, el
-// motivo se repite ahí (en «Ya tienes un registro para este día» se veía saltar hacia arriba sin saber por qué)
-function errForm(msg, campo){
-  const e=$('empErr'); if(e) e.innerHTML=`<div class="fx-err"><b>!</b><span>${msg}</span></div>`;
-  const ids={actividades:['empActs'],horario:['fxHrEnt','fxHrSal'],he:['heJust'],fecha:['fxFechaChips'],vacaciones:['vacIni','vacFin']}[campo]||[];
-  ids.forEach(id=>{ const el=$(id); if(el) el.classList.add('fx-bad'); });
-  const primero=ids.length?$(ids[0]):null; if(!primero) return;
-  document.querySelector('#empReg .fx-err.aqui')?.remove();
-  if(e&&Math.abs(e.getBoundingClientRect().top-primero.getBoundingClientRect().top)>window.innerHeight*.45)
-    (primero.closest('.fx-hrs,.fx-fechas,.tr2')||primero).insertAdjacentHTML('afterend',`<div class="fx-err aqui"><b>!</b><span>${msg}</span></div>`);
-  primero.scrollIntoView({behavior:'smooth',block:'center'});
-}
-document.addEventListener('input',ev=>{ if(ev.target.closest&&ev.target.closest('#empReg')){ const c=ev.target.closest('.fx-bad')||(ev.target.classList.contains('fx-bad')?ev.target:null); if(c){ c.classList.remove('fx-bad'); if(!document.querySelector('#empReg .fx-bad')){ const e=$('empErr'); if(e) e.innerHTML=''; } } if(ev.target.id==='vacIni'||ev.target.id==='vacFin') actualizarResumenForm(); } });
 let _fxOkTimer=null;
 function mostrarGuardadoOK(pills){
   setTimeout(()=>document.dispatchEvent(new CustomEvent('innova:accion',{detail:{tipo:'guardado'}})),200);   // la mascota de adentro lo celebra al cerrar
@@ -3854,15 +3833,15 @@ function pintarPendEnvio({perdidos=[],repetidos=[],llegaron=[]}={}){
 function conTiempo(pr,ms){
   let t; return Promise.race([pr,new Promise((_,rej)=>{ t=setTimeout(()=>{ const e=new Error('Sin conexión'); e.code='LENTO'; rej(e); },ms); })]).finally(()=>clearTimeout(t));
 }
-// ¿Choca con lo que ya tiene registrado? Devuelve [mensaje, campo] o null. Solo se bajan los registros de esa fecha, no
+// ¿Choca con lo que ya tiene registrado? Devuelve [campo, mensaje] o null. Solo se bajan los registros de esa fecha, no
 // todo el historial (con poca señal es mucho más rápido); para unas vacaciones sí hay que ver las demás solicitudes.
 async function problemaConRegistros(d, keyPropia){
   const nodo=ref(db,`registros/${d.userId}`), vac=d.tipoDia==='vacaciones';
   const snap=await get(vac?nodo:consultaFB(nodo,orderByChild('fecha'),equalTo(d.fecha)));
   const regs=Object.entries(snap.val()||{}).filter(([k,r])=>r&&k!==keyPropia).map(([,r])=>r);
-  if(!vac) return regs.some(r=>ocupaDia(r,d.fecha))?['Ya tienes un registro para este día.','fecha']:null;
+  if(!vac) return regs.some(r=>ocupaDia(r,d.fecha))?['fecha','Ya tienes un registro para este día']:null;
   const ya=regs.find(r=>r.tipoDia==='vacaciones'&&r.estadoEspecial!=='rechazado'&&r.vacIni&&r.vacFin&&r.vacIni<=d.vacFin&&r.vacFin>=d.vacIni);
-  return ya?[`Ya tienes vacaciones ${ya.estadoEspecial==='pendiente'?'pedidas':'aprobadas'} del ${fmt(ya.vacIni)} al ${fmt(ya.vacFin)}.`,'vacaciones']:null;
+  return ya?['vacaciones',`Ya tienes vacaciones ${ya.estadoEspecial==='pendiente'?'pedidas':'aprobadas'} del ${fmt(ya.vacIni)} al ${fmt(ya.vacFin)}`]:null;
 }
 // Todo lo que hay que preguntarle al servidor antes de guardar, a la vez (antes era una cosa después de la otra)
 async function revisarConServidor(d){
@@ -3870,28 +3849,28 @@ async function revisarConServidor(d){
   const [ext,fechaReal,choque]=await Promise.all([
     limite?get(ref(db,`users/${d.userId}/extension`)).then(s=>s.val()):null, fechaCelularMal(), problemaConRegistros(d)]);
   // Con la fecha del celular cambiada se registraría un día que no es (o uno que ya no se puede)
-  if(fechaReal) return ['La fecha de tu celular no es la de hoy. '+MSG_FECHA_CEL(fechaReal)+'.','fecha'];
+  if(fechaReal) return ['fecha','La fecha de tu celular no es la de hoy. '+MSG_FECHA_CEL(fechaReal)];
   const dias=ext&&ext.hasta&&ext.hasta>=today()&&ext.dias>4?ext.dias-1:3;
-  if(limite&&d.fecha<ago(dias)) return [`Solo puedes registrar hasta ${dias} días atrás. Esta fecha no está permitida.`];
+  if(limite&&d.fecha<ago(dias)) return ['fecha',`Ese día ya no se puede: solo hasta ${dias} días atrás`];
   return choque;
 }
 
 window.guardarReg=async()=>{
-  limpiarErrForm();
+  quitarErrores($('empReg'));
   const btnGuardar=$('btnGuardarReg');
   if(btnGuardar){ btnGuardar.disabled=true; btnGuardar.textContent='Guardando...'; }
   // Señal lenta: se avisa en el botón (sigue intentando; nada se pierde)
   const lentoTimer=setTimeout(()=>{ if(btnGuardar&&btnGuardar.disabled) btnGuardar.textContent='Guardando… (señal lenta)'; },6000);
   const restoreBtn=()=>{ clearTimeout(lentoTimer); if(btnGuardar){ btnGuardar.disabled=false; btnGuardar.textContent='Guardar registro'; } };
-  const mal=(msg,campo)=>{ errForm(msg,campo); restoreBtn(); };
+  const mal=(...lista)=>{ errForm(...lista); restoreBtn(); }, faltan=[];
   const fecha=$('empFecha').value;
-  if(!fecha) return mal('Elige el día que vas a registrar.','fecha');
+  if(!fecha) return mal(['fecha','Elige el día que vas a registrar']);
   // ¿Ya está guardado en este celular esperando señal? (antes de cualquier consulta al servidor)
-  if(tipoDia!=='vacaciones'&&regsPend(me.id).some(p=>ocupaDia(p.datos,fecha))) return mal('Este día ya lo guardaste: se enviará en cuanto haya señal.','fecha');
+  if(tipoDia!=='vacaciones'&&regsPend(me.id).some(p=>ocupaDia(p.datos,fecha))) return mal(['fecha','Este día ya lo guardaste: se enviará en cuanto haya señal']);
   // Verificar cierre de mes
-  if(mesCerrado(fecha)) return mal('🔒 Este mes ya está cerrado. No se pueden agregar ni modificar registros.');
+  if(mesCerrado(fecha)) return mal(['fecha','Ese mes ya está cerrado: no se puede agregar ni cambiar nada']);
   // La fecha no puede ser futura (excepto vacaciones)
-  if(tipoDia!=='vacaciones' && fecha>today()) return mal('No puedes registrar fechas futuras.');
+  if(tipoDia!=='vacaciones' && fecha>today()) return mal(['fecha','No puedes registrar fechas futuras']);
 
   // 1. Lo que escribió (se revisa primero: el aviso de que falta algo sale al momento, sin esperar al servidor)
   let datos = { fecha, creadoEn:Date.now(), userId:me.id, userName:me.nombre, cargo:me.cargo||'', tipoDia };
@@ -3901,13 +3880,17 @@ window.guardarReg=async()=>{
     const salida=$('empSalida').value;
     const acts=$('empActs').value.trim();
     const viat=$('togV').classList.contains('on');
-    if(!entrada||!salida||!acts) return mal(!acts?'Escribe qué hiciste en el día.':'Completa la hora de entrada y de salida.', !acts?'actividades':'horario');
-    if(toMins(salida)<=toMins(entrada)) return mal('La hora de salida debe ser mayor que la de entrada.','horario');
+    if(!entrada&&!salida) faltan.push(['horario','Elige tu hora de entrada y de salida']);
+    else if(!entrada||!salida) faltan.push(entrada?['salida','Elige tu hora de salida']:['entrada','Elige tu hora de entrada']);
+    else if(toMins(salida)<=toMins(entrada)) faltan.push(['horario','La salida debe ser después de la entrada']);
+    else if($('heBox').style.display!=='none'&&!$('heJust').value.trim()) faltan.push(['he','Escribe por qué hiciste horas extra']);
+    if(!acts) faltan.push(['actividades','Escribe qué hiciste en el día']);
+    if(faltan.length) return mal(...faltan);
     const asuetoDia=await esAsueto(fecha);
     const r = asuetoDia
       ? { he:true, minHE:toMins(salida)-toMins(entrada), heIni:entrada, heFin:salida }
       : calcularHE(fecha,entrada,salida);
-    if(r.he&&!$('heJust')?.value.trim()) return mal('Escribe por qué hiciste horas extra.','he');
+    if(r.he&&!$('heJust').value.trim()){ show('heBox'); return mal(['he','Escribe por qué hiciste horas extra']); }
     datos={...datos, actividades:acts, viatico:viat, horaEntrada:entrada, horaSalida:salida,
       he:r.he, minHE:r.minHE, heInicio:r.heIni, heFin:r.heFin,
       heJustif:r.he?($('heJust')?.value.trim()||''):'',
@@ -3919,8 +3902,10 @@ window.guardarReg=async()=>{
     if(tipoDia==='vacaciones'){
       vacIni=$('vacIni')?.value; vacFin=$('vacFin')?.value;
       nota=$('empNota')?.value.trim()||'';
-      if(!vacIni||!vacFin) return mal('Elige la fecha de inicio y fin de tus vacaciones.','vacaciones');
-      if(vacFin<vacIni) return mal('La fecha fin debe ser igual o posterior al inicio.','vacaciones');
+      if(!vacIni) faltan.push(['desde','Elige el primer día']);
+      if(!vacFin) faltan.push(['hasta','Elige el último día']);
+      else if(vacFin<vacIni) faltan.push(['hasta','No puede ser antes del inicio']);
+      if(faltan.length) return mal(...faltan);
     } else {
       nota=$('empNotaOtro')?.value.trim()||'';
     }
@@ -3937,8 +3922,8 @@ window.guardarReg=async()=>{
   // este celular y se pregunta y se envía al volver la señal. Antes decía «intenta de nuevo» y, si cerraban la app, se perdía.
   let sinRevisar=navigator.onLine===false;
   if(!sinRevisar){
-    try{ const problema=await conTiempo(revisarConServidor(datos),10000); if(problema) return mal(...problema); }
-    catch(e){ if(/permission/i.test(String(e&&(e.code||e.message)))) return mal(`Error: ${escHtml(e.message)}`); sinRevisar=true; }
+    try{ const problema=await conTiempo(revisarConServidor(datos),10000); if(problema) return mal(problema); }
+    catch(e){ if(/permission/i.test(String(e&&(e.code||e.message)))) return mal(['','No se guardó. '+motivoErrorProg(e)]); sinRevisar=true; }
   }
 
   // Clave fija + copia en este celular ANTES de enviar: si la señal se cae o la app se cierra, se
@@ -3982,7 +3967,7 @@ window.guardarReg=async()=>{
     quitarPend(key);
     if(enCola){ pintarPendEnvio({perdidos:[datos]}); return; }
     restoreBtn();
-    errForm(`Error al guardar: ${escHtml(e.message)}`);
+    errForm(['','No se guardó. '+motivoErrorProg(e)]);
   }
 };
 
@@ -4522,7 +4507,7 @@ window.abrirAprobarPermiso=(uid,key,nombre,fecha,cb)=>{
   permisoKey={uid,key}; permisoRemunerado=true; permisoCallback=cb||loadPend;
   $('moPermisoInfo').innerHTML=sxPersona(nombre,sxFechaLarga(fecha));
   selRemun(true);
-  $('moAprobarPermiso').classList.add('open');
+  quitarErrores($('moAprobarPermiso')); $('moAprobarPermiso').classList.add('open');
 };
 window.selRemun=(val)=>{
   permisoRemunerado=val;
@@ -4531,9 +4516,9 @@ window.selRemun=(val)=>{
 };
 window.confirmarAprobarPermiso=async()=>{
   if(!permisoKey) return;
-  await enviarCambio(update(ref(db,`registros/${permisoKey.uid}/${permisoKey.key}`),{
+  if(!await enviarCambio(update(ref(db,`registros/${permisoKey.uid}/${permisoKey.key}`),{
     estadoEspecial:'aprobado', remunerado:permisoRemunerado, revisadoEspEn:Date.now()
-  }));
+  }))) return;
   closeModal('moAprobarPermiso');
   if(permisoCallback) await permisoCallback();
 };
@@ -4554,7 +4539,7 @@ function rejPreparar(){
   $('rejChips').innerHTML=c.chips.map(t=>`<button type="button" onclick="rejChip(this)">${t}</button>`).join('');
   $('rejMotivo').value=''; $('rejInfo').innerHTML=''; $('rejAviso').innerHTML='';
   rejPintar();
-  $('moRej').classList.add('open');
+  quitarErrores($('moRej')); $('moRej').classList.add('open');
   get(ref(db,`registros/${k.uid}/${k.key}`)).then(snap=>{
     if(rejKey!==k||!snap.exists()) return;
     const r=snap.val(), nombre=nombreDe(k.uid,r.userName), d=new Date(r.fecha+'T12:00:00');
@@ -4582,7 +4567,7 @@ window.confirmRej=async()=>{
   if(rejKey.tipo==='he') updates={estadoHE:'rechazado',motivoRechazoHE:m,revisadoHEEn:Date.now()};
   else if(rejKey.tipo==='especial') updates={estadoEspecial:'rechazado',motivoRechazoEspecial:m,revisadoEspEn:Date.now()};
   else updates={estadoViatico:'rechazado',motivoRechazoViatico:m,revisadoViaticEn:Date.now()};
-  await enviarCambio(update(ref(db,`registros/${rejKey.uid}/${rejKey.key}`),updates));
+  if(!await enviarCambio(update(ref(db,`registros/${rejKey.uid}/${rejKey.key}`),updates))) return;
   closeModal('moRej');
   await refrescarVista();
 };
@@ -4996,7 +4981,7 @@ window.editarAdviento=async()=>{
         if(texto){ msgs[dia]={texto,por:me?.nombre||'',en:Date.now()}; await set(ref(db,`config/navidad/adviento/${dia}`),msgs[dia]); }
         else { delete msgs[dia]; await set(ref(db,`config/navidad/adviento/${dia}`),null); }
         refrescar(); showToastEmp(texto?`Mensaje del día ${dia} guardado`:`Mensaje del día ${dia} quitado`);
-      }catch(err){ alert('No se pudo guardar: '+err.message); }
+      }catch(err){ avisoError('No se guardó el mensaje. '+motivoErrorProg(err)); }
     }
   });
   refrescar();
@@ -5026,7 +5011,7 @@ window.cicloTemaGlobal=async()=>{
   if(sig==='on'&&!confirm(`¿Encender el tema de ${nombre} para todos? Lo verán en el login y en la app desde ya.`)) return;
   if(sig==='off'&&!confirm(`¿Apagar el tema de ${nombre} para todos, aunque sea su fecha?`)) return;
   try{ await set(ref(db,'config/tema'), sig==='auto'?null:{modo:sig,tema:T.ref.id,por:me?.nombre||'',en:Date.now()}); }
-  catch(e){ alert('No se pudo guardar: '+e.message); }
+  catch(e){ avisoError('No se guardó el tema. '+motivoErrorProg(e)); }
 };
 // Escucha config/tema (también en el login): si el admin lo cambia, se aplica solo en todos los teléfonos
 try{
@@ -5100,7 +5085,7 @@ function pintarTransicion(v){
 }
 window.toggleTransicion=async()=>{
   const on=(await transicionMantenimiento())==='navidad';
-  try{ await set(ref(db,'config/mantenimientoTransicion'), on?null:'navidad'); }catch(e){ alert('No se pudo cambiar: '+e.message); }
+  try{ await set(ref(db,'config/mantenimientoTransicion'), on?null:'navidad'); }catch(e){ return avisoError('No se guardó el cambio. '+motivoErrorProg(e)); }
   pintarTransicion(on?null:'navidad');
 };
 // Música de la app (solo admin): subir MP3, encender/apagar para todos, quitar
@@ -5121,17 +5106,17 @@ window.subirMusicaAdmin=async(inp)=>{
   try{
     if(st) st.textContent='Subiendo… 0%';
     await subirMusica(f, me?.nombre||'', p=>{ if(st) st.textContent=`Subiendo… ${Math.round(p*100)}%`; });
-  }catch(e){ alert('No se pudo subir la música: '+e.message); }
+  }catch(e){ avisoError('No se pudo subir la música. '+(/^(Elige|El archivo|Pesa)/.test(e.message)?e.message+'.':motivoErrorProg(e))); }
   pintarMusicaAdmin();
 };
 window.toggleMusicaTodos=async()=>{
   const on=$('togMus')?.classList.contains('on');
-  try{ await activarMusica(!on); }catch(e){ alert('No se pudo cambiar: '+e.message); }
+  try{ await activarMusica(!on); }catch(e){ avisoError('No se guardó el cambio. '+motivoErrorProg(e)); }
   pintarMusicaAdmin();
 };
 window.quitarMusicaAdmin=async()=>{
   if(!confirm('¿Quitar la música de la app para todos?')) return;
-  try{ await quitarMusica(); }catch(e){ alert('No se pudo quitar: '+e.message); }
+  try{ await quitarMusica(); }catch(e){ avisoError('No se pudo quitar la música. '+motivoErrorProg(e)); }
   pintarMusicaAdmin();
 };
 window.toggleMantenimiento=async()=>{
@@ -5147,8 +5132,8 @@ let heAprobKey=null, heAprobCallback=null;
 // Ventana para aprobar (o ajustar ya aprobadas) horas extra
 let heOriginal=0, heYaAprobada=false;
 async function abrirAprobarHE(uid,key,cb){
-  const snap=await get(ref(db,`registros/${uid}/${key}`));
-  if(!snap.exists()) return;
+  const snap=await traer(`registros/${uid}/${key}`); if(!snap) return;
+  if(!snap.exists()) return avisoError('Ese registro ya no existe.');
   const r=snap.val();
   heAprobKey={uid,key}; heAprobCallback=cb;
   heOriginal=r.minHE||(r.heInicio&&r.heFin?minutosEntre(r.heInicio,r.heFin):0);
@@ -5166,7 +5151,7 @@ async function abrirAprobarHE(uid,key,cb){
     ${r.heJustif?`<div class="ds-just" style="margin:12px 0 4px">${escHtml(r.heJustif)}</div>`:''}`;
   const chips=[heOriginal,heOriginal-30,heOriginal-60,120,60].filter((v,i,a)=>v>0&&a.indexOf(v)===i).slice(0,4);
   $('heChips').innerHTML=chips.map(v=>`<button type="button" onclick="heFijar(${v})">${v===heOriginal?'Lo registrado · ':''}${fmtMin(v)}</button>`).join('');
-  hePintar();
+  hePintar(); quitarErrores($('moAprobarHE'));
   $('moAprobarHE').classList.add('open');
 }
 const heValor=()=>(parseInt($('heAprobHoras').value)||0)*60+(parseInt($('heAprobMins').value)||0);
@@ -5194,24 +5179,22 @@ window.confirmarAprobarHE=async()=>{
   const minAprobados=(horas*60)+mins;
 
   // Cargar minHE original para comparar
-  const snap=await get(ref(db,`registros/${heAprobKey.uid}/${heAprobKey.key}`));
+  let snap; try{ snap=await get(ref(db,`registros/${heAprobKey.uid}/${heAprobKey.key}`)); }
+  catch(e){ return errorGeneral($('moAprobarHE').firstElementChild,'No se guardó. '+motivoErrorProg(e)); }
   const original=snap.exists()?(snap.val().minHE||0):0;
   const modificado=minAprobados!==original;
 
-  if(modificado&&!nota){
-    alert('Agrega una nota explicando por qué modificaste las horas.');
-    return;
-  }
+  if(modificado&&!nota) return errorCampos(['heAprobNota','Escribe por qué cambian las horas']);
   const fechaReg=snap.exists()?snap.val().fecha:'';
   if(snap.exists()&&snap.val().estadoHE==='aprobado'&&fechaReg&&mesCerrado(fechaReg)
      &&!confirm('Ese día es de un mes que ya se cerró. ¿Cambiar de todas formas las horas aprobadas?')) return;
 
-  await enviarCambio(update(ref(db,`registros/${heAprobKey.uid}/${heAprobKey.key}`),{
+  if(!await enviarCambio(update(ref(db,`registros/${heAprobKey.uid}/${heAprobKey.key}`),{
     estadoHE:'aprobado',
     revisadoHEEn:Date.now(),
     minHEAprobado:minAprobados,
     ...(modificado?{notaAjusteHE:nota,heAjustada:true}:{notaAjusteHE:null,heAjustada:null})
-  }));
+  }))) return;
   closeModal('moAprobarHE');
   if(heAprobCallback) await heAprobCallback();
 };
@@ -5252,9 +5235,9 @@ const libreriaExcel=()=>cargarScript('js/lib/xlsx-0.18.5.min.js','XLSX');
 const estadoDiaTxt=r=>(r.tipoDia||'normal')==='normal'?'':({pendiente:'Pendiente',rechazado:'Rechazado'}[r.estadoEspecial]||'Aprobado');
 const notaExcel=r=>[r.tipoDia==='vacaciones'&&r.vacIni&&r.vacFin?`Del ${fmt(r.vacIni)} al ${fmt(r.vacFin)}`:'',r.nota||''].filter(Boolean).join(' · ');
 window.exportarEmpleadoIndividual=async()=>{
-  if(!perfilEmpUID){alert('Selecciona un empleado primero.');return;}
+  if(!perfilEmpUID) return avisoError('Elige primero a una persona.');
   const mes=$('adEmpMes')?.value;
-  if(!mes){alert('Selecciona un mes primero.');return;}
+  if(!mes) return avisoError('Elige primero el mes.');
   const uid=perfilEmpUID, [y,mo]=mes.split('-');
   const nomMes=new Date(parseInt(y),parseInt(mo)-1,1).toLocaleDateString('es-SV',{month:'long',year:'numeric'});
   await conEspera(`Excel de ${nomMes}`,async esp=>{
@@ -5301,7 +5284,7 @@ window.exportarEmpleadoIndividual=async()=>{
 };
 window.exportarMesCompleto=async()=>{
   const mes=$('mesReporteGlobal')?.value;
-  if(!mes){alert('Selecciona un mes primero.');return;}
+  if(!mes) return avisoError('Elige primero el mes.');
   const [y,m]=mes.split('-');
   const nomMes=new Date(parseInt(y),parseInt(m)-1,1).toLocaleDateString('es-SV',{month:'long',year:'numeric'});
   await conEspera(`Excel de ${nomMes}`,async esp=>{
@@ -5700,44 +5683,74 @@ function sxMarcarFecha(id){
 window.sxTodos=(id,on)=>{ $(id).querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=on); $(id).dispatchEvent(new Event('change')); };
 window.sxCuenta=(id,lbl)=>{ const n=$(id).querySelectorAll('input:checked').length; $(lbl).textContent=n?`· ${n}`:''; };
 
-// ── Errores en el campo (ventanas de la oficina y «Cambiar PIN») ──
-// El campo se pone rojo, debajo dice qué pasa y la pantalla se mueve hasta ahí. Cada error se quita solo en cuanto su
-// dato cambia (al escribir, con un atajo de fecha, con «Todos»…). Antes era un recuadro arriba del formulario: con la
-// ventana corrida hacia abajo quedaba fuera de la vista y parecía que «Guardar» no hacía nada.
-const erroresCampo=new Map();   // campo → {valor que tenía, quitar()}
+// ── Errores: una sola familia en toda la app (oficina, técnico, login y ventana del PIN) ──
+//   errorCampos   lo que falta o está mal: el campo en rojo, debajo qué pasa y la pantalla se mueve hasta ahí. Cada error se
+//                 quita solo en cuanto su dato cambia (al escribir, con un atajo de fecha, con «Todos»…)
+//   errorVivo     lo mismo mientras se escribe: aparece y se quita sin mover la pantalla
+//   errorGeneral  no hay un campo culpable (se cortó la señal, demasiados intentos…): una tira junto al botón
+//   avisoError    no hay formulario a la vista: la misma tira, flotando abajo (showToastEmp)
+//   noCargo       no se pudo traer una lista: la misma tira con «Reintentar»
+// Antes eran recuadros arriba del formulario (con la ventana corrida quedaban fuera de la vista y parecía que «Guardar» no
+// hacía nada), ventanitas del navegador, globos azules y textos rojos sueltos.
+const FORMAS='.modal,.pf-pin-form,.pn-card,.login-form,.mt-adm-box,#empReg,.card';
+const erroresCampo=new Map();   // campo → {valor que tenía, texto, quitar()}
 const valorCampo=c=>c.value!==undefined?c.value:[...c.querySelectorAll('input:checked')].map(x=>x.value).join();
+const tiraError=(texto,clase='',boton='')=>`<div class="fx-err ${clase}" role="alert"><b aria-hidden="true">!</b><span>${escHtml(texto)}</span>${boton}</div>`;
+const noCargo=(texto,otraVez)=>tiraError(texto,'ca-carga',`<button type="button" onclick="${otraVez}">Reintentar</button>`);
 function quitarErrores(raiz){
+  if(!raiz) return;
   erroresCampo.forEach((e,campo)=>{ if(raiz.contains(campo)) e.quitar(); });
   raiz.querySelectorAll('.ca-gen').forEach(e=>e.remove());
 }
-// errorCampos(['uNom','Escribe el nombre'],['uPin','Lleva de 6 a 8 números'],…): la pantalla va al primero
-function errorCampos(...lista){
-  quitarErrores($(lista[0][0]).closest('.modal,.pf-pin-form,.card'));
-  const cajas=lista.map(([id,texto])=>{
-    const campo=$(id), caja=campo.closest('.sx-mini,.pf-inp,.cp-otra')||campo, msj=document.createElement('div');
-    // Su rótulo: el de su columna o el primero que haya hacia arriba (entre los dos puede haber atajos de fecha)
-    let k=campo.closest('.sx-row>div,.fg')?.firstElementChild||caja.previousElementSibling;
-    while(k&&!k.matches('.he-k2,.fl,.sx-k2r')) k=k.previousElementSibling;
-    if(k?.matches('.sx-k2r')) k=k.firstElementChild;
-    msj.className='ca-msj'; msj.id=id+'Err'; msj.setAttribute('role','alert');
-    msj.innerHTML='<i aria-hidden="true">!</i><span></span>'; msj.lastChild.textContent=texto; caja.after(msj);
-    caja.classList.remove('ca-tiembla'); void caja.offsetWidth; caja.classList.add('ca-mal','ca-tiembla'); k?.classList.add('ca-mal');
-    campo.setAttribute('aria-invalid','true'); campo.setAttribute('aria-describedby',msj.id);
-    erroresCampo.set(campo,{ valor:valorCampo(campo), quitar(){
-      erroresCampo.delete(campo); msj.remove(); caja.classList.remove('ca-mal','ca-tiembla'); k?.classList.remove('ca-mal');
-      campo.removeAttribute('aria-invalid'); campo.removeAttribute('aria-describedby');
-    } });
-    return caja;
+// Según el campo: qué se pone rojo y debajo de qué va el mensaje
+function partesCampo(c){
+  const dia=c.closest('.fx-fechas'), paso=c.closest('.he-step'), lg=c.closest('.lg-wrap');
+  if(dia) return [dia.querySelector('.fx-chip.on')||dia.firstElementChild,dia];
+  if(paso) return [paso.querySelector('.he-val'),paso];
+  if(lg) return [c,lg];
+  const caja=c.closest('.sx-mini,.pf-inp,.cp-otra,.fx-hr')||c;
+  return [caja,c.closest('.fx-hrs')||caja];
+}
+function ponerError(ids,texto){
+  const campos=[ids].flat().map(id=>$(id)), partes=campos.map(partesCampo), tras=(campos[1]&&campos[0].closest('.tr2'))||partes[0][1];
+  // El rótulo de cada campo: el de su columna o el primero que haya hacia arriba (entre los dos puede haber atajos de fecha)
+  const rotulos=campos.map((c,i)=>{
+    let k=c.closest('.sx-row>div,.fg')?.firstElementChild||partes[i][1].previousElementSibling;
+    while(k&&!k.matches('.he-k2,.fl,.fx-k,.sx-k2r,.fx-hd')) k=k.previousElementSibling;
+    return k?.matches('.sx-k2r,.fx-hd')?k.firstElementChild:k;
   });
+  const rojos=[...partes.map(p=>p[0]),...rotulos].filter(Boolean), msj=document.createElement('div');
+  msj.className='ca-msj'; msj.id=campos[0].id+'Err'; msj.setAttribute('role','alert');
+  msj.innerHTML='<i aria-hidden="true">!</i><span></span>'; msj.lastChild.textContent=texto; tras.after(msj);
+  rojos.forEach(x=>x.classList.add('ca-mal'));
+  const quitar=()=>{
+    msj.remove(); tras.classList.remove('ca-tiembla'); rojos.forEach(x=>x.classList.remove('ca-mal'));
+    campos.forEach(c=>{ erroresCampo.delete(c); c.removeAttribute('aria-invalid'); c.removeAttribute('aria-describedby'); });
+  };
+  campos.forEach(c=>{ c.setAttribute('aria-invalid','true'); c.setAttribute('aria-describedby',msj.id); erroresCampo.set(c,{valor:valorCampo(c),texto,quitar}); });
+  return tras;
+}
+// errorCampos(['uNom','Escribe el nombre'],['uPin','Lleva de 6 a 8 números'],…): la pantalla va al primero. Un solo mensaje
+// para dos campos: errorCampos([['empEntrada','empSalida'],'…'])
+function errorCampos(...lista){
+  quitarErrores($([lista[0][0]].flat()[0]).closest(FORMAS));
+  const cajas=lista.map(([ids,texto])=>ponerError(ids,texto));
+  cajas.forEach(x=>x.classList.remove('ca-tiembla')); void cajas[0].offsetWidth; cajas.forEach(x=>x.classList.add('ca-tiembla'));
   cajas[0].scrollIntoView({behavior:'smooth',block:'center'});
 }
-// Sin un campo culpable (se cortó la señal, demasiados intentos…): junto al botón, como en el registro del técnico
+function errorVivo(ids,texto){
+  const ya=erroresCampo.get($([ids].flat()[0]));
+  if(ya&&ya.texto===texto) return [ids].flat().forEach(id=>{ const e=erroresCampo.get($(id)); if(e) e.valor=valorCampo($(id)); });
+  ya?.quitar();
+  if(texto) ponerError(ids,texto);
+}
 function errorGeneral(raiz,texto){
   quitarErrores(raiz);
-  const b=raiz.querySelector('.he-acts,.pf-btn');
-  b.insertAdjacentHTML('beforebegin','<div class="fx-err ca-gen" role="alert"><b aria-hidden="true">!</b><span></span></div>');
-  b.previousElementSibling.lastChild.textContent=texto; b.scrollIntoView({behavior:'smooth',block:'nearest'});
+  const b=raiz.querySelector('.he-acts,.pf-btn,.fx-save');
+  b.insertAdjacentHTML('beforebegin',tiraError(texto,'ca-gen')); b.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
+// Se queda el tiempo que toma leerlo; al tocarlo se quita
+const avisoError=texto=>showToastEmp(texto,Math.max(6000,2500+texto.length*70),true);
 ['input','change','click'].forEach(t=>document.addEventListener(t,()=>{
   if(erroresCampo.size) setTimeout(()=>erroresCampo.forEach((e,campo)=>{ if(!campo.isConnected||valorCampo(campo)!==e.valor) e.quitar(); }));
 }));
@@ -5749,14 +5762,15 @@ window.openObs=(uid,key,empleado,fecha)=>{
   $('moObsInfo').innerHTML=sxPersona(empleado,sxFechaLarga(fecha));
   $('obsDetalle').value='';
   $('obsTipo').value='viatico';
+  quitarErrores($('moObs'));
   $('moObs').classList.add('open');
 };
 window.enviarObservacion=async()=>{
   const tipo=$('obsTipo')?.value||'general';
   const detalle=($('obsDetalle')?.value||'').trim();
-  if(!detalle){alert('Escribe el detalle de la observación.');return;}
-  if(!obsRegKey?.uid||!obsRegKey?.key){alert('Error: registro no identificado.');return;}
-  await enviarCambio(push(ref(db,'observaciones'),{
+  if(!detalle) return errorCampos(['obsDetalle','Escribe qué no corresponde']);
+  if(!obsRegKey?.uid||!obsRegKey?.key) return errorGeneral($('moObs').firstElementChild,'No se encontró el registro. Cierra esta ventana y vuelve a abrirla.');
+  if(!await enviarCambio(push(ref(db,'observaciones'),{
     uid:obsRegKey.uid,
     key:obsRegKey.key,
     tipo,
@@ -5765,7 +5779,7 @@ window.enviarObservacion=async()=>{
     asistenteId:me.id||'',
     creadoEn:Date.now(),
     leida:false
-  }));
+  }))) return;
   closeModal('moObs');
 };
 
@@ -5807,7 +5821,7 @@ function updateObsBadge(items){
   else badge.style.display='none';
 }
 window.verRegObs=async(uid,key)=>{
-  if(!uid||!key){ alert('Referencia de registro no válida.'); return; }
+  if(!uid||!key) return avisoError('Esta observación ya no tiene su registro.');
   await openDet(uid, key, true);
 };
 window.marcarLeida=async(key)=>{
@@ -5842,7 +5856,7 @@ window.marcarLeida=async(key)=>{
       if(card) card.style.display='none';
     }
     if($('adObs')&&$('adObs').style.display!=='none') await loadObservaciones();
-  }catch(e){ alert('Error al marcar: '+e.message); }
+  }catch(e){ avisoError('No se pudo actualizar la lista. '+motivoErrorProg(e)); }
 };
 
 // ── ASUETOS ────────────────────────────────────────────
@@ -5982,7 +5996,8 @@ window.verCompanero=async(uid,fecha)=>{
 };
 
 window.openDet=async(uid,key,fromAdmin)=>{
-  const snap=await get(ref(db,`registros/${uid}/${key}`));if(!snap.exists())return;
+  const snap=await traer(`registros/${uid}/${key}`); if(!snap) return;
+  if(!snap.exists()) return avisoError('Ese registro ya no existe.');
   const r=snap.val();
   const ev=r.estadoViatico||(r.viatico?'aprobado':'na');
   const eh=r.estadoHE||(r.he?'pendiente':'na');
@@ -6186,7 +6201,7 @@ async function esSuspension(uid,fecha){
 let extUID=null;
 window.openExtension=async(uid,nombre)=>{
   extUID=uid;
-  const snap=await get(ref(db,`users/${uid}`));
+  const snap=await traer(`users/${uid}`); if(!snap) return;
   const u=snap.exists()?snap.val():{};
   const ext=u.extension;
   const extActiva=ext&&ext.hasta&&ext.hasta>=today();
@@ -6196,7 +6211,7 @@ window.openExtension=async(uid,nombre)=>{
   $('extDias').value=extActiva?ext.dias:15;
   $('extHasta').value=extActiva?ext.hasta:'';
   $('extBtnQuitar').style.display=extActiva?'':'none';
-  extPintar();
+  extPintar(); quitarErrores($('moExt'));
   $('moExt').classList.add('open');
 };
 window.extDiasFijar=n=>{ $('extDias').value=Math.max(4,Math.min(60,n)); extPintar(); };
@@ -6204,17 +6219,19 @@ window.extMover=d=>extDiasFijar((parseInt($('extDias').value)||0)+d);
 window.extPintar=()=>{
   const n=parseInt($('extDias').value)||0, h=$('extHasta').value, res=$('extRes');
   document.querySelectorAll('#extChipsDias button').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
-  if(n<4){ res.className='sx-res a'; res.innerHTML=`${SX_INFO}<div>El mínimo es <b>4 días</b>.</div>`; return; }
+  if(h) errorVivo('extHasta',h>='2000'&&h<today()?'Esa fecha ya pasó':'');   // '2000': en la compu, mientras se escribe el año pasa por 0002, 0020…
+  if(n<4){ res.innerHTML=`${SX_INFO}<div>Elige <b>4 días</b> o más.</div>`; return; }
   const desde=ago(n-1);   // los días de la extensión ya incluyen hoy
-  const venc=!h?' Elige hasta cuándo vale.':h<today()?' <b>La fecha ya pasó</b>, elige hoy o una futura.':` La extensión vence el <b>${fechaCortaFx(h)}</b>.`;
-  res.className='sx-res'+(h&&h<today()?' a':'');
+  const venc=!h||h<today()?' Elige hasta cuándo vale.':` La extensión vence el <b>${fechaCortaFx(h)}</b>.`;
   res.innerHTML=`${SX_INFO}<div>Hoy podría registrar desde el <b>${fechaCortaFx(desde)}</b>.${venc}</div>`;
 };
 window.guardarExtension=async()=>{
   const dias=parseInt($('extDias').value);
   const hasta=$('extHasta').value;
-  if(!dias||dias<4||!hasta){alert('Completa los campos. Mínimo 4 días.');return;}
-  if(hasta<today()){alert('La fecha de vencimiento debe ser hoy o en el futuro.');return;}
+  const mal=[];
+  if(!(dias>=4)) mal.push(['extDias','El mínimo es 4 días']);
+  if(!hasta||hasta<today()) mal.push(['extHasta',hasta?'Esa fecha ya pasó':'Elige hasta cuándo vale']);
+  if(mal.length) return errorCampos(...mal);
   if(!await enviarCambio(update(ref(db,`users/${extUID}`),{extension:{dias,hasta}}))) return;
   closeModal('moExt');loadUsrs();
 };
@@ -6226,7 +6243,7 @@ window.quitarExtension=async()=>{
 let sedeTempUID=null;
 window.openSedeTemp=async(uid,nombre)=>{
   sedeTempUID=uid;
-  const snap=await get(ref(db,`users/${uid}`));
+  const snap=await traer(`users/${uid}`); if(!snap) return;
   const u=snap.exists()?snap.val():{};
   const st=u.sedeTemporal;
   const activa=st&&st.hasta&&st.hasta>=today();
@@ -6236,13 +6253,14 @@ window.openSedeTemp=async(uid,nombre)=>{
   $('sedeTempSede').value=st?.sede||'plantel';
   $('sedeTempHasta').value=st?.hasta||'';
   $('sedeTempBtnQuitar').style.display=activa?'':'none';
+  quitarErrores($('moSedeTemp'));
   $('moSedeTemp').classList.add('open');
 };
 window.guardarSedeTemp=async()=>{
   const sede=$('sedeTempSede').value;
   const hasta=$('sedeTempHasta').value;
-  if(!sede||!hasta){alert('Completa los campos.');return;}
-  if(hasta<today()){alert('La fecha de vencimiento debe ser hoy o en el futuro.');return;}
+  if(!hasta||hasta<today()) return errorCampos(['sedeTempHasta',hasta?'Esa fecha ya pasó':'Elige hasta cuándo vale']);
+  if(!sede) return errorGeneral($('moSedeTemp').firstElementChild,'Elige la sede alterna.');
   if(!await enviarCambio(update(ref(db,`users/${sedeTempUID}`),{sedeTemporal:{sede,hasta}}))) return;
   closeModal('moSedeTemp');loadUsrs();
 };
@@ -6479,7 +6497,8 @@ window.cargarAsistencia=async()=>{
   $('asistMes').value=mes;
   $('asistMesLbl').textContent=mesLabel(mes);
   const next=$('asistMesNext'); if(next) next.disabled=mes>=mesActualStr();
-  aplicarAsistModo(false); cargando(asistModo==='graf'?$('asistGraf'):asistModo==='dia'?$('asistDia'):cont);
+  const donde=asistModo==='graf'?$('asistGraf'):asistModo==='dia'?$('asistDia'):cont;
+  aplicarAsistModo(false); cargando(donde);
   try{
     const emps=await empleadosParaAsistencia();
     if(!emps.length){ $('asistStats').innerHTML=''; cont.innerHTML='<div class="empty" style="padding:20px"><div class="et">No hay empleados con sede asignada</div></div>'; return; }
@@ -6517,7 +6536,8 @@ window.cargarAsistencia=async()=>{
     aplicarAsistModo();
     if(asistDetUid) abrirAsistEmp(asistDetUid,true);
   }catch(e){
-    cont.innerHTML=`<div style="font-size:13px;color:var(--danger);padding:16px">Error al calcular la asistencia: ${e.message}</div>`;
+    console.warn('[asistencia]',e); if(($('asistMes')?.value)!==mes) return;
+    donde.innerHTML=noCargo('No se pudo cargar la asistencia. Revisa tu conexión.','cargarAsistencia()');
   }
 };
 
@@ -7059,7 +7079,7 @@ window.guardarSabado=async()=>{
   const checks=document.querySelectorAll('#sabadoEmpleados input[type=checkbox]:checked');
   const empleados=Array.from(checks).map(c=>c.value);
   if(!empleados.length) return errorCampos(['sabadoEmpleados','Marca al menos a una persona']);
-  await guardarSabadoLaboral(db,{ref,set},fecha,empleados);
+  if(!await enviarCambio(guardarSabadoLaboral(db,{ref,set},fecha,empleados))) return;
   closeModal('moSabado');
   if($('asistMes')?.value) cargarAsistencia();
 };
@@ -7068,7 +7088,7 @@ window.quitarSabado=async()=>{
   const fecha=$('sabadoFecha').value;
   if(!fecha) return;
   if(!confirm('¿Quitar este sábado laboral? Ese día dejará de contar para asistencia.')) return;
-  await quitarSabadoLaboral(db,{ref,set},fecha);
+  if(!await enviarCambio(quitarSabadoLaboral(db,{ref,set},fecha))) return;
   closeModal('moSabado');
   if($('asistMes')?.value) cargarAsistencia();
 };
@@ -7109,7 +7129,7 @@ function armadorExcel(){
 }
 
 window.exportarAsistencia=async()=>{
-  if(!asistCache||!asistCache.filas.length){ alert('Primero carga la asistencia de un mes.'); return; }
+  if(!asistCache||!asistCache.filas.length) return avisoError('Primero espera a que cargue la asistencia del mes.');
   const {mes,filas}=asistCache, [y,mo]=mes.split('-'), D=agDatos();
   const nomMes=new Date(parseInt(y),parseInt(mo)-1,1).toLocaleDateString('es-SV',{month:'long',year:'numeric'});
   await conEspera(`Excel de ${nomMes}`,async esp=>{
@@ -7294,7 +7314,7 @@ window.progAvisarEquipo=async()=>{
     let t=`Listo: avisé a ${r.conAvisos} de ${r.personas} ${r.personas===1?'persona':'personas'}.`;
     if(r.sinAvisos?.length) t+=`\n\nNo tienen los avisos activados (avísales por WhatsApp):\n• ${r.sinAvisos.join('\n• ')}`;
     alert(t);
-  }catch(e){ alert('No se pudo avisar: '+e.message); }
+  }catch(e){ avisoError('No se pudo avisar. '+e.message); }
 };
 
 // Vaciar toda la programación del día — para rehacerla de cero, p.ej. si
@@ -7324,7 +7344,7 @@ window.confirmarCopiarProg=async()=>{
   if(quitados.length){
     const ns=quitados.map(nombreConAusencia);
     const lista=ns.length>1?ns.slice(0,-1).join(', ')+' ni a '+ns[ns.length-1]:ns[0];
-    alert(`No se copió a ${lista}: ${ns.length===1?'tiene':'tienen'} ausencia el ${fechaCortaFx(progFecha)}.`);
+    avisoError(`No se copió a ${lista}: ${ns.length===1?'tiene':'tienen'} ausencia el ${fechaCortaFx(progFecha)}.`);
   }
 };
 
@@ -7363,7 +7383,8 @@ async function persistProg(){
   }catch(e){
     console.warn('[programación] no se guardó', fecha, e);
     estadoGuardadoProg('error',e);
-    showToastEmp('⚠️ No se guardó la programación. '+motivoErrorProg(e), 6000);
+    const r=$('progGuardado')?.getBoundingClientRect();
+    if(!r?.height||r.top<70||r.bottom>innerHeight) avisoError('No se guardó la programación. '+motivoErrorProg(e));   // arriba ya lo dice, si se alcanza a ver
   }finally{
     clearTimeout(lento); progGuardando=false;
     if(progPendiente&&!progCargando) persistProg();
@@ -7371,9 +7392,11 @@ async function persistProg(){
   }
 }
 window.progReintentarGuardar=()=>persistProg();
+// Lo que hay que leer para abrir una ventana (null si no se pudo, y se dice: antes se tocaba y no pasaba nada)
+const traer=ruta=>get(ref(db,ruta)).catch(e=>{ avisoError('No se pudo abrir. '+motivoErrorProg(e)); return null; });
 function motivoErrorProg(e){
   const c=String(e&&(e.code||e.message)||'');
-  if(/permission/i.test(c)) return 'Tu sesión no tiene permiso para guardar: sal y vuelve a entrar.';
+  if(/permission/i.test(c)) return 'Tu sesión ya no tiene permiso: sal y vuelve a entrar.';
   if(navigator.onLine===false) return 'No hay conexión a internet.';
   return 'Revisa tu conexión e inténtalo de nuevo.';
 }
@@ -7382,14 +7405,14 @@ function htmlGuardadoProg(){
   const E=progEstadoG;
   switch(E.tipo){
     case 'carga': return '<span class="pg-gd cargando"><i></i>Cargando el día…</span>';
-    case 'errorCarga': return '<span class="pg-gd error">No se pudo cargar este día. <button onclick="progReintentarCarga()">Reintentar</button></span>';
+    case 'errorCarga': return noCargo('No se pudo cargar este día. Revisa tu conexión.','progReintentarCarga()');
     case 'guardando': return '<span class="pg-gd guardando"><i></i>Guardando…</span>';
     case 'lento': return '<span class="pg-gd lento"><i></i>Guardando… revisa tu señal</span>';
     case 'ok': return `<span class="pg-gd ok">✓ Guardado · ${horaCortaProg(E.t)}</span>`;
     case 'guardadoAntes': { const d=new Date(E.t), f=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
       return `<span class="pg-gd ok tenue">Guardado ${f===today()?'hoy':'el '+fechaCortaFx(f)} · ${horaCortaProg(E.t)}</span>`; }
     case 'remoto': return `<span class="pg-gd remoto">↻ Actualizado con cambios de ${escHtml(E.msg)} · ${horaCortaProg(E.t)}</span>`;
-    case 'error': return `<span class="pg-gd error">No se guardó. ${escHtml(E.msg)} <button onclick="progReintentarGuardar()">Reintentar</button></span>`;
+    case 'error': return noCargo('No se guardó. '+E.msg,'progReintentarGuardar()');
     default: return '';
   }
 }
@@ -8070,7 +8093,7 @@ function goteoHW(ctx,W,y,color){
 }
 // Mientras se arma, el botón que se tocó dice «Preparando…» y no se puede tocar dos veces (en un teléfono modesto tarda uno o dos segundos)
 window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
-  if(!gruposImg.length){ alert('No hay grupos en la programación de este día.'); return; }
+  if(!gruposImg.length) return avisoError('Todavía no hay grupos en la programación de este día.');
   const bt=window.event?.target?.closest?.('button'), dice=bt?.textContent;
   if(bt){ bt.style.minWidth=bt.offsetWidth+'px'; bt.disabled=true; bt.textContent='Preparando…'; }
   try{ await respiro(); await armarImagenProg(fechaImg, gruposImg); }
@@ -8509,14 +8532,14 @@ window.guardarVehiculoUI=async()=>{
   const nombre=$('vehNombre').value.trim();
   if(!nombre) return errorCampos(['vehNombre','Escribe el nombre o la placa']);
   const campanias=Array.from(document.querySelectorAll('#vehCampanias input:checked')).map(c=>c.value);
-  await guardarVehiculo(db,{ref,set,push,update}, vehEditId, {nombre,tipo:$('vehTipo').value,estado:$('vehEstado').value,campanias});
+  if(!await enviarCambio(guardarVehiculo(db,{ref,set,push,update}, vehEditId, {nombre,tipo:$('vehTipo').value,estado:$('vehEstado').value,campanias}))) return;
   closeModal('moVehiculo');
   await renderCatalogos();
 };
 window.eliminarVehiculoUI=async()=>{
   if(!vehEditId) return;
   if(!confirm('¿Eliminar este vehículo del catálogo?')) return;
-  await eliminarVehiculo(db,{ref,set}, vehEditId);
+  if(!await enviarCambio(eliminarVehiculo(db,{ref,set}, vehEditId))) return;
   closeModal('moVehiculo');
   await renderCatalogos();
 };
@@ -8537,14 +8560,14 @@ window.guardarCampaniaUI=async()=>{
   const nombre=$('campNombre').value.trim();
   if(!nombre) return errorCampos(['campNombre','Escribe el nombre']);
   const frecuente=$('campFrecuente')?$('campFrecuente').checked:true;
-  await guardarCampania(db,{ref,set,push,update}, campEditId, {nombre,area:$('campArea').value,frecuente});
+  if(!await enviarCambio(guardarCampania(db,{ref,set,push,update}, campEditId, {nombre,area:$('campArea').value,frecuente}))) return;
   closeModal('moCampania');
   await renderCatalogos();
 };
 window.eliminarCampaniaUI=async()=>{
   if(!campEditId) return;
   if(!confirm('¿Eliminar esta campaña?')) return;
-  await eliminarCampania(db,{ref,set}, campEditId);
+  if(!await enviarCambio(eliminarCampania(db,{ref,set}, campEditId))) return;
   closeModal('moCampania');
   await renderCatalogos();
 };
@@ -8702,7 +8725,7 @@ window.guardarAusenciaUI=async()=>{
     }));
     escritos++;
   }
-  if(promesas.length&&!await enviarCambio(Promise.all(promesas))) return errorGeneral($('moAusencia'),'No se guardó. Revisa tu conexión e intenta de nuevo.');
+  if(promesas.length&&!await enviarCambio(Promise.all(promesas))) return;
 
   refrescarAusentesProg();
   closeModal('moAusencia');
@@ -8868,14 +8891,14 @@ window.cargarMiMarcaje=async()=>{
       return `<div class="ap-mr"><div class="rg-it-d"><b>${d.getDate()}</b><span>${DIAS_CORTOS[d.getDay()]}</span></div><div class="ap-mr-b">${lado('Entrada',m.entrada)}${lado('Salida',m.salida)}</div></div>`;
     }).join('');
   }catch(e){
-    l.innerHTML='<div style="font-size:13px;color:var(--danger);padding:12px 0">No se pudo cargar el historial.</div>';
+    if(($('adPerfilMarcajeMes')?.value)===mes) l.innerHTML=noCargo('No se pudieron cargar tus marcajes. Revisa tu conexión.','cargarMiMarcaje()');
   }
 };
 
 // Auditoría: registros guardados más días atrás de lo permitido (3 días, o la extensión vigente)
-window.toggleAuditoria=async()=>{
+window.toggleAuditoria=async otraVez=>{
   const cont=$('auditoriaResult'); if(!cont) return;
-  if(cont.style.display!=='none'){ cont.style.display='none'; return; }
+  if(cont.style.display!=='none'&&!otraVez){ cont.style.display='none'; return; }
   cont.innerHTML=''; cont.style.display=''; cargando(cont);
   try{
     await buscarSinFicha();
@@ -8893,7 +8916,7 @@ window.toggleAuditoria=async()=>{
       const conExt=ext&&ext.dias&&atras<=ext.dias-1;
       return `<div class="ap-aud-r"><div class="ap-aud-tx"><b>${escHtml(u.nombre||r.userName||r.userId)}</b><span>Día ${fmt(r.fecha)} · guardado el ${fmt(diaLocal(r.creadoEn))}</span></div><span class="rg-pill ${conExt?'b':'r'}">${atras} días atrás${conExt?' · con extensión':''}</span></div>`;
     }).join('')}</div>`;
-  }catch(e){ cont.innerHTML='<div style="font-size:13px;color:var(--danger);padding:8px 0 12px">No se pudo revisar la auditoría.</div>'; }
+  }catch(e){ cont.innerHTML=noCargo('No se pudo revisar la auditoría. Revisa tu conexión.','toggleAuditoria(true)'); }
 };
 
 // ── SOLO PARA PRUEBAS: asignar/quitar sede masivamente ──
