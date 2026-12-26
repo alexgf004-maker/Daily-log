@@ -47,17 +47,24 @@ técnicos y comerciales de INNOVA.
     La app ya **no descarga** la lista de usuarios ni los PIN.
   - Funciones: `login`, `cambiarPin` (el propio usuario), `guardarUsuario` (admin crea/edita,
     PIN opcional al editar), `migrarPines` (se llama sola una vez por teléfono al entrar un admin).
-  - Los PIN viven en `pins/{uid}` = `{hash, salt, actualizado, anteriores}` (sha256(salt+pin)). Los del formato viejo
+  - Los PIN viven en `pins/{uid}` = `{hash, salt, actualizado, largo, anteriores}` (sha256(salt+pin)). Los del formato viejo
     (`users/{uid}/pin` con salt `INNOVA_SALT_2025_`, o `pins_viejos/{uid}`) se convierten al
     primer login correcto. `pins`, `pins_viejos` y `seguridad_intentos` no los debe leer la app.
   - **PIN demasiado fáciles (dic 2026)**: `functions/pin.js` (`pinDebil`) los reconoce: mismo número (1111), seguidos
-    (1234/4321), grupo repetido (1212, 123123), dos parejas (1122), años 1940–2035 y los más usados (2580, 1004…). Son
-    309 de los 10 000 de 4 dígitos. Al entrar con uno, `login` **no da token**: responde `{cambiarPin, motivo}` y la app
-    muestra «Elige un PIN más seguro» (`pedirPinNuevo`); vuelve a llamar con `nuevoPin` (se revisa el PIN actual con los
-    mismos límites, el nuevo no puede ser fácil) y ahí sí entra. `cambiarPin` también los rechaza. El admin sí puede
-    poner uno fácil (temporal): la persona lo cambia al entrar. La app tiene la misma regla en `js/pin.js` solo para
-    avisar mientras se escribe; `tests/pin.test.mjs` revisa que las dos coincidan. La prueba de despliegue
-    (`functions/prueba-despliegue.test.js`) prueba este flujo con 1234.
+    (1234/4321), grupo repetido (1212, 123123), parejas (1122, 112233), casi todo el mismo (111112), años 1940–2035 y los
+    más usados (2580, 147258…). Son 309 de los 10 000 de 4 dígitos. Al entrar con uno, `login` **no da token**: responde
+    `{cambiarPin, motivo, minimo}` y la app muestra «Elige un PIN más seguro» (`pedirPinNuevo`); vuelve a llamar con
+    `nuevoPin` (se revisa el PIN actual con los mismos límites, el nuevo no puede ser fácil) y ahí sí entra. `cambiarPin`
+    también los rechaza. El admin sí puede ponerle uno fácil a un técnico (temporal): lo cambia al entrar. La app tiene la
+    misma regla en `js/pin.js` solo para avisar mientras se escribe; `tests/pin.test.mjs` revisa que las dos coincidan. La
+    prueba de despliegue (`functions/prueba-despliegue.test.js`) prueba este flujo con 1234.
+  - **En la oficina (admin y asistentes) el PIN lleva de 6 a 8 números; los técnicos siguen con 4 a 8** (`largoMinimo(rol)`
+    en los dos `pin.js`; dic 2026). Tampoco sirve una fecha (150890). Se pide en los mismos lugares: al entrar (`login`),
+    en Mi Perfil (`cambiarPin`) y en Usuarios (`guardarUsuario`; editar a alguien sin tocarle el PIN no lo exige).
+    A quien ya estaba dentro se le pide sin sacarlo: `revisarMiPin` le pregunta al servidor (`cambiarPin({revisar:true})` →
+    `{corto, minimo}`) y sale la misma ventana con «PIN actual» y «Ahora no» (vuelve una vez al día hasta que lo cambie,
+    `planilla_pin_luego`). A quien ya cumple no le sale nada (`planilla_pin_revisado`): el largo se anota en `pins/{uid}/largo`
+    al guardar el PIN, y a los de antes de esta regla el servidor se lo busca una sola vez.
   - **Usuarios repetidos**: un doble toque en "Guardar" llegó a crear dos fichas con el mismo
     usuario. Ahora el botón se bloquea ("Guardando…", un solo guardado a la vez) y `guardarUsuario`
     aparta el nombre con una transacción en `creando_usuario/{sha256(usuario)}` mientras guarda (si

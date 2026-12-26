@@ -48,6 +48,13 @@ const llamar = data => fetch(URL, { method: 'POST', headers: { 'Content-Type': '
       const despues = await llamar({ username, pin });
       if (!despues?.result?.token) throw new Error('El PIN nuevo no quedó guardado: ' + JSON.stringify(despues));
       console.log('PIN fácil: pide cambiarlo, rechaza otro fácil y entra con el nuevo: bien.');
+      // En la oficina son 6 números: con uno de 4 (el correcto) no da acceso y no acepta uno de 5. Nunca llega a entrar así.
+      await db.ref(`users/${uid}/role`).set('asistente');
+      const corto = await llamar({ username, pin }), cinco = await llamar({ username, pin, nuevoPin: '48261' });
+      await db.ref(`users/${uid}/role`).set('empleado');
+      if (!corto?.result?.cambiarPin || corto.result.minimo !== 6 || corto.result.token) throw new Error('En la oficina debió pedir un PIN de 6: ' + JSON.stringify(corto));
+      if (cinco?.error?.status !== 'INVALID_ARGUMENT') throw new Error('En la oficina debió rechazar uno de 5: ' + JSON.stringify(cinco));
+      console.log('Oficina: con un PIN de 4 pide uno de 6 y rechaza uno de 5: bien.');
     }
     // Canjear el token como lo hace la app (sin esto nadie podría entrar): prueba que Auth está activo
     if (r?.result?.token) {

@@ -1836,6 +1836,7 @@ button.ag-mn:hover{color:var(--blue)}
 @keyframes pnEntra{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
 .pn-ic{width:52px;height:52px;border-radius:16px;background:var(--bluelt,#eff6ff);color:var(--blue);display:flex;align-items:center;justify-content:center;margin-bottom:10px}
 .pn-ic svg{width:28px;height:28px}
+@media (max-height:620px){.pn-ic{display:none}.pn-card{padding-top:18px}}   /* teléfono muy chico: que se vean los dos botones */
 .pn-t{font-size:20px;font-weight:800;color:var(--text)}
 .pn-p{font-size:13.5px;line-height:1.5;color:var(--text2);margin:6px 0 4px}
 .pn-card .pf-inp input{border:none;background:transparent;box-shadow:none;padding:0;height:42px;flex:1;min-width:0;font-size:16px;letter-spacing:.15em;color:var(--text)}
