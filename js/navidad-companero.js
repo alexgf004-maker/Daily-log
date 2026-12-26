@@ -296,7 +296,24 @@ function init(){
   document.addEventListener('innova:accion',alAccion);
   window.addEventListener('resize',function(){world?.cancelBlow?.();if(actor&&!ice&&['mischief','blow','bota','guirnalda'].includes(mount.dataset.accion)){ornament.restore();soltarBolsa();idle();nap=1.4;}schedule();});
 }
-window.NavidadCompanero={namespace:namespace,sync:sync,createOrnament:createOrnament};
+// Se asoma por detrás de las preguntas de la app (js/preguntas.js): otra copia del dibujo del login, que mira hacia la
+// pregunta; en Pre-Navidad (1–21 dic), quieta en su bloque de hielo. Sale en cualquier pantalla, tenga o no mascota.
+function asomar(){
+  var etapa=theme(),tpl=document.querySelector('#loginScreen .nv-mascota'),frio=etapa==='pre',a=null,h=null;
+  if(!etapa||!tpl||typeof GreenActor!=='function')return null;
+  var n=document.createElement('div');n.className='pq-masc'+(frio?' pq-hielo':'');n.setAttribute('aria-hidden','true');
+  n.innerHTML=namespace(tpl.innerHTML,'nvq-');
+  n.querySelectorAll('[tabindex],[role]').forEach(function(el){el.removeAttribute('tabindex');el.removeAttribute('role');});
+  var svg=n.querySelector('svg');if(!svg)return null;
+  try{
+    a=new GreenActor(svg,{embedded:true,idPrefix:'nvq-',personality:true,frozen:frio,initialScene:'idle'});
+    if(frio){h=NavidadHielo.create(day(),n,{idPrefix:'nvq-'});svg.style.filter='url(#nvq-nvice-refraction) saturate(.86) brightness(.98)';}
+    else if(media?.matches)a.pause();
+  }catch(e){a?.destroy();return null;}
+  return {nodo:n,mirar:function(el){if(frio||!a)return;var c=el.getBoundingClientRect(),p=NavidadEntorno.point(svg,{x:c.left+c.width*.3,y:c.top+c.height});if(p)a.lookAt(p,60);},
+    quitar:function(){h?.destroy();a?.destroy();a=h=null;}};
+}
+window.NavidadCompanero={namespace:namespace,sync:sync,createOrnament:createOrnament,asomar:asomar};
 // vista previa (tema en modo «ver»): __nvCompanero('bota'|'guirnalda')
 window.__nvCompanero=function(n){if(window.__temas?.modo!=='ver'||!actor)return false;if(remaining>0){ornament?.restore();soltarBolsa();idle();}return n==='bota'?bota():n==='guirnalda'?guirnalda():false;};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
