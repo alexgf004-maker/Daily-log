@@ -61,7 +61,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=90" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=91" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -85,7 +85,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=90&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=91&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -344,7 +344,7 @@
     },{capture:true,passive:true});
     // mover la pantalla muy rápido lo asusta
     window.addEventListener('scroll',function(){ var d=Math.abs(window.scrollY-g.escY); g.escY=window.scrollY; if(d>140&&g.modo==='pasea'&&g.ver>.5) g.susto=40; },{passive:true});
-    function encima(){ return document.querySelector('.mo.open,#tcCapa,#avAnuncio,.nv-pan,.rm-dim,.rm-card,.mus-espera'); }
+    function encima(){ return document.querySelector('.mo.open,.pn-capa,#tcCapa,#avAnuncio,.nv-pan,.rm-dim,.rm-card,.mus-espera'); }
     function cuadro(t){
       if(!capa.isConnected) return;
       if(!html.classList.contains('tema-halloween')){ capa.remove(); return; }   // se apagó el tema
@@ -470,7 +470,7 @@
       var r=el.getBoundingClientRect();
       if(e.clientX>r.left-8&&e.clientX<r.right+8&&e.clientY>r.top-8&&e.clientY<r.bottom+8){ g.salto=26; transformar(); }
     },{capture:true,passive:true});
-    function encima(){ return document.querySelector('.mo.open,#tcCapa,#avAnuncio,#novReg,.nv-pan,.rm-dim,.rm-card,.mus-espera,.fx-ok.on,.us-sheet.on'); }
+    function encima(){ return document.querySelector('.mo.open,.pn-capa,#tcCapa,#avAnuncio,#novReg,.nv-pan,.rm-dim,.rm-card,.mus-espera,.fx-ok.on,.us-sheet.on'); }
     function cuadro(t){
       if(!el.isConnected) return;
       if(!html.classList.contains('tema-muertos')){ el.remove(); return; }   // se apagó el tema
@@ -934,7 +934,7 @@ import { getAuth, signInWithCustomToken, signOut, onAuthStateChanged } from "htt
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
 import { getMessaging, getToken, deleteToken, isSupported } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
 import { today, ago, fmt, fmtLong, mesCerrado, horarioBase, toMins, fromMins, calcularHE, calcSemSanta, primerLunesAgosto, asuetosFijos } from "./js/utils.js?v=2";
-import { pinDebil } from "./js/pin.js?v=1";
+import { pinDebil, largoMinimo } from "./js/pin.js?v=2";
 import { reintentarVerificacion, insistir, conLimite } from "./js/verificacion.js?v=1";
 import { guardarSesion, borrarSesion, leerSesion, sinMarca, tieneMarca, loPusoElNavegador, recordarEnNavegador, unirUsuario } from "./js/acceso.js?v=1";
 import { SEDES, NOMBRE_SEDES, sedeEfectiva, horarioOficial, marcarAsistencia, obtenerMarcajeDia, marcasDia, marcasMes, ESTADO_LABELS, chipEstado, fmtMin, mensajeMarcaje, prefetchUbicacion, alUbicar, ubicarSede, justificarMarcaje, fechaSV, marcaNoCuadra } from "./js/marcaje.js?v=5";
@@ -1139,7 +1139,7 @@ function conAlto(el,html){
   el.style.overflow='hidden';
   return el.animate([antes,luego],{duration:200,easing:'ease-out'}).finished.catch(()=>{}).then(()=>{ el.style.overflow=''; });
 }
-const hayEncima=()=>!!document.querySelector('.screen.encima,.mo.open,.rm-card,.rm-dim,#tcCapa,#avAnuncio,#novReg,.nv-pan,.mus-espera,.fx-ok.on,.esp');
+const hayEncima=()=>!!document.querySelector('.screen.encima,.mo.open,.pn-capa,.rm-card,.rm-dim,#tcCapa,#avAnuncio,#novReg,.nv-pan,.mus-espera,.fx-ok.on,.esp');
 
 // Admin se configura directamente en Firebase Console — no desde el código
 
@@ -1561,7 +1561,7 @@ function renderAdmin(){
             <div class="pf-pin-form">
               <div id="adPerfilAlert"></div>
               <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input ${PIN_TAPADO} id="adPinActual" aria-label="PIN actual" placeholder="PIN actual" maxlength="8"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
-              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input ${PIN_TAPADO} id="adPinNuevo" aria-label="PIN nuevo" placeholder="PIN nuevo (4 a 8 dígitos)" maxlength="8"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
+              <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input ${PIN_TAPADO} id="adPinNuevo" aria-label="PIN nuevo" placeholder="PIN nuevo (6 a 8 dígitos)" maxlength="8"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
               <div class="pf-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><input ${PIN_TAPADO} id="adPinConfirm" aria-label="Repite el PIN nuevo" placeholder="Repite el PIN nuevo" maxlength="8"><button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>
               <button class="btn btn-p btn-full pf-btn" onclick="cambiarPinAdmin(this)">Actualizar PIN</button>
             </div>
@@ -1753,7 +1753,7 @@ function modalsHTML(){
       <input type="text" id="uCargo" aria-label="Cargo o puesto" placeholder="Técnico en medidores" autocomplete="off">
       <div class="sx-row">
         <div><div class="he-k2">Usuario</div><input type="text" id="uUsr" aria-label="Usuario" placeholder="juan.perez" autocomplete="off"></div>
-        <div><div class="he-k2">PIN (4–8 dígitos)</div><input type="text" id="uPin" aria-label="PIN de 4 a 8 dígitos" placeholder="••••" maxlength="8" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+        <div><div class="he-k2" id="uPinK">PIN (4–8 dígitos)</div><input type="text" id="uPin" aria-label="PIN de 4 a 8 dígitos" placeholder="••••" maxlength="8" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"></div>
       </div>
       <div class="sx-hint">Al editar, deja el PIN vacío para no cambiarlo.</div>
       <div class="he-k2">Rol</div>
@@ -2128,9 +2128,9 @@ async function entrarConServidor(u,campo,ident,al){
     if(e.message==='Usuario o PIN incorrecto'&&(delNavegador||e.datos?.anterior)) otraVez();
     return null;
   }
-  // PIN demasiado fácil (1234, 1111…): el servidor no da acceso hasta elegir uno nuevo
+  // PIN demasiado fácil (1234, 1111…) o, en la oficina, de menos de 6 números: el servidor no da acceso hasta elegir uno nuevo
   if(r&&r.cambiarPin){
-    const x=await pedirPinNuevo(r.motivo,nuevo=>llamar('login',{username:u,pin,nuevoPin:nuevo}));
+    const minimo=r.minimo||4, x=await pedirPinNuevo({ motivo:r.motivo, minimo, corto:pin.length<minimo, enviar:nuevo=>llamar('login',{username:u,pin,nuevoPin:nuevo}) });
     if(!x.r){ al.innerHTML=x.duda?avisoLogin('Puede que tu PIN nuevo ya esté guardado','Se cortó la señal al guardarlo. Prueba primero con el nuevo'):avisoLogin('Necesitas un PIN más seguro','Para entrar, elige un PIN nuevo'); otraVez(); return null; }
     r=x.r; campo.value=pin=x.nuevo; cambiado=true;   // si lo que sigue falla, «Ingresar» ya va con el nuevo
   }
@@ -2162,8 +2162,9 @@ async function unIngreso(btn,f){
   // Si entró, el botón sigue en «Entrando…» hasta que el login ya no se ve (volvía a «Ingresar» como si no hubiera pasado nada)
   finally{ clearTimeout(lento); if(ok) setTimeout(()=>entradaLista.then(volver)); else volver(); }
 }
-// ── PIN más seguro: ventana obligatoria cuando el PIN actual es demasiado fácil ──
-// enviar(nuevo) llama al servidor; si lo rechaza (otro PIN fácil) o se corta la señal, el mensaje se muestra aquí
+// ── PIN más seguro: ventana obligatoria cuando el PIN actual es demasiado fácil, o muy corto para la oficina ──
+// conActual = salió con la sesión ya abierta (revisarMiPin): pide también el PIN actual y se puede dejar para después.
+// enviar(nuevo,actual) llama al servidor; si lo rechaza (otro PIN fácil) o se corta la señal, el mensaje se muestra aquí
 // mismo y se puede volver a tocar (el servidor reconoce el PIN nuevo si ya lo había guardado).
 // Devuelve { r: respuesta con el token, nuevo } o { r:null, duda } si la persona vuelve al login (duda = se cortó
 // la señal al guardar: pudo quedar guardado).
@@ -2175,53 +2176,73 @@ const PIN_TAPADO=(TAPAR?'type="text" class="pin-tapado"':'type="password"')+' in
 function taparPin(inp,tapado){ if(TAPAR){ inp.type='text'; inp.classList.toggle('pin-tapado',tapado); } else inp.type=tapado?'password':'text'; }
 const PN_MOTIVO={'repite el mismo número':'repite el mismo número (como 1111)','son números seguidos':'son números seguidos (como 1234)',
   'repite el mismo grupo de números':'repite un mismo grupo (como 1212)','son dos parejas de números':'son dos parejas (como 1122)',
-  'parece un año':'parece un año (como 1990)','es de los PIN más usados':'es de los PIN más usados'};
-function pedirPinNuevo(motivo,enviar){
+  'parece un año':'parece un año (como 1990)','parece una fecha':'parece una fecha (como 150890)','es de los PIN más usados':'es de los PIN más usados'};
+function pedirPinNuevo({motivo,minimo=4,corto,conActual,enviar}){
   return new Promise(res=>{
     document.getElementById('pnCapa')?.remove();
     const ojo=`<button type="button" class="pf-ver" aria-label="Mostrar PIN" onclick="pfVerPin(this)"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19M1 1l22 22"/></svg></button>`;
     const candado='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>';
     const capa=document.createElement('div'); capa.id='pnCapa'; capa.className='pn-capa';
-    capa.innerHTML=`<form class="pn-card" role="dialog" aria-modal="true" aria-labelledby="pnT" novalidate autocomplete="off">
+    const guardar=conActual?'Guardar PIN':'Guardar y entrar';
+    capa.innerHTML=`<form class="pn-card" role="dialog" aria-modal="true" aria-labelledby="pnT" novalidate autocomplete="off" tabindex="-1" style="outline:none">
       <div class="pn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
       <div class="pn-t" id="pnT">Elige un PIN más seguro</div>
-      <p class="pn-p">Tu PIN actual es muy fácil de adivinar${PN_MOTIVO[motivo]?' porque '+escHtml(PN_MOTIVO[motivo]):''}. Para proteger tu cuenta, cámbialo antes de entrar; solo toma un momento.</p>
+      <p class="pn-p">${corto?`En la oficina el PIN ahora lleva ${minimo} números o más, porque desde ahí se ve la información de todo el equipo.${conActual?'':' Cámbialo para entrar.'}`:`Tu PIN actual es muy fácil de adivinar${PN_MOTIVO[motivo]?' porque '+escHtml(PN_MOTIVO[motivo]):''}. Para proteger tu cuenta, cámbialo antes de entrar; solo toma un momento.`}</p>
+      ${conActual?`<div class="pf-inp">${candado}<input ${PIN_TAPADO} id="pnActual" aria-label="PIN actual" placeholder="PIN actual" maxlength="8" enterkeyhint="next">${ojo}</div>`:''}
       <div class="pf-inp">${candado}<input ${PIN_TAPADO} id="pnNuevo" aria-label="PIN nuevo" placeholder="PIN nuevo" maxlength="8" enterkeyhint="next">${ojo}</div>
       <div class="pf-inp">${candado}<input ${PIN_TAPADO} id="pnConf" aria-label="Repite el PIN nuevo" placeholder="Repite el PIN nuevo" maxlength="8" enterkeyhint="go">${ojo}</div>
-      <ul class="pn-reglas"><li data-r="largo">De 4 a 8 números</li><li data-r="facil">Que no sea fácil: nada de 1234, 1111, 1212 ni un año</li><li data-r="igual">Los dos iguales</li></ul>
+      <ul class="pn-reglas"><li data-r="largo">De ${minimo} a 8 números</li><li data-r="facil">Que no sea fácil: ${minimo>4?'nada de 123456, 111111 ni una fecha':'nada de 1234, 1111, 1212 ni un año'}</li><li data-r="igual">Los dos iguales</li></ul>
       <div class="pn-err" id="pnErr" role="alert"></div>
-      <button type="submit" class="btn btn-p btn-full pf-btn" id="pnOk" disabled>Guardar y entrar</button>
-      <button type="button" class="pn-volver" id="pnVolver">Volver</button>
+      <button type="submit" class="btn btn-p btn-full pf-btn" id="pnOk" disabled>${guardar}</button>
+      <button type="button" class="pn-volver" id="pnVolver">${conActual?'Ahora no':'Volver'}</button>
     </form>`;
     document.body.appendChild(capa);
-    const nu=capa.querySelector('#pnNuevo'), co=capa.querySelector('#pnConf'), ok=capa.querySelector('#pnOk'), err=capa.querySelector('#pnErr');
+    const ac=capa.querySelector('#pnActual'), nu=capa.querySelector('#pnNuevo'), co=capa.querySelector('#pnConf'), ok=capa.querySelector('#pnOk'), err=capa.querySelector('#pnErr');
     const revisar=()=>{
-      for(const i of [nu,co]) i.value=i.value.replace(/\D/g,'').slice(0,8);
-      const n=nu.value, largo=/^\d{4,8}$/.test(n), facil=largo?pinDebil(n):null, igual=largo&&n===co.value;
+      for(const i of [ac,nu,co]) if(i) i.value=i.value.replace(/\D/g,'').slice(0,8);
+      const n=nu.value, largo=n.length>=minimo, facil=largo?pinDebil(n,minimo):null, igual=largo&&n===co.value;
       const marca=(r,estado)=>capa.querySelector(`[data-r="${r}"]`).className=estado;
       marca('largo',n?(largo?'si':'no'):''); marca('facil',largo?(facil?'no':'si'):''); marca('igual',co.value?(igual?'si':'no'):'');
       err.textContent=facil?`Muy fácil de adivinar: ${facil}.`:'';
-      ok.disabled=!(largo&&!facil&&igual);
+      ok.disabled=!(largo&&!facil&&igual&&(!ac||ac.value.length>=4));
     };
-    nu.addEventListener('input',revisar); co.addEventListener('input',revisar);
+    for(const i of [ac,nu,co]) i?.addEventListener('input',revisar);
     let duda=false, guardando=false;
     const cerrar=v=>{ quitar(capa); res(v); };
     capa.querySelector('#pnVolver').onclick=()=>cerrar({ r:null, duda });
     capa.firstElementChild.onsubmit=async ev=>{
       ev.preventDefault();
-      if(ok.disabled||guardando){ if(nu.value&&!co.value) co.focus(); return; }
+      if(ok.disabled||guardando){ if(ac?.value&&!nu.value) nu.focus(); else if(nu.value&&!co.value) co.focus(); return; }
       const nuevo=nu.value; guardando=true;
       ok.disabled=true; ok.textContent='Guardando…'; err.textContent='';
-      try{ cerrar({ r:await enviar(nuevo), nuevo }); }
+      try{ cerrar({ r:await enviar(nuevo,ac?.value), nuevo }); }
       catch(e){
         const corte=/^Sin conexión/.test(e.message); if(corte) duda=true;
-        guardando=false; ok.textContent='Guardar y entrar'; revisar();   // revisar() borra el mensaje: se escribe después
-        err.textContent=corte?'Se cortó la señal. Revisa tu internet y toca otra vez «Guardar y entrar».'
+        guardando=false; ok.textContent=guardar; revisar();   // revisar() borra el mensaje: se escribe después
+        err.textContent=corte?`Se cortó la señal. Revisa tu internet y toca otra vez «${guardar}».`
           :e.message==='Usuario o PIN incorrecto'?'Tu PIN ya no es el que escribiste. Toca «Volver» y entra con el de ahora.':e.message;
       }
     };
-    setTimeout(()=>nu.focus(),60);
+    setTimeout(()=>(conActual?capa.firstElementChild:nu).focus(),60);   // la que sale sola no abre el teclado: taparía el texto
   });
+}
+// Quien ya estaba dentro cuando la oficina pasó a PIN de 6 números no vuelve a ver el login: se le pide aquí. Se le
+// pregunta al servidor (una sola vez si su PIN ya cumple) y, mientras no lo cambie, la ventana sale una vez al día.
+const PIN_REVISADO='planilla_pin_revisado', PIN_LUEGO='planilla_pin_luego';
+async function revisarMiPin(){
+  if(!me||largoMinimo(me.role)<=4) return;
+  const yo=me, anotar=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(_){} };
+  try{ if(localStorage.getItem(PIN_REVISADO)===yo.id||localStorage.getItem(PIN_LUEGO)===yo.id+' '+today()) return; }catch(_){ return; }
+  let r; try{ r=await llamar('cambiarPin',{revisar:true}); }catch(_){ return; }   // sin señal: a la próxima
+  if(!r?.corto) return anotar(PIN_REVISADO,yo.id);
+  await entradaLista; await pausa(700);
+  // Espera a que no haya otra ventana, ni la persona esté escribiendo, ni la app esté atrás
+  while(me===yo&&(document.hidden||hayEncima()||document.activeElement?.matches?.('input,textarea,select'))) await pausa(1000);
+  if(me!==yo) return;
+  const x=await pedirPinNuevo({ minimo:r.minimo, corto:true, conActual:true, enviar:(nuevo,actual)=>llamar('cambiarPin',{actual,nuevo}) });
+  if(!x.r) return anotar(PIN_LUEGO,yo.id+' '+today());
+  anotar(PIN_REVISADO,yo.id); recordarEnNavegador(yo.username,x.nuevo);
+  showToastEmp('✓ Tu PIN nuevo ya quedó guardado. Úsalo la próxima vez que entres.',5000);
 }
 // Una vez por teléfono de admin: saca los PIN que aún estén en las fichas de usuario
 function migrarPinesUnaVez(){
@@ -2302,7 +2323,7 @@ function quitarCapasFlotantes(){
   window.cerrarNovedades?.();
   try{ clearInterval(tourCuenta); window.removeEventListener('resize',ubicarTour); }catch(_){}
   document.body.classList.remove('tc-quieto');
-  document.querySelectorAll('#tcCapa,#avAnuncio,.rm-card,.rm-dim,.esp').forEach(e=>e.remove());
+  document.querySelectorAll('#tcCapa,#avAnuncio,.pn-capa,.rm-card,.rm-dim,.esp').forEach(e=>e.remove());
   document.querySelector('.ag-tip')?.classList.remove('on');
   document.querySelectorAll('.mo.open').forEach(m=>m.classList.remove('open'));
 }
@@ -2464,7 +2485,7 @@ window.avActivarInicio=async()=>{
 window.avPosponer=()=>{ try{ localStorage.setItem(AV_POSPUESTO,String(Date.now()+7*864e5)); }catch(_){} pintarAvisosInicio(); };
 function trasEntrarAvisos(){
   if(!me) return;
-  programarNovedadesRegistro();
+  programarNovedadesRegistro(); revisarMiPin();
   // Se abrió desde el botón "Abrir para marcar" de un recordatorio: ir directo al marcaje
   if(/[?&]marcar=1/.test(location.search)){ try{ history.replaceState(null,'',location.pathname); }catch(_){} irAMarcaje(); }
   // Se abrió desde el aviso de cierre de mes: ir a Pendientes
@@ -3986,10 +4007,11 @@ async function cambiarMiPin(pre,caja,idAlerta,btn){
   al.innerHTML='';
   const actual=campo('PinActual').value.trim(), nuevo=campo('PinNuevo').value.trim(), conf=campo('PinConfirm').value.trim();
   if(!actual||!nuevo||!conf) return mal('Completa todos los campos.');
-  if(!/^\d{4,8}$/.test(nuevo)) return mal('El PIN nuevo debe tener de 4 a 8 números.');
+  const minimo=largoMinimo(me?.role);
+  if(!/^\d{4,8}$/.test(nuevo)||nuevo.length<minimo) return mal(`El PIN nuevo debe tener de ${minimo} a 8 números.`);
   if(nuevo!==conf) return mal('Los PIN nuevos no coinciden.');
   if(nuevo===actual) return mal('El PIN nuevo debe ser diferente al actual.');
-  const facil=pinDebil(nuevo); if(facil) return mal(`Ese PIN es muy fácil de adivinar (${facil}). Elige otro.`);
+  const facil=pinDebil(nuevo,minimo); if(facil) return mal(`Ese PIN es muy fácil de adivinar (${facil}). Elige otro.`);
   cambiandoPin=true; if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
   try{ await llamar('cambiarPin',{actual,nuevo}); }
   catch(e){ mal(/^Sin conexión/.test(e.message)?'Se cortó la señal. Revisa tu internet y toca otra vez «Actualizar PIN» (sin cambiar los números).':e.message); return; }
@@ -8859,7 +8881,10 @@ window.quitarSedeATodos=async()=>{
   alert(`Sede quitada a ${emps.length} empleados.`);
   loadUsrs();
 };
+// Cuántos números se le piden al PIN según el rol elegido
+function pedirLargoPin(rol){ const n=largoMinimo(rol); $('uPinK').textContent=`PIN (${n}–8 dígitos)`; $('uPin').setAttribute('aria-label',`PIN de ${n} a 8 dígitos`); }
 window.onRolChange=async(rol)=>{
+  pedirLargoPin(rol);
   const sec=$('secEmpleadosAsig');
   const secSede=$('secSede');
   if(sec){
@@ -8903,6 +8928,7 @@ window.openModalUser=async(uid)=>{
       if($('uSede')) $('uSede').value=u.sede||'';
     }
   }
+  pedirLargoPin($('uRol').value);
   $('moUsr').classList.add('open');
 };
 
@@ -8920,7 +8946,9 @@ async function guardarUsuarioForm(){
   const cargo=$('uCargo')?$('uCargo').value.trim():'';
   const rol=$('uRol').value||'empleado';
   if(!nom||!usr){al.innerHTML='<div class="alert ae">Nombre y usuario son obligatorios.</div>';return;}
-  if(!editUID&&(!pin||pin.length<4)){al.innerHTML='<div class="alert ae">PIN mínimo de 4 dígitos.</div>';return;}
+  const mal=t=>{ al.innerHTML='<div class="alert ae"></div>'; al.firstChild.textContent=t; }, minimo=largoMinimo(rol);
+  if((!editUID||pin)&&(!/^\d{4,8}$/.test(pin)||pin.length<minimo)) return mal(`El PIN debe tener de ${minimo} a 8 números${minimo>4?', porque es de la oficina':''}.`);
+  const facil=pin&&minimo>4?pinDebil(pin,minimo):null; if(facil) return mal(`Ese PIN es muy fácil de adivinar (${facil}). Elige otro.`);
   const users=await getUsers();
   if(users.find(u=>u.username===usr&&u.id!==editUID)){al.innerHTML='<div class="alert ae">Ese usuario ya existe.</div>';return;}
   // Obtener empleados asignados si es asistente
@@ -8930,13 +8958,12 @@ async function guardarUsuarioForm(){
     empleadosAsig=Array.from(checks).map(c=>c.value);
   }
   const sede=(rol==='empleado'&&$('uSede'))?($('uSede').value||''):'';
-  if(editUID&&pin&&pin.length<4){al.innerHTML='<div class="alert ae">PIN mínimo de 4 dígitos.</div>';return;}
   // El servidor guarda la ficha y el PIN (el PIN ya no se guarda en la ficha del usuario)
   const btn=document.querySelector('#moUsr [onclick="saveUser()"]');
   if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
   try{
     await llamar('guardarUsuario',{uid:editUID||null,nombre:nom,nombreCorto:nomCorto,cargo,username:usr,role:rol,empleadosAsig:rol==='asistente'?empleadosAsig:[],sede,pin});
-  }catch(e){ al.innerHTML='<div class="alert ae"></div>'; al.firstChild.textContent=e.message; return; }
+  }catch(e){ return mal(e.message); }
   finally{ if(btn){ btn.disabled=false; btn.textContent='Guardar'; } }
   closeModal('moUsr');loadUsrs();
 }

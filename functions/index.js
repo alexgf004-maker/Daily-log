@@ -6,7 +6,7 @@
  * revisaba en el teléfono, y la base no exigía haber iniciado sesión. Ahora:
  *   - login:          el servidor revisa usuario + PIN (con límite de intentos)
  *                     y entrega un token; la app entra con él a Firebase Auth.
- *   - cambiarPin:     el propio usuario cambia su PIN (revisa el actual).
+ *   - cambiarPin:     el propio usuario cambia su PIN (revisa el actual); con { revisar } solo dice si el suyo es muy corto.
  *   - guardarUsuario: el admin crea o edita usuarios (y su PIN).
  *   - migrarPines:    el admin pasa todos los PIN a la rama protegida.
  *   - Avisos al celular (ver avisos.js): recordatorioMarcaje (entrada y salida, cada 5 min),
@@ -14,7 +14,7 @@
  *     (botón "Avisar al equipo" en Programar), probarAviso (botón en el perfil),
  *     avisoCierreMes (pendientes antes del cierre de mes) y probarAvisoCierre (botón del admin).
  *
- * Los PIN viven en `pins/{uid}` = { hash, salt, actualizado, anteriores } (sha256(salt + pin)). Las
+ * Los PIN viven en `pins/{uid}` = { hash, salt, actualizado, largo, anteriores } (sha256(salt + pin)). Las
  * reglas de la base deben negar `pins`, `pins_viejos` y `seguridad_intentos` a la app.
  * Los PIN viejos estaban en `users/{uid}/pin` como sha256('INNOVA_SALT_2025_' + pin)
  * o en texto (muy antiguos); se migran al primer login correcto.
@@ -44,7 +44,7 @@ const sha256 = t => crypto.createHash('sha256').update(String(t), 'utf8').digest
 const nuevaSal = () => crypto.randomBytes(16).toString('hex');
 const normUsuario = u => String(u || '').trim().toLowerCase();
 const pinValido = p => /^\d{4,8}$/.test(String(p || ''));
-const { pinDebil } = require('./pin');
+const { pinDebil, largoMinimo } = require('./pin');
 const activo = u => u && (u.activo === true || u.activo === 'true');
 // Claves de la base: sin . # $ [ ] / ni vacías
 const claveSegura = t => sha256(t);
@@ -121,10 +121,36 @@ async function guardarPin(uid, pin, por) {
   const igual = antes && antes.hash && iguales(sha256((antes.salt || '') + pin), antes.hash);   // le ponen el mismo: no es un cambio
   const anteriores = [...(antes && antes.hash && !igual ? [{ hash: antes.hash, salt: antes.salt || '', hasta: ahora, por }] : []), ...((antes && antes.anteriores) || [])].slice(0, 3);
   await rtdb().ref().update({
-    [`pins/${uid}`]: { hash: sha256(salt + pin), salt, actualizado: ahora, ...(anteriores.length ? { anteriores } : {}) },
+    [`pins/${uid}`]: { hash: sha256(salt + pin), salt, actualizado: ahora, largo: pin.length, ...(anteriores.length ? { anteriores } : {}) },
     [`users/${uid}/pin`]: null,
     [`pins_viejos/${uid}`]: null,
   });
+}
+
+// Lo que se le pide a un PIN según el puesto (de 6 a 8 números en la oficina, de 4 a 8 los técnicos, y que no sea de los fáciles)
+function exigirPin(pin, rol, cual = 'El PIN') {
+  const min = largoMinimo(rol);
+  if (!pinValido(pin) || pin.length < min) throw new HttpsError('invalid-argument', `${cual} debe tener de ${min} a 8 números.`);
+  const debil = pinDebil(pin, min);
+  if (debil) throw new HttpsError('invalid-argument', `Ese PIN es muy fácil de adivinar (${debil}). Elige otro.`);
+}
+// ¿El PIN de esta persona tiene menos números de los que pide su puesto? El largo se anota al guardarlo; a los de antes de
+// esta regla se les busca una sola vez (0.1 s) y queda anotado: así no se le pide cambiarlo a quien ya tenía uno de 6.
+async function pinCorto(yo) {
+  const min = largoMinimo(yo.role);
+  if (min <= 4) return false;
+  const p = (await rtdb().ref(`pins/${yo.uid}`).once('value')).val();
+  if (!p || !p.hash) return false;   // sin cifra que comparar: se le pide al entrar
+  let largo = p.largo;
+  if (!largo) {
+    largo = min;   // «el mínimo o más»
+    for (let n = 4; n < min && largo === min; n++) for (let i = 0; i < 10 ** n; i++) {
+      if (sha256((p.salt || '') + String(i).padStart(n, '0')) === p.hash) { largo = n; break; }
+    }
+    // Si mientras tanto lo cambió en otro teléfono, no se toca
+    await rtdb().ref(`pins/${yo.uid}`).transaction(v => (v && v.hash !== p.hash ? undefined : v && { ...v, largo }));
+  }
+  return largo < min;
 }
 
 // Si hubiera dos fichas con el mismo usuario (p. ej. por un doble toque al crearlo), gana la activa
@@ -199,15 +225,13 @@ exports.login = onCall(async req => {
   if (!ROLES.includes(u.role)) throw new HttpsError('permission-denied', 'Usuario sin rol asignado.');
   if (mantSnap.val() === true && u.role !== 'admin') throw new HttpsError('failed-precondition', 'App en mantenimiento. Por ahora solo puede entrar el administrador.');
 
-  // PIN demasiado fácil (1234, 1111, 1990…): no entra hasta elegir uno nuevo. La app vuelve a llamar con
-  // { username, pin, nuevoPin }; el PIN actual se revisa igual que siempre (mismos límites de intentos).
-  const debil = pinDebil(pin);
-  if (debil && nuevoPin === null) return { cambiarPin: true, motivo: debil };
+  // PIN demasiado fácil (1234, 1111, 1990…) o, en la oficina, de menos de 6 números: no entra hasta elegir uno nuevo.
+  // La app vuelve a llamar con { username, pin, nuevoPin }; el PIN actual se revisa igual que siempre (mismos límites).
+  const minimo = largoMinimo(u.role), motivo = pinDebil(pin, minimo) || (pin.length < minimo ? `tiene menos de ${minimo} números` : null);
+  if (motivo && nuevoPin === null) return { cambiarPin: true, motivo, minimo };
   if (nuevoPin !== null) {
-    if (!pinValido(nuevoPin)) throw new HttpsError('invalid-argument', 'El PIN nuevo debe tener de 4 a 8 números.');
     if (nuevoPin === pin) throw new HttpsError('invalid-argument', 'El PIN nuevo debe ser diferente al actual.');
-    const otroDebil = pinDebil(nuevoPin);
-    if (otroDebil) throw new HttpsError('invalid-argument', `Ese PIN es muy fácil de adivinar (${otroDebil}). Elige otro.`);
+    exigirPin(nuevoPin, u.role, 'El PIN nuevo');
   }
 
   try {
@@ -225,11 +249,11 @@ exports.login = onCall(async req => {
 // ── cambiarPin (el propio usuario) ────────────────
 exports.cambiarPin = onCall(async req => {
   const yo = await quienLlama(req);
+  // La app pregunta, con la sesión ya abierta, si el PIN es más corto de lo que pide su puesto (no cambia nada)
+  if (req.data?.revisar === true) return { corto: await pinCorto(yo), minimo: largoMinimo(yo.role) };
   const actual = String(req.data?.actual || ''), nuevo = String(req.data?.nuevo || '');
-  if (!pinValido(nuevo)) throw new HttpsError('invalid-argument', 'El PIN nuevo debe tener de 4 a 8 números.');
   if (nuevo === actual) throw new HttpsError('invalid-argument', 'El PIN nuevo debe ser diferente al actual.');
-  const debil = pinDebil(nuevo);
-  if (debil) throw new HttpsError('invalid-argument', `Ese PIN es muy fácil de adivinar (${debil}). Elige otro.`);
+  exigirPin(nuevo, yo.role, 'El PIN nuevo');
   const clave = 'c_' + claveSegura(yo.uid);
   await apartarIntento(clave, MAX_FALLOS_USUARIO);
   const guardado = await pinGuardado(yo.uid, yo);
@@ -258,8 +282,11 @@ exports.guardarUsuario = onCall(async req => {
   if (username.length < 2 || username.length > 40 || /\s/.test(username)) throw new HttpsError('invalid-argument', 'El usuario debe tener de 2 a 40 letras, sin espacios.');
   if (!ROLES.includes(role)) throw new HttpsError('invalid-argument', 'Rol no válido.');
   if (uid === yo.uid && role !== 'admin') throw new HttpsError('failed-precondition', 'No puedes quitarte a ti el rol de administrador.');
-  if (!uid && !pinValido(pin)) throw new HttpsError('invalid-argument', 'El PIN debe tener de 4 a 8 números.');
-  if (uid && pin && !pinValido(pin)) throw new HttpsError('invalid-argument', 'El PIN debe tener de 4 a 8 números.');
+  // A un técnico se le puede poner uno fácil para empezar (lo cambia al entrar); a alguien de la oficina, no
+  if (!uid || pin) {
+    if (role !== 'empleado') exigirPin(pin, role);
+    else if (!pinValido(pin)) throw new HttpsError('invalid-argument', 'El PIN debe tener de 4 a 8 números.');
+  }
   const soltar = await apartarUsuario(username);
   if (!soltar) throw new HttpsError('already-exists', 'Ese usuario ya existe.');
   try {
