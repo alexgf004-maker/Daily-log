@@ -943,6 +943,7 @@ import { calcularDescuentos } from "./js/calculadora.js?v=2";
 import { crearEspejo, FIN } from "./js/espejo.js?v=1";
 import { abrirEspera, cargando, esperando } from "./js/espera.js?v=1";
 import { preguntar, contar } from "./js/preguntas.js?v=1";
+import { atras } from "./js/atras.js?v=1";
 import { diaNavidad, diasDelCordon, cordonHTML, adventoHTML, abrirPuerta, lineaPersonalAdviento } from "./js/navidad-app.js?v=6";
 import { adornoNV, escenaMarcajeNV, pintarGuirnaldaNV, etiquetaRegaloNV } from "./js/navidad-marcaje.js?v=4";
 import { escenaVentanaNV } from "./js/navidad-guardado.js?v=2";
@@ -6697,7 +6698,7 @@ function agDatos(){
 let agSel=null;    // uid elegido; null = todo el grupo
 let agFoco='ent';  // en la vista de grupo: entradas o salidas
 window.agVer=(uid)=>{
-  agSel=uid||null; pintarAsistGraf();
+  agSel=uid||null; pintarAsistGraf(); seVe();
   const top=$('asistSeg').getBoundingClientRect().top+window.scrollY-70;
   if(window.scrollY>top) window.scrollTo({top,behavior:'smooth'});
 };
@@ -9046,12 +9047,12 @@ new MutationObserver(cambios=>{
   let ventana=false;
   cambios.forEach(c=>{
     const m=c.target;
-    if(m.classList?.contains('mo')||m.classList?.contains('us-sheet')) ventana=true;
+    if(m.matches?.('.mo,.us-sheet,.panel-personal,.fx-ok,.esp,.nvp-modal,.screen')) ventana=true;
     if(!m.classList?.contains('sx-mo')||!m.classList.contains('open')||/\bopen\b/.test(c.oldValue||'')) return;
     sxPintarOps(m);
     m.querySelectorAll('.he-chips[data-fecha]').forEach(x=>sxMarcarFecha(x.dataset.fecha));
   });
-  if(ventana) fondoQuieto();
+  if(ventana){ fondoQuieto(); atras(); }
 }).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class'],attributeOldValue:true});
 // En el teléfono, con una ventana abierta lo de atrás no se desliza (body.con-ventana en css/styles.css). Es una marca y no
 // un html:has(…) en el CSS: con esa regla el navegador revisaba los estilos de toda la página cada vez que algo cambiaba
@@ -9059,9 +9060,11 @@ function fondoQuieto(){
   const si=!!document.querySelector('.mo.open,.rm-card,.pn-capa,.esp,.us-sheet.on'), b=document.body.classList;
   if(b.contains('con-ventana')!==si) b.toggle('con-ventana',si);
 }
-new MutationObserver(fondoQuieto).observe(document.body,{childList:true});
+new MutationObserver(()=>{ fondoQuieto(); atras(); }).observe(document.body,{childList:true});
+document.addEventListener('innova:vista',()=>atras());   // el detalle de una persona no es una ventana, pero «Atrás» regresa a la lista
 document.addEventListener('change',e=>{ if(e.target.type==='date'&&e.target.id) sxMarcarFecha(e.target.id); });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog.pq.open')){document.querySelectorAll('.mo.open').forEach(m=>m.classList.remove('open'));if($('nvPan'))cerrarNovedades();}});
+// Con CloseWatcher, Esc lo atiende js/atras.js (cierra una cosa a la vez)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!window.CloseWatcher&&!document.querySelector('dialog.pq.open')){document.querySelectorAll('.mo.open').forEach(m=>m.classList.remove('open'));if($('nvPan'))cerrarNovedades();}});
 
 // Lock scroll on login screen at startup
 document.body.style.overflow='hidden';
