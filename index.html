@@ -8009,8 +8009,15 @@ function goteoHW(ctx,W,y,color){
   ctx.fillStyle='rgba(185,28,28,.55)'; ctx.fillRect(0,y-6,W,3);
   ctx.restore();
 }
+// Mientras se arma, el botón que se tocó dice «Preparando…» y no se puede tocar dos veces (en un teléfono modesto tarda uno o dos segundos)
 window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
   if(!gruposImg.length){ alert('No hay grupos en la programación de este día.'); return; }
+  const bt=window.event?.target?.closest?.('button'), dice=bt?.textContent;
+  if(bt){ bt.style.minWidth=bt.offsetWidth+'px'; bt.disabled=true; bt.textContent='Preparando…'; }
+  try{ await respiro(); await armarImagenProg(fechaImg, gruposImg); }
+  finally{ if(bt){ bt.disabled=false; bt.textContent=dice; bt.style.minWidth=''; } }
+};
+async function armarImagenProg(fechaImg, gruposImg){
 
   // Ausentes del día (incapacidad/permiso/vacaciones)
   const users=await getUsers();
@@ -8056,7 +8063,9 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
        fondo:'#ffffff', zona:['#eff6ff','#1d4ed8'], marcaInnova:'#60a5fa', pie:'#94a3b8', chipAus:['#f1f5f9','#475569'],
        campo:{color:'#2563eb', barra:'#2563eb', fondo:['#1e3a5f','#2563eb']}, plantel:{color:'#f59e0b', barra:'#f59e0b', fondo:['#d97706','#d97706']}, aus:['#64748b','#64748b']}
   };
-  const C=PALETAS[TI];
+  // Año Nuevo: «El cielo escribe el año» se dibuja en js/navidad-prog-ano.js; si el módulo no carga, queda la terraza de antes
+  let AN=null; if(TI==='ano'){ try{ AN=await import('./js/navidad-prog-ano.js?v=1'); }catch(e){ console.warn('imagen de Año Nuevo',e); } }
+  const C=AN?AN.paleta:PALETAS[TI];
   const fechaTxt=fmtLong(fechaImg).replace(/^\w/,c=>c.toUpperCase());
   const tituloFecha=fechaTxt.replace(/,/,'').replace(/ de \d{4}$/,'');
 
@@ -8106,14 +8115,14 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
     ctx.fillStyle=C.zona[0]; rrect(x,ytop,w,h,8); ctx.fill();
     ls.forEach((l,i)=>texto(l,x+11,ytop+15+i*ZL+1,C.zona[1]));
   };
-  const numDib=(n,cx,cy,color)=>{ if(TI==='casa'){ numeroCasaProg(ctx,n,cx,cy,NUM/2,color,fuente,texto); return; } ctx.fillStyle=color; ctx.beginPath(); ctx.arc(cx,cy,NUM/2,0,Math.PI*2); ctx.fill(); fuente(800,17); texto(String(n),cx,cy+1,'#ffffff','center'); };
+  const numDib=(n,cx,cy,color)=>{ if(AN){ AN.numero(ctx,cx,cy,NUM/2,color); fuente(800,16); texto(String(n),cx,cy+1,'#ffffff','center'); return; } if(TI==='casa'){ numeroCasaProg(ctx,n,cx,cy,NUM/2,color,fuente,texto); return; } ctx.fillStyle=color; ctx.beginPath(); ctx.arc(cx,cy,NUM/2,0,Math.PI*2); ctx.fill(); fuente(800,17); texto(String(n),cx,cy+1,'#ffffff','center'); };
   // Nombres partidos entre nombres completos (nunca a la mitad de un nombre)
   const lineasNombres=(g,max)=>{
     fuente(700,23);
     const nombres=(g.empleadosNombres||[]).filter(Boolean);
     if(!nombres.length) return {vacio:true, lineas:['Sin personal asignado']};
     const lineas=[]; let act='';
-    nombres.forEach(n=>{ const c=act?act+' · '+n:n; if(ancho(c)>max&&act){ lineas.push(act+' ·'); act=n; } else act=c; });
+    nombres.forEach(n=>{ const c=act?act+' · '+n:n; if(ancho(c)>max&&act){ lineas.push(act+'\u00a0·'); act=n; } else act=c; });
     if(act) lineas.push(act);
     return {vacio:false, lineas:lineas.flatMap(l=>ancho(l)>max?envolver(l,max):[l])};
   };
@@ -8177,12 +8186,15 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
     const hMin=cab+cuerpo+8;
     return {h:hMin, draw:(x,y,hh)=>{
       const h=hh||hMin, ix=x+30;
-      ctx.fillStyle='#ffffff'; rrect(x,y,w,h,20); ctx.fill();
-      ctx.strokeStyle=C.borde; ctx.lineWidth=2; rrect(x,y,w,h,20); ctx.stroke();
-      ctx.save(); rrect(x,y,w,h,20); ctx.clip(); ctx.fillStyle=area.barra; ctx.fillRect(x,y,8,h); ctx.restore();
+      if(AN) AN.tarjeta(ctx,x,y,w,h,area,cab,rrect);
+      else {
+        ctx.fillStyle='#ffffff'; rrect(x,y,w,h,20); ctx.fill();
+        ctx.strokeStyle=C.borde; ctx.lineWidth=2; rrect(x,y,w,h,20); ctx.stroke();
+        ctx.save(); rrect(x,y,w,h,20); ctx.clip(); ctx.fillStyle=area.barra; ctx.fillRect(x,y,8,h); ctx.restore();
+      }
       fuente(800,25); tl.forEach((l,i)=>texto(l,ix,y+20+16+i*32,C.texto));
       fuente(700,18); texto(cnt,x+w-22,y+20+17,C.gris,'right');
-      ctx.fillStyle=C.linea; ctx.fillRect(ix,y+cab-4,iw,2);
+      if(!AN){ ctx.fillStyle=C.linea; ctx.fillRect(ix,y+cab-4,iw,2); }
       let ry=y+cab;
       filas.forEach((f,i)=>{
         if(f.b!==undefined){ // cuadrícula
@@ -8194,7 +8206,7 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
         }
         ry+=f.h;
       });
-      if(TI==='casa') decoTarjetaCasaProg(ctx,x,y,w,h,area,rrect); else if(TI==='ano') decoTarjetaAnoProg(ctx,x,y,w,h,rrect);
+      if(TI==='casa') decoTarjetaCasaProg(ctx,x,y,w,h,area,rrect); else if(TI==='ano'&&!AN) decoTarjetaAnoProg(ctx,x,y,w,h,rrect);
     }};
   };
 
@@ -8214,7 +8226,7 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
     const {cortes}=mejor(0,k); const cols=[]; let i=0; cortes.forEach(j=>{ cols.push(cards.slice(i,j)); i=j; }); return cols;
   };
   const armarArea=(nombre,grupos,color,barra,fondo,K)=>{
-    const area={nombre,color,barra,fondo,bloques:[]};
+    const area={...(nombre==='CAMPO'?C.campo:C.plantel),nombre,color,barra,fondo,bloques:[]};
     const camps=campanias(grupos);
     if(K){
       const colW=(cW-gapT*(K-1))/K;
@@ -8271,10 +8283,10 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
   fuente(800,48); const fechaW=ancho(tituloFecha);
   // Pre-Navidad y Navidad en casa: el encabezado es una ilustración (js/navidad-prog-ilu.js) con el texto encima a la
   // izquierda; las cifras van siempre debajo de la fecha para no tapar la escena. Si el módulo no carga, queda el dibujo de antes.
-  let iluMod=null; if(TI==='pre'||TI==='casa'||TI==='ano'){ try{ iluMod=await import('./js/navidad-prog-ilu.js?v=2'); }catch(e){} }
-  const pillsAlLado=!iluMod&&pad+fechaW+28+pillsTot<=W-pad;
-  const BANDA=iluMod?236:TI&&!HW?(TI==='mu'?112:TI==='pre'?170:62):0;   // Muertos y Navidad: franja de abajo del encabezado solo para los adornos (Pre-Navidad: el pueblito)
-  const TOPB=iluMod?0:TI==='mu'?54:TI==='pre'?58:0;    // Muertos: espacio arriba para el papel picado; Pre-Navidad: para el cordón de foquitos (el texto baja)
+  let iluMod=null; if(!AN&&(TI==='pre'||TI==='casa'||TI==='ano')){ try{ iluMod=await import('./js/navidad-prog-ilu.js?v=2'); }catch(e){} }
+  const pillsAlLado=!iluMod&&!AN&&pad+fechaW+28+pillsTot<=W-pad;
+  const BANDA=AN?AN.BANDA:iluMod?236:TI&&!HW?(TI==='mu'?112:TI==='pre'?170:62):0;   // Muertos y Navidad: franja de abajo del encabezado solo para los adornos (Pre-Navidad: el pueblito)
+  const TOPB=iluMod||AN?0:TI==='mu'?54:TI==='pre'?58:0;    // Muertos: espacio arriba para el papel picado; Pre-Navidad: para el cordón de foquitos (el texto baja)
   const headH=(pillsAlLado?164:224)+BANDA+TOPB;
 
   const cuerpoH=areas.reduce((a,ar)=>a+Math.max(ar.h,ar.railH),0)+26*(areas.length-1);
@@ -8282,9 +8294,12 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
 
   canvas.width=W*scale; canvas.height=Math.ceil(alto)*scale;
   ctx=canvas.getContext('2d'); ctx.scale(scale,scale);
-  ctx.fillStyle=C.fondo; ctx.fillRect(0,0,W,alto);
+  ctx.fillStyle=C.fondo; ctx.fillRect(0,0,W,Math.ceil(alto));
 
-  if(HW){
+  if(AN){
+    fuente(800,48); const d=new Date(fechaImg+'T12:00:00'), anio=String(d.getFullYear()+(d.getMonth()>5?1:0));   // en diciembre, el año que viene; en enero, el que empezó
+    ctx.save(); AN.fondo(ctx,W,Math.ceil(alto),headH,anio,pad+Math.max(ancho(tituloFecha),pillsTot)+30); ctx.restore();
+  } else if(HW){
     // Noche: negro a rojo sangre, luna con halo, murciélagos y goteo de sangre en el borde
     const grad=ctx.createLinearGradient(0,0,W,headH); grad.addColorStop(0,'#050307'); grad.addColorStop(.55,'#1a0509'); grad.addColorStop(1,'#3b0a10');
     ctx.fillStyle=grad; ctx.fillRect(0,0,W,headH);
@@ -8329,16 +8344,16 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
     const rh=a.railH;
     // Barra lateral con el nombre del área escrito de lado
     const rg=ctx.createLinearGradient(0,y,0,y+rh); rg.addColorStop(0,a.fondo[0]); rg.addColorStop(1,a.fondo[1]);
-    ctx.fillStyle=rg; rrect(railX,y,railW,rh,16); ctx.fill();
+    if(AN){ fuente(800,21); esp('6px'); const lt=ancho(a.nombre); esp('0px'); AN.riel(ctx,railX,y,railW,rh,a,lt,rrect); } else { ctx.fillStyle=rg; rrect(railX,y,railW,rh,16); ctx.fill(); }
     ctx.save(); ctx.translate(railX+railW/2,y+rh/2); ctx.rotate(-Math.PI/2);
     fuente(800,21); esp('6px'); texto(a.nombre,3,1,'#ffffff','center'); esp('0px');
     ctx.restore();
-    if(TI==='casa') decoRielCasaProg(ctx,railX,y,railW,rh,a,rrect); else if(TI==='ano') decoRielAnoProg(ctx,railX,y,railW,rh,rrect);
+    if(TI==='casa') decoRielCasaProg(ctx,railX,y,railW,rh,a,rrect); else if(TI==='ano'&&!AN) decoRielAnoProg(ctx,railX,y,railW,rh,rrect);
     if(a.aus){
       const base=y+Math.max(0,(rh-a.h)/2)+12;
       chipsAus.forEach(ch=>{
         const cy=base+ch.y+20;
-        if(ch.lbl){ fuente(800,21); texto(ch.t,cx0+ch.x,cy,C.texto); }
+        if(ch.lbl){ fuente(800,21); texto(ch.t,cx0+ch.x,cy,C.ausT||C.texto); }
         else { ctx.fillStyle=C.chipAus[0]; rrect(cx0+ch.x,cy-20,ch.w,40,20); ctx.fill(); fuente(600,21); texto(ch.t,cx0+ch.x+16,cy+1,C.chipAus[1]); }
       });
     } else {
@@ -8356,6 +8371,7 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
   // ── Pie ──
   const ahora=new Date();
   if(HW){ telaranaHW(ctx,W,alto,118,'rgba(120,113,108,.26)'); calabazaHW(ctx,pad+14,alto-36,.62); }
+  else if(AN) AN.pie(ctx,pad+14,alto-36);
   else if(TI) pieTemaProg(ctx,TI,pad+14,alto-36);
   const PIE={hw:'Temporada de Halloween',mu:'Día de los Muertos · Recordamos con cariño',pre:'Camino a Navidad',casa:'Felices fiestas',ano:'¡Feliz Año Nuevo!'}[TI];
   fuente(500,18); ctx.fillStyle=C.pie;
@@ -8365,7 +8381,8 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
   ctx.textAlign='left';
 
   // ── Compartir o descargar ──
-  canvas.toBlob(async (blob)=>{
+  await new Promise(lista=>canvas.toBlob(async (blob)=>{
+    lista();   // ya está armada: el botón vuelve a lo suyo
     const nombreArch=`Programacion-${fechaImg}.png`;
     const file=new File([blob], nombreArch, {type:'image/png'});
     // Intentar compartir nativo (celular)
@@ -8380,8 +8397,8 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
     const a=document.createElement('a');
     a.href=url; a.download=nombreArch; a.click();
     URL.revokeObjectURL(url);
-  }, 'image/png');
-};
+  }, 'image/png'));
+}
 
 // ── CATÁLOGOS UI ──
 async function renderCatalogos(){

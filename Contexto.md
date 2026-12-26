@@ -760,7 +760,8 @@ mostrando sus datos (Asistencia y Usuarios quedaban vacías). Lo que se ve es id
   (Pre-Navidad), corona navideña (Sala), cohete que estalla (Año Nuevo), luna con murciélagos (Halloween). Sin tema,
   presentación de la marca (`.boot-marca`): con los colores del login, el logo se dibuja solo (la I crece, la N se
   traza, el punto verde aparece con una onda), luego "INNOVA" y "Registro de Planilla", y luces suaves que flotan detrás. La pantalla del sistema al tocar el ícono (Android, `manifest.json`) no se puede cambiar por tema.
-- **Imagen de la programación con el tema** (`progGenerarImagen`): además de Halloween, tiene versión de Día de los
+- **Imagen de la programación con el tema** (`progGenerarImagen` → `armarImagenProg`; mientras se arma, el botón dice
+  «Preparando…» y no se puede tocar dos veces): además de Halloween, tiene versión de Día de los
   Muertos y de cada etapa de Navidad (paletas en `PALETAS`; encabezado en `encabezadoTemaProg`, con una franja de
   abajo solo para los adornos para no tapar fecha ni cifras; detalle del pie en `pieTemaProg`). Mismos datos y orden.
   La de Muertos es la más trabajada (`ofrendaProg`): papel picado en dos hileras con recortes de calaverita, flor y
@@ -848,10 +849,16 @@ mostrando sus datos (Asistencia y Usuarios quedaban vacías). Lo que se ve es id
     los grises pizarra de controles y bordes (segmentos, flechas de mes, bordes de tarjetas, insignias) pasan a crema/
     arena con `:where(.nav-ano)` (no le ganan a los estados elegido/foco/error). Los cohetes solos de los encabezados
     estallan a la derecha del texto (`finTexto`/`xLibre` en `navidad-ano-dentro.js`; antes podían tapar el subtítulo).
-    La imagen de «Compartir imagen» de Programación tiene su ilustración: la terraza de la noche del 31 como el login
-    (`terraza()` en `js/navidad-prog-ilu.js`: pólvora, ciudad, foquitos, baranda dorada, mesita con hielera, copas y
-    reloj; la pólvora no pasa por la fecha ni por «INNOVA»), y en el cuerpo cinta de confeti y chispita en cada tarjeta
-    y estrellitas en la barra lateral (`decoTarjetaAnoProg`, `decoRielAnoProg`).
+    La imagen de «Compartir imagen» de Programación es «El cielo escribe el año» (`js/navidad-prog-ano.js`, elegida entre
+    3: gala negro y dorado / la mascota volando con los globos del 2027 / esta; reemplazó a la terraza): toda la hoja es la
+    noche, la pólvora escribe el año nuevo sobre el volcán y se refleja en el lago, y las tarjetas van encima con borde de
+    luz (campo rosado, plantel celeste, ausentes morado). El año sale de la fecha de la programación (en diciembre, el que
+    viene; en enero, el que empezó) y están dibujados los diez números. El módulo solo dibuja (`fondo`, `tarjeta`,
+    `numero`, `riel`, `pie`, `paleta`, `BANDA`); acomodo y datos siguen en `armarImagenProg`. Nada pasa por encima de los
+    textos. Pesa más que las otras, así que va aligerado: chispas y olitas por tandas del mismo color, el resplandor del
+    agua se pinta en chiquito y se estira, y el de las tarjetas son bordes tenues en vez de `shadowBlur`. Si el módulo no
+    carga sale la terraza de antes (`terraza()` en `navidad-prog-ilu.js`, `decoTarjetaAnoProg`, `decoRielAnoProg`): dejarla
+    al menos hasta febrero de 2027, por los teléfonos que sigan con la página vieja.
   - **En PC**: la barra lateral del admin es el cielo de la terraza (estrellas y, arriba del usuario, la ciudad con
     ventanas encendidas). Ojo con los grises a crema: solo `.rg-mnav.claro button` (fondo claro); las flechas de mes/día
     de los encabezados oscuros (`.rg-mnav` sin `.claro`: Asistencia, Registros, Programación) son translúcidas con la
