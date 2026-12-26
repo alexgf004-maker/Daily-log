@@ -8034,8 +8034,15 @@ function goteoHW(ctx,W,y,color){
   ctx.fillStyle='rgba(185,28,28,.55)'; ctx.fillRect(0,y-6,W,3);
   ctx.restore();
 }
+// Mientras se arma, el botón que se tocó dice «Preparando…» y no se puede tocar dos veces (en un teléfono modesto tarda uno o dos segundos)
 window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
   if(!gruposImg.length){ alert('No hay grupos en la programación de este día.'); return; }
+  const bt=window.event?.target?.closest?.('button'), dice=bt?.textContent;
+  if(bt){ bt.style.minWidth=bt.offsetWidth+'px'; bt.disabled=true; bt.textContent='Preparando…'; }
+  try{ await respiro(); await armarImagenProg(fechaImg, gruposImg); }
+  finally{ if(bt){ bt.disabled=false; bt.textContent=dice; bt.style.minWidth=''; } }
+};
+async function armarImagenProg(fechaImg, gruposImg){
 
   // Ausentes del día (incapacidad/permiso/vacaciones)
   const users=await getUsers();
@@ -8081,8 +8088,8 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
        fondo:'#ffffff', zona:['#eff6ff','#1d4ed8'], marcaInnova:'#60a5fa', pie:'#94a3b8', chipAus:['#f1f5f9','#475569'],
        campo:{color:'#2563eb', barra:'#2563eb', fondo:['#1e3a5f','#2563eb']}, plantel:{color:'#f59e0b', barra:'#f59e0b', fondo:['#d97706','#d97706']}, aus:['#64748b','#64748b']}
   };
-  // Año Nuevo: el dibujo va aparte (js/navidad-prog-ano.js); si el módulo no carga, queda la terraza de antes
-  let AN=null; if(TI==='ano'){ try{ AN=(await import('./js/navidad-prog-ano.js?v=1')).ESTILOS[localStorage.getItem('innova_prog_ano')||'A']; await AN.preparar(); }catch(e){ console.warn('imagen de Año Nuevo',e); AN=null; } }
+  // Año Nuevo: «El cielo escribe el año» se dibuja en js/navidad-prog-ano.js; si el módulo no carga, queda la terraza de antes
+  let AN=null; if(TI==='ano'){ try{ AN=await import('./js/navidad-prog-ano.js?v=1'); }catch(e){ console.warn('imagen de Año Nuevo',e); } }
   const C=AN?AN.paleta:PALETAS[TI];
   const fechaTxt=fmtLong(fechaImg).replace(/^\w/,c=>c.toUpperCase());
   const tituloFecha=fechaTxt.replace(/,/,'').replace(/ de \d{4}$/,'');
@@ -8133,7 +8140,7 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
     ctx.fillStyle=C.zona[0]; rrect(x,ytop,w,h,8); ctx.fill();
     ls.forEach((l,i)=>texto(l,x+11,ytop+15+i*ZL+1,C.zona[1]));
   };
-  const numDib=(n,cx,cy,color)=>{ if(AN){ const t=AN.numero(ctx,n,cx,cy,NUM/2,color); fuente(800,t.tam); texto(String(n),cx,cy+1,t.color,'center'); return; } if(TI==='casa'){ numeroCasaProg(ctx,n,cx,cy,NUM/2,color,fuente,texto); return; } ctx.fillStyle=color; ctx.beginPath(); ctx.arc(cx,cy,NUM/2,0,Math.PI*2); ctx.fill(); fuente(800,17); texto(String(n),cx,cy+1,'#ffffff','center'); };
+  const numDib=(n,cx,cy,color)=>{ if(AN){ AN.numero(ctx,cx,cy,NUM/2,color); fuente(800,16); texto(String(n),cx,cy+1,'#ffffff','center'); return; } if(TI==='casa'){ numeroCasaProg(ctx,n,cx,cy,NUM/2,color,fuente,texto); return; } ctx.fillStyle=color; ctx.beginPath(); ctx.arc(cx,cy,NUM/2,0,Math.PI*2); ctx.fill(); fuente(800,17); texto(String(n),cx,cy+1,'#ffffff','center'); };
   // Nombres partidos entre nombres completos (nunca a la mitad de un nombre)
   const lineasNombres=(g,max)=>{
     fuente(700,23);
@@ -8303,7 +8310,7 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
   // izquierda; las cifras van siempre debajo de la fecha para no tapar la escena. Si el módulo no carga, queda el dibujo de antes.
   let iluMod=null; if(!AN&&(TI==='pre'||TI==='casa'||TI==='ano')){ try{ iluMod=await import('./js/navidad-prog-ilu.js?v=2'); }catch(e){} }
   const pillsAlLado=!iluMod&&!AN&&pad+fechaW+28+pillsTot<=W-pad;
-  const BANDA=AN?AN.banda:iluMod?236:TI&&!HW?(TI==='mu'?112:TI==='pre'?170:62):0;   // Muertos y Navidad: franja de abajo del encabezado solo para los adornos (Pre-Navidad: el pueblito)
+  const BANDA=AN?AN.BANDA:iluMod?236:TI&&!HW?(TI==='mu'?112:TI==='pre'?170:62):0;   // Muertos y Navidad: franja de abajo del encabezado solo para los adornos (Pre-Navidad: el pueblito)
   const TOPB=iluMod||AN?0:TI==='mu'?54:TI==='pre'?58:0;    // Muertos: espacio arriba para el papel picado; Pre-Navidad: para el cordón de foquitos (el texto baja)
   const headH=(pillsAlLado?164:224)+BANDA+TOPB;
 
@@ -8312,13 +8319,11 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
 
   canvas.width=W*scale; canvas.height=Math.ceil(alto)*scale;
   ctx=canvas.getContext('2d'); ctx.scale(scale,scale);
-  ctx.fillStyle=C.fondo; ctx.fillRect(0,0,W,alto);
-  // Letra de la fecha: la del estilo si trae una propia, más chica si no cabe antes del dibujo
-  const tipoFecha=()=>{ if(!(AN&&AN.tituloFuente)){ fuente(800,48); return; } ctx.font=AN.tituloFuente; const max=AN.tituloHasta(W)-pad, a=ancho(tituloFecha); if(a>max) ctx.font=AN.tituloFuente.replace(/(\d+)px/,(_,n)=>Math.floor(n*max/a)+'px'); };
+  ctx.fillStyle=C.fondo; ctx.fillRect(0,0,W,Math.ceil(alto));
 
   if(AN){
-    tipoFecha(); const d=new Date(fechaImg+'T12:00:00'), anio=String(d.getFullYear()+(d.getMonth()>5?1:0)), libre=pad+Math.max(ancho(tituloFecha),pillsTot)+30;
-    ctx.save(); AN.fondo(ctx,W,alto,headH,anio,libre); ctx.restore(); ctx.save(); await AN.encabezado(ctx,W,headH,libre,anio); ctx.restore();
+    fuente(800,48); const d=new Date(fechaImg+'T12:00:00'), anio=String(d.getFullYear()+(d.getMonth()>5?1:0));   // en diciembre, el año que viene; en enero, el que empezó
+    ctx.save(); AN.fondo(ctx,W,Math.ceil(alto),headH,anio,pad+Math.max(ancho(tituloFecha),pillsTot)+30); ctx.restore();
   } else if(HW){
     // Noche: negro a rojo sangre, luna con halo, murciélagos y goteo de sangre en el borde
     const grad=ctx.createLinearGradient(0,0,W,headH); grad.addColorStop(0,'#050307'); grad.addColorStop(.55,'#1a0509'); grad.addColorStop(1,'#3b0a10');
@@ -8347,7 +8352,7 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
   fuente(800,20); texto('INNOVA',W-pad,52,'#ffffff','right');
   const innW=ancho('INNOVA'); esp('0px');
   ctx.fillStyle=C.marcaInnova; rrect(W-pad-innW-16,40,5,24,3); ctx.fill();
-  tipoFecha(); texto(tituloFecha,pad,108,AN&&AN.titulo?AN.titulo(ctx,108):'#ffffff');
+  fuente(800,48); texto(tituloFecha,pad,108,'#ffffff');
   let px=pillsAlLado?W-pad-pillsTot:pad; const py=pillsAlLado?108:174;
   pills.forEach((t,i)=>{
     const w=pillW[i];
@@ -8364,10 +8369,9 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
     const rh=a.railH;
     // Barra lateral con el nombre del área escrito de lado
     const rg=ctx.createLinearGradient(0,y,0,y+rh); rg.addColorStop(0,a.fondo[0]); rg.addColorStop(1,a.fondo[1]);
-    if(AN) AN.riel(ctx,railX,y,railW,rh,a,rrect); else { ctx.fillStyle=rg; rrect(railX,y,railW,rh,16); ctx.fill(); }
+    if(AN){ fuente(800,21); esp('6px'); const lt=ancho(a.nombre); esp('0px'); AN.riel(ctx,railX,y,railW,rh,a,lt,rrect); } else { ctx.fillStyle=rg; rrect(railX,y,railW,rh,16); ctx.fill(); }
     ctx.save(); ctx.translate(railX+railW/2,y+rh/2); ctx.rotate(-Math.PI/2);
-    if(AN&&AN.rielFuente) ctx.font=AN.rielFuente; else fuente(800,21);
-    esp('6px'); texto(a.nombre,3,1,AN?AN.rielColor:'#ffffff','center'); esp('0px');
+    fuente(800,21); esp('6px'); texto(a.nombre,3,1,'#ffffff','center'); esp('0px');
     ctx.restore();
     if(TI==='casa') decoRielCasaProg(ctx,railX,y,railW,rh,a,rrect); else if(TI==='ano'&&!AN) decoRielAnoProg(ctx,railX,y,railW,rh,rrect);
     if(a.aus){
@@ -8402,7 +8406,8 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
   ctx.textAlign='left';
 
   // ── Compartir o descargar ──
-  canvas.toBlob(async (blob)=>{
+  await new Promise(lista=>canvas.toBlob(async (blob)=>{
+    lista();   // ya está armada: el botón vuelve a lo suyo
     const nombreArch=`Programacion-${fechaImg}.png`;
     const file=new File([blob], nombreArch, {type:'image/png'});
     // Intentar compartir nativo (celular)
@@ -8417,8 +8422,8 @@ window.progGenerarImagen=async(fechaImg=progFecha, gruposImg=progGrupos)=>{
     const a=document.createElement('a');
     a.href=url; a.download=nombreArch; a.click();
     URL.revokeObjectURL(url);
-  }, 'image/png');
-};
+  }, 'image/png'));
+}
 
 // ── CATÁLOGOS UI ──
 async function renderCatalogos(){
