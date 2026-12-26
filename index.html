@@ -61,7 +61,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=93" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=94" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -85,7 +85,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=93&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=94&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -116,7 +116,7 @@
 <script src="js/navidad-mascota-escenas.js?v=2" defer></script>
 <script src="js/navidad-tarjeta.js?v=2" defer></script>
 <script src="js/navidad-mascota.js?v=22" defer></script>
-<script src="js/navidad-companero.js?v=15" defer></script>
+<script src="js/navidad-companero.js?v=16" defer></script>
 <script>
 // ── Temas de temporada ──
 // Se aplican solos según la fecha (mes-día, cualquier año). Para agregar otro tema:
@@ -942,6 +942,7 @@ import { obtenerSabadosLaborales, guardarSabadoLaboral, quitarSabadoLaboral, emp
 import { calcularDescuentos } from "./js/calculadora.js?v=2";
 import { crearEspejo, FIN } from "./js/espejo.js?v=1";
 import { abrirEspera, cargando, esperando } from "./js/espera.js?v=1";
+import { preguntar, contar } from "./js/preguntas.js?v=1";
 import { diaNavidad, diasDelCordon, cordonHTML, adventoHTML, abrirPuerta, lineaPersonalAdviento } from "./js/navidad-app.js?v=6";
 import { adornoNV, escenaMarcajeNV, pintarGuirnaldaNV, etiquetaRegaloNV } from "./js/navidad-marcaje.js?v=4";
 import { escenaVentanaNV } from "./js/navidad-guardado.js?v=2";
@@ -2048,7 +2049,7 @@ try{
   });
 }catch(e){ console.warn('[sesion]', e.message); }
 window.cerrarSesionTodos=async()=>{
-  if(!confirm('¿Cerrar la sesión a todos? Tendrán que volver a entrar con su usuario y PIN (tú sigues dentro).')) return;
+  if(!await preguntar({ico:'salida',tono:'r',titulo:'¿Cerrar la sesión a todos?',texto:'Tendrán que volver a entrar con su usuario y su PIN. Tú sigues dentro.',si:'Cerrar a todos'})) return;
   const ahora=Date.now();
   try{
     cierreConocido=ahora; marcarInicioSesion();   // primero la tuya, para que no te saque a ti
@@ -2457,7 +2458,7 @@ window.avProbarCierre=async(pre)=>{
   catch(e){ avDice(pre,e.message,true); }
 };
 window.avApagar=async(pre)=>{
-  if(!confirm('¿Apagar los avisos en este celular?')) return;
+  if(!await preguntar({ico:'silencio',titulo:'¿Apagar los avisos?',texto:'Ya no llegarán a este celular. Los puedes volver a activar cuando quieras.',si:'Apagar avisos'})) return;
   await apagarAvisos(me.id).catch(()=>{}); pintarAvisos(pre);
 };
 // Tarjeta en el inicio del empleado: invita a activarlos (se puede posponer una semana)
@@ -4480,8 +4481,8 @@ window.aprobarTodasHE=async(uid)=>{
   const rs=(pendDatos?.he||[]).filter(r=>r.userId===uid);
   if(!rs.length) return;
   const nombre=rs[0].userName||uid, tot=rs.reduce((a,r)=>a+minHEPend(r),0);
-  const que=rs.length===1?'la hora extra':`los ${rs.length} días de horas extra`;
-  if(!confirm(`¿Aprobar ${que} de ${nombre} (${fmtMin(tot)} en total) tal como las registró?`)) return;
+  const uno=rs.length===1;
+  if(!await preguntar({ico:'check',tono:'g',titulo:`¿Aprobar ${uno?'las horas extra':`los ${rs.length} días de horas extra`} de ${nombre}?`,texto:`En total ${fmtMin(tot)}, tal como se registraron.`,si:uno?'Aprobar':'Aprobar todo',no:'Todavía no'})) return;
   const ahora=Date.now(), upd={};
   rs.forEach(r=>{
     const p=`registros/${uid}/${r.key}`;
@@ -5007,10 +5008,10 @@ window.cicloTemaGlobal=async()=>{
   const T=window.__temas; if(!T) return;
   const act=T.globalVigente()?.modo||'auto';
   const sig={auto:'on',on:'off',off:'auto'}[act];
-  const nombre=T.ref.nombre;
-  if(sig==='on'&&!confirm(`¿Encender el tema de ${nombre} para todos? Lo verán en el login y en la app desde ya.`)) return;
-  if(sig==='off'&&!confirm(`¿Apagar el tema de ${nombre} para todos, aunque sea su fecha?`)) return;
-  try{ await set(ref(db,'config/tema'), sig==='auto'?null:{modo:sig,tema:T.ref.id,por:me?.nombre||'',en:Date.now()}); }
+  const {nombre,id}=T.ref;
+  if(sig==='on'&&!await preguntar({ico:'brillo',titulo:`¿Encender el tema de ${nombre} para todos?`,texto:'Lo verán desde ya en el login y en la app.',si:'Encender'})) return;
+  if(sig==='off'&&!await preguntar({ico:'brillo',titulo:`¿Apagar el tema de ${nombre} para todos?`,texto:'Se queda apagado aunque sea su fecha.',si:'Apagar'})) return;
+  try{ await set(ref(db,'config/tema'), sig==='auto'?null:{modo:sig,tema:id,por:me?.nombre||'',en:Date.now()}); }
   catch(e){ avisoError('No se guardó el tema. '+motivoErrorProg(e)); }
 };
 // Escucha config/tema (también en el login): si el admin lo cambia, se aplica solo en todos los teléfonos
@@ -5115,15 +5116,15 @@ window.toggleMusicaTodos=async()=>{
   pintarMusicaAdmin();
 };
 window.quitarMusicaAdmin=async()=>{
-  if(!confirm('¿Quitar la música de la app para todos?')) return;
+  if(!await preguntar({ico:'musica',tono:'r',titulo:'¿Quitar la música?',texto:'Deja de sonar para todos y se borra el archivo.',si:'Quitar música'})) return;
   try{ await quitarMusica(); }catch(e){ avisoError('No se pudo quitar la música. '+motivoErrorProg(e)); }
   pintarMusicaAdmin();
 };
 window.toggleMantenimiento=async()=>{
   const actual=await checkMaintenance();
   const nuevo=!actual;
-  if(nuevo&&!confirm('¿Activar el modo mantenimiento? Nadie más podrá entrar a la app hasta que lo apagues.')) return;
-  await set(ref(db,'config/mantenimiento'), nuevo);
+  if(nuevo&&!await preguntar({ico:'llave',tono:'r',titulo:'¿Activar el modo mantenimiento?',texto:'Nadie más podrá entrar a la app hasta que lo apagues.',si:'Activar'})) return;
+  if(!await enviarCambio(set(ref(db,'config/mantenimiento'), nuevo))) return;
   pintarMantenimiento(nuevo);
 };
 
@@ -5187,7 +5188,7 @@ window.confirmarAprobarHE=async()=>{
   if(modificado&&!nota) return errorCampos(['heAprobNota','Escribe por qué cambian las horas']);
   const fechaReg=snap.exists()?snap.val().fecha:'';
   if(snap.exists()&&snap.val().estadoHE==='aprobado'&&fechaReg&&mesCerrado(fechaReg)
-     &&!confirm('Ese día es de un mes que ya se cerró. ¿Cambiar de todas formas las horas aprobadas?')) return;
+     &&!await preguntar({ico:'candado',titulo:'¿Cambiar las horas aprobadas?',texto:'Ese día es de un mes que ya se cerró.',si:'Cambiar de todas formas'})) return;
 
   if(!await enviarCambio(update(ref(db,`registros/${heAprobKey.uid}/${heAprobKey.key}`),{
     estadoHE:'aprobado',
@@ -5664,6 +5665,7 @@ const SX_BELL='<svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3
 const SX_INFO='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
 const SX_CAL='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 const sxPersona=(nombre,sub)=>`<div class="he-per"><span class="pd-av">${escHtml(inicialesDe(nombre))}</span><span class="he-per-tx"><b>${escHtml(nombre)}</b><span>${sub||''}</span></span></div>`;
+const diaLargo=f=>fmtLong(f).replace(',','').replace(/ de \d{4}$/,'');   // «lunes 28 de diciembre»
 const sxFechaLarga=f=>{ const t=fmtLong(f).replace(/ de \d{4}$/,''); return t.charAt(0).toUpperCase()+t.slice(1); };
 // Las opciones de un <select class="sx-oculto"> se muestran como tarjetas en su .sx-ops[data-for]
 function sxPintarOps(raiz){
@@ -5921,9 +5923,9 @@ window.eliminarAsueto=async(key)=>{
   const cerrado=mesCerrado(a.fecha), delDia=(await getAllRegs(a.fecha)).filter(r=>r.fecha===a.fecha);
   const anotados=cerrado?[]:delDia.filter(r=>r.tipoDia==='asueto'), trabajado=delDia.filter(r=>(r.tipoDia||'normal')==='normal'&&r.he&&r.estadoHE!=='rechazado').length;
   const personas=n=>n===1?'1 persona':`${n} personas`;
-  if(!confirm(`¿Quitar «${a.nombre}» del ${fmt(a.fecha)}? Ese día quedará como un día normal.`
-    +(cerrado?'\n\nEse mes ya está cerrado: los registros se quedan como están.':anotados.length?`\n\nSe borra el asueto que la app le anotó a ${personas(anotados.length)}.`:'')
-    +(trabajado?`\n\nOjo: ${personas(trabajado)} ${trabajado===1?'registró':'registraron'} horas extra ese día. Si contó toda la jornada por ser asueto, ajústala a mano.`:''))) return;
+  if(!await preguntar({ico:'calendario',tono:'r',titulo:`¿Quitar «${a.nombre}»?`,si:'Quitar asueto',texto:[`El ${fmt(a.fecha)} quedará como un día normal.`,
+    cerrado?'Ese mes ya está cerrado: los registros se quedan como están.':anotados.length&&`Se borra el asueto que la app le anotó a ${personas(anotados.length)}.`,
+    trabajado&&`Ojo: ${personas(trabajado)} ${trabajado===1?'registró':'registraron'} horas extra ese día. Si contó toda la jornada por ser asueto, ajústala a mano.`]})) return;
   const cambios={[`asuetos/${key}`]:null};
   anotados.forEach(r=>{ cambios[`registros/${r.userId}/${r.key}`]=null; });
   if(!await enviarCambio(update(ref(db),cambios))) return;
@@ -6163,7 +6165,7 @@ window.cerrarUsrSheet=()=>{ $('usrDim')?.classList.remove('on'); $('usrSheet')?.
 window.usrAccion=(fn,uid,nombre)=>{ cerrarUsrSheet(); window[fn](uid,nombre); };
 window.usrActivo=async(uid,activo)=>{
   const u=usrTodos.find(x=>x.id===uid);
-  if(activo&&!confirm(`¿Desactivar a ${u?.nombre||'este usuario'}? Ya no podrá entrar a la app.`)) return;
+  if(activo&&!await preguntar({ico:'cuenta',tono:'r',titulo:`¿Desactivar a ${u?.nombre||'este usuario'}?`,texto:'Ya no podrá entrar a la app. Su historial se conserva y puedes volver a activar la cuenta cuando quieras.',si:'Desactivar'})) return;
   cerrarUsrSheet();
   await togActivo(uid,activo);
 };
@@ -7021,12 +7023,12 @@ window.abrirAsistEmp=(uid,mantenerScroll)=>{
 
 window.justificarTardanzaUI=async(uid,fecha,tipo,yaJustificado)=>{
   if(yaJustificado){
-    if(!confirm('¿Quitar la justificación de esta marca? Volverá a contar en el recuento del mes.')) return;
+    if(!await preguntar({ico:'nota',tono:'r',titulo:'¿Quitar la justificación?',texto:`La ${tipo} del ${fmt(fecha)} volverá a contar en el recuento del mes.`,si:'Quitar justificación'})) return;
     await enviarCambio(justificarMarcaje(db,{ref,update},uid,fecha,tipo,null));
   } else {
-    const nota=prompt('Motivo de la justificación (opcional):','');
+    const nota=await preguntar({ico:'nota',titulo:`¿Justificar la ${tipo}?`,texto:`La del ${fmt(fecha)} ya no contará en el recuento del mes.`,si:'Justificar',no:'Cancelar',campo:{rotulo:'Motivo (opcional)',ejemplo:'Ej.: avisó que tenía cita médica'}});
     if(nota===null) return; // canceló
-    await enviarCambio(justificarMarcaje(db,{ref,update},uid,fecha,tipo,{por:me.id,nombre:me.nombre,nota:nota||''}));
+    await enviarCambio(justificarMarcaje(db,{ref,update},uid,fecha,tipo,{por:me.id,nombre:me.nombre,nota}));
   }
   cargarAsistencia();
 };
@@ -7087,7 +7089,7 @@ window.guardarSabado=async()=>{
 window.quitarSabado=async()=>{
   const fecha=$('sabadoFecha').value;
   if(!fecha) return;
-  if(!confirm('¿Quitar este sábado laboral? Ese día dejará de contar para asistencia.')) return;
+  if(!await preguntar({ico:'calendario',tono:'r',titulo:'¿Quitar este sábado laboral?',texto:`El ${fmt(fecha)} dejará de contar para la asistencia.`,si:'Quitar sábado'})) return;
   if(!await enviarCambio(quitarSabadoLaboral(db,{ref,set},fecha))) return;
   closeModal('moSabado');
   if($('asistMes')?.value) cargarAsistencia();
@@ -7307,21 +7309,25 @@ window.progCopiarElegir=(f)=>{
 // Avisa a cada persona asignada su grupo, compañeros y vehículo (functions/avisos.js)
 window.progAvisarEquipo=async()=>{
   if(!progGrupos.length) return;
-  if(!confirm(`¿Avisar a cada persona su programación del ${fmt(progFecha)}?`)) return;
+  if(!await preguntar({ico:'campana',titulo:'¿Avisar a todo el equipo?',texto:`A cada persona le llega su programación del ${diaLargo(progFecha)}.`,si:'Avisar',no:'Todavía no'})) return;
   try{
     await persistProg();
     const r=await llamar('avisarProgramacion',{fecha:progFecha});
-    let t=`Listo: avisé a ${r.conAvisos} de ${r.personas} ${r.personas===1?'persona':'personas'}.`;
-    if(r.sinAvisos?.length) t+=`\n\nNo tienen los avisos activados (avísales por WhatsApp):\n• ${r.sinAvisos.join('\n• ')}`;
-    alert(t);
+    const f=r.sinAvisos||[];
+    contar({ico:r.conAvisos?'check':'info',tono:r.conAvisos?'g':'b',titulo:`Avisé a ${r.conAvisos} de ${r.personas} ${r.personas===1?'persona':'personas'}`,texto:f.length?`${f.length===1?'1 no tiene los avisos activados. Avísale':`${f.length} no tienen los avisos activados. Avísales`} por WhatsApp:`:'',lista:f.length?f:null});
   }catch(e){ avisoError('No se pudo avisar. '+e.message); }
 };
+
+// La programación es en vivo: si otra persona la cambió mientras se contestaba una pregunta, se dice y no se toca nada
+const progFoto=()=>JSON.stringify(progGrupos.map(limpiarGrupoProg));
+const progSigueIgual=antes=>progFoto()===antes||(avisoError('La programación cambió mientras decidías. Revísala y vuelve a intentar.'),false);
 
 // Vaciar toda la programación del día — para rehacerla de cero, p.ej. si
 // se copió de otro día y no sirve. Pide confirmación (es irreversible).
 window.progVaciar=async()=>{
   if(!progGrupos.length) return;
-  if(!confirm('Esto borrará todos los grupos de la programación del '+fmt(progFecha)+'. ¿Continuar?')) return;
+  const n=progGrupos.length, antes=progFoto();
+  if(!await preguntar({ico:'basura',tono:'r',titulo:'¿Vaciar toda la programación?',texto:`${n===1?'Se borra el grupo':`Se borran los ${n} grupos`} del ${diaLargo(progFecha)} y no se puede deshacer.`,si:'Vaciar todo'})||!progSigueIgual(antes)) return;
   progGrupos=[];
   progNoDisp={personal:[],vehiculos:[]};
   renderArmar();
@@ -7333,7 +7339,9 @@ window.confirmarCopiarProg=async()=>{
   if(!fecha) return errorCampos(['copiarProgFecha','Elige un día']);
   const prog=await obtenerProgramacion(db,{ref,get},fecha);
   if(!prog||!prog.grupos||!prog.grupos.length) return errorCampos(['copiarProgFecha','Ese día no tiene una programación guardada']);
-  if(progGrupos.length && !confirm('Esto reemplazará lo que tienes ahora con la programación del '+fmt(fecha)+'. ¿Continuar?')) return;
+  const antes=progFoto();
+  if(progGrupos.length && !await preguntar({ico:'copiar',tono:'r',titulo:'¿Reemplazar lo que tienes ahora?',texto:`Lo del ${diaLargo(progFecha)} se cambia por la programación del ${diaLargo(fecha)}.`,si:'Reemplazar'})) return;
+  if(!progSigueIgual(antes)) return;
   progGrupos=JSON.parse(JSON.stringify(prog.grupos));
   // "No disponibles" es de cada día: se conserva la del día destino (no se trae la del otro día).
   // Quien tiene ausencia este día no se copia (antes quedaba en un grupo y en Ausencias a la vez).
@@ -7737,11 +7745,6 @@ window.progElegirVeh=(idx,vid)=>{
   progVehAbierto=null; closeModal('moVehGrupo');
   renderArmar(); persistProg();
 };
-window.progVerNoDisp=()=>{
-  const nombres=progAusentes.map(uid=>{const u=progEmpleados.find(e=>e.id===uid);return u?nombreMostrar(u):'';}).filter(Boolean);
-  if(!nombres.length){ alert('No hay personal marcado como no disponible hoy.'); return; }
-  alert('No disponibles hoy (vacaciones/permiso/incapacidad):\n\n'+nombres.join('\n'));
-};
 
 // ── PANEL FLOTANTE DE PERSONAL ──
 function actualizarBotonPersonal(){
@@ -7804,9 +7807,15 @@ window.progAgregarGrupo=(campania,area)=>{
   progGrupos.push({campania,area,empleados:[],empleadosNombres:[],vehiculo:'',vehiculoNombre:''});
   renderArmar(); persistProg();
 };
-window.progEliminarGrupo=(idx)=>{
-  if(!confirm('¿Quitar este grupo?')) return;
-  progGrupos.splice(idx,1);
+window.progEliminarGrupo=async(idx)=>{
+  const g=progGrupos[idx]; if(!g) return;
+  const k=(g.empleados||[]).length, v=!!g.vehiculo, huella=x=>JSON.stringify(limpiarGrupoProg(x)), antes=huella(g);
+  if(!await preguntar({ico:'basura',tono:'r',titulo:`¿Quitar el Grupo ${g.__n||idx+1} de ${g.campania}?`,si:'Quitar grupo',
+    texto:k?`${k===1?'Su persona vuelve':`Sus ${k} personas vuelven`} a «Personal libre»${v?' y el vehículo queda disponible':''}.`:v?'El vehículo queda disponible.':'Todavía no tiene personas.'})) return;
+  // Mientras se decidía pudo llegar un cambio de otra persona (programación en vivo): se quita ese grupo, no el que quedó en su lugar
+  const i=progGrupos.includes(g)?progGrupos.indexOf(g):progGrupos.findIndex(x=>huella(x)===antes);
+  if(i<0) return avisoError('Ese grupo cambió mientras decidías. Revísalo y vuelve a intentar.');
+  progGrupos.splice(i,1);
   renderArmar(); persistProg();
 };
 
@@ -8538,7 +8547,7 @@ window.guardarVehiculoUI=async()=>{
 };
 window.eliminarVehiculoUI=async()=>{
   if(!vehEditId) return;
-  if(!confirm('¿Eliminar este vehículo del catálogo?')) return;
+  if(!await preguntar({ico:'basura',tono:'r',titulo:`¿Eliminar ${progVehiculos.find(x=>x.id===vehEditId)?.nombre||'este vehículo'}?`,texto:'Ya no saldrá en el catálogo de vehículos.',si:'Eliminar vehículo'})) return;
   if(!await enviarCambio(eliminarVehiculo(db,{ref,set}, vehEditId))) return;
   closeModal('moVehiculo');
   await renderCatalogos();
@@ -8566,7 +8575,7 @@ window.guardarCampaniaUI=async()=>{
 };
 window.eliminarCampaniaUI=async()=>{
   if(!campEditId) return;
-  if(!confirm('¿Eliminar esta campaña?')) return;
+  if(!await preguntar({ico:'basura',tono:'r',titulo:`¿Eliminar ${progCampanias.find(x=>x.id===campEditId)?.nombre||'esta campaña'}?`,texto:'Ya no saldrá en el catálogo de campañas.',si:'Eliminar campaña'})) return;
   if(!await enviarCambio(eliminarCampania(db,{ref,set}, campEditId))) return;
   closeModal('moCampania');
   await renderCatalogos();
@@ -8729,11 +8738,10 @@ window.guardarAusenciaUI=async()=>{
 
   refrescarAusentesProg();
   closeModal('moAusencia');
-  let msg=`Se registraron ${escritos} día(s) de ${AUS_TIPO_LABEL[tipo].toLowerCase()} para ${emp?emp.nombre:''}.`;
-  if(saltadosExiste) msg+=`\n${saltadosExiste} día(s) ya tenían registro y se respetaron.`;
-  if(saltadosCerrado) msg+=`\n${saltadosCerrado} día(s) caían en un mes cerrado y se omitieron.`;
-  alert(msg);
   renderAusencias();
+  const nDias=(n,uno,varios)=>n===1?`1 día ${uno}`:`${n} días ${varios}`, deQue=`de ${AUS_TIPO_LABEL[tipo].toLowerCase()}`;
+  contar({ico:escritos?'check':'info',tono:escritos?'g':'b',titulo:escritos?`Listo: ${nDias(escritos,deQue,deQue)} para ${emp?emp.nombre:''}`:'No se registró ningún día',
+    texto:[saltadosExiste&&`${nDias(saltadosExiste,'ya tenía registro y se respetó','ya tenían registro y se respetaron')}.`,saltadosCerrado&&`${nDias(saltadosCerrado,'cae en un mes cerrado y no se registró','caen en un mes cerrado y no se registraron')}.`]});
 };
 
 async function renderAusencias(){
@@ -8827,7 +8835,8 @@ async function renderAusencias(){
 // seguían diciendo que duraban hasta el final, así que volvían a aparecer y no la dejaban registrar.
 window.quitarVacaciones=async(uid,ini,fin,nombre)=>{
   const hoy=today(), empezo=ini<hoy;
-  if(!confirm(empezo?`¿Terminar las vacaciones de ${nombre}? Quedan hasta ayer: los días que ya pasaron se conservan y desde hoy registra normal.`:`¿Quitar las vacaciones de ${nombre} del ${fmt(ini)} al ${fmt(fin)}?`)) return;
+  if(!await preguntar({ico:'calendario',tono:'r',...(empezo?{titulo:`¿Terminar las vacaciones de ${nombre}?`,texto:'Quedan hasta ayer: los días que ya pasaron se conservan y desde hoy registra normal.',si:'Terminar vacaciones'}
+    :{titulo:`¿Quitar las vacaciones de ${nombre}?`,texto:`Son del ${fmt(ini)} al ${fmt(fin)}.`,si:'Quitar vacaciones'})})) return;
   const cambios={};
   for(const r of await regsDe(uid,hoy,FIN)){
     const k=r.key; if(r.tipoDia!=='vacaciones') continue;
@@ -8840,14 +8849,14 @@ window.quitarVacaciones=async(uid,ini,fin,nombre)=>{
   renderAusencias();
 };
 window.eliminarAusencia=async(keys,uid,nombre)=>{
-  if(!confirm(`¿Quitar esta ausencia de ${nombre}? Se borrarán esos días de su historial.`)) return;
+  if(!await preguntar({ico:'calendario',tono:'r',titulo:`¿Quitar esta ausencia de ${nombre}?`,texto:'Se borrarán esos días de su historial.',si:'Quitar ausencia'})) return;
   if(!await enviarCambio(Promise.all(keys.map(k=>set(ref(db,`registros/${uid}/${k}`),null))))) return;
   refrescarAusentesProg();
   renderAusencias();
 };
 
 window.reiniciarDispositivo=async(uid,nombre)=>{
-  if(!confirm(`¿Reiniciar el celular vinculado de ${nombre}? La próxima vez que marque entrada, quedará vinculado el celular que use en ese momento.`)) return;
+  if(!await preguntar({ico:'celular',titulo:`¿Reiniciar el celular vinculado de ${nombre}?`,texto:'La próxima vez que marque entrada, quedará vinculado el celular que use en ese momento.',si:'Reiniciar'})) return;
   await enviarCambio(update(ref(db,`users/${uid}`),{dispositivoId:null}));
   loadUsrs();
 };
@@ -8921,19 +8930,19 @@ window.toggleAuditoria=async otraVez=>{
 
 // ── SOLO PARA PRUEBAS: asignar/quitar sede masivamente ──
 window.asignarSedePruebaATodos=async()=>{
-  if(!confirm('Esto asignará la sede de prueba a TODOS los empleados. ¿Continuar?')) return;
+  if(!await preguntar({ico:'lugar',tono:'r',titulo:'¿Poner la sede de prueba a TODOS?',texto:'Se cambia la sede de todos los empleados.',si:'Poner a todos'})) return;
   const users=await getUsers();
   const emps=users.filter(u=>u.role==='empleado');
-  await Promise.all(emps.map(u=>update(ref(db,`users/${u.id}`),{sede:'prueba'})));
-  alert(`Sede de prueba asignada a ${emps.length} empleados.`);
+  if(!await enviarCambio(Promise.all(emps.map(u=>update(ref(db,`users/${u.id}`),{sede:'prueba'}))))) return;
+  contar({ico:'check',tono:'g',titulo:`Sede de prueba asignada a ${emps.length} empleados`});
   loadUsrs();
 };
 window.quitarSedeATodos=async()=>{
-  if(!confirm('Esto quitará la sede asignada a TODOS los empleados. ¿Continuar?')) return;
+  if(!await preguntar({ico:'lugar',tono:'r',titulo:'¿Quitar la sede a TODOS?',texto:'Ningún empleado tendrá sede asignada.',si:'Quitar a todos'})) return;
   const users=await getUsers();
   const emps=users.filter(u=>u.role==='empleado');
-  await Promise.all(emps.map(u=>update(ref(db,`users/${u.id}`),{sede:''})));
-  alert(`Sede quitada a ${emps.length} empleados.`);
+  if(!await enviarCambio(Promise.all(emps.map(u=>update(ref(db,`users/${u.id}`),{sede:''}))))) return;
+  contar({ico:'check',tono:'g',titulo:`Sede quitada a ${emps.length} empleados`});
   loadUsrs();
 };
 // Cuántos números se le piden al PIN según el rol elegido
@@ -9052,7 +9061,7 @@ function fondoQuieto(){
 }
 new MutationObserver(fondoQuieto).observe(document.body,{childList:true});
 document.addEventListener('change',e=>{ if(e.target.type==='date'&&e.target.id) sxMarcarFecha(e.target.id); });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.mo.open').forEach(m=>m.classList.remove('open'));if($('nvPan'))cerrarNovedades();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog.pq.open')){document.querySelectorAll('.mo.open').forEach(m=>m.classList.remove('open'));if($('nvPan'))cerrarNovedades();}});
 
 // Lock scroll on login screen at startup
 document.body.style.overflow='hidden';

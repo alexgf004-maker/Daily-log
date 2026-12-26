@@ -296,7 +296,18 @@ function init(){
   document.addEventListener('innova:accion',alAccion);
   window.addEventListener('resize',function(){world?.cancelBlow?.();if(actor&&!ice&&['mischief','blow','bota','guirnalda'].includes(mount.dataset.accion)){ornament.restore();soltarBolsa();idle();nap=1.4;}schedule();});
 }
-window.NavidadCompanero={namespace:namespace,sync:sync,createOrnament:createOrnament};
+// Se asoma por detrás de las preguntas de la app (js/preguntas.js): una copia viva de su dibujo que mira hacia la pregunta.
+// Congelada (1–21 dic) va quieta, en su bloque de hielo. null si no hay mascota en la pantalla.
+function asomar(){
+  if(!mount||!theme())return null;
+  var n=document.createElement('div'),a=null,tpl=document.querySelector('#loginScreen .nv-mascota');n.className='pq-masc'+(ice?' pq-hielo':'');n.setAttribute('aria-hidden','true');
+  n.innerHTML=ice||!tpl?mount.innerHTML.split('nvi-').join('nvq-'):namespace(tpl.innerHTML,'nvq-');
+  n.querySelectorAll('[tabindex],[role]').forEach(function(el){el.removeAttribute('tabindex');el.removeAttribute('role');});
+  var svg=n.querySelector('svg');if(!svg)return null;
+  if(!ice&&tpl)try{a=new GreenActor(svg,{embedded:true,idPrefix:'nvq-',personality:true,initialScene:'idle'});if(media?.matches)a.pause();}catch(e){a=null;}
+  return {nodo:n,mirar:function(el){if(!a)return;var c=el.getBoundingClientRect(),p=NavidadEntorno.point(svg,{x:c.left+c.width*.3,y:c.top+c.height});if(p)a.lookAt(p,60);},quitar:function(){a?.destroy();a=null;}};
+}
+window.NavidadCompanero={namespace:namespace,sync:sync,createOrnament:createOrnament,asomar:asomar};
 // vista previa (tema en modo «ver»): __nvCompanero('bota'|'guirnalda')
 window.__nvCompanero=function(n){if(window.__temas?.modo!=='ver'||!actor)return false;if(remaining>0){ornament?.restore();soltarBolsa();idle();}return n==='bota'?bota():n==='guirnalda'?guirnalda():false;};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

@@ -136,6 +136,7 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /js/verificacion.js    → App Check con mala señal: reintentar y no esperar sin límite
 /js/pin.js             → PIN demasiado fáciles (la misma regla que functions/pin.js)
 /js/espera.js          → lo que se ve mientras algo tarda: ventanita con avance (Excel) y ruedita tranquila (listas)
+/js/preguntas.js       → las preguntas («¿Quitar el grupo?») y los avisos con «Entendido»: una tarjeta con ícono animado
 /js/asistencia-graficas.js → dibuja las gráficas del Excel de asistencia en un lienzo fuera de la pantalla
 /js/asistencia-excel.js    → arma ese Excel en segundo plano (Web Worker; si el navegador no puede, en la página)
 /js/lib/               → librerías de Excel (xlsx, exceljs), se cargan solo al exportar. Van en la propia app y no
@@ -1312,9 +1313,37 @@ Todo vive junto en index.html (buscar «Errores: una sola familia»); el estilo,
 - Registro del técnico: `errForm(['fecha','…'],…)` con los nombres de `CAMPOS_REG`; marca todo lo que falte de una vez.
 - Login: el dato vacío va en su campo; «Usuario o PIN incorrecto» sigue en su tarjeta (los temas la usan: Santa, la escarcha)
   con el mismo «!» redondo. Los avisos de marcar entrada (`avisoMarcaje`) llevan el ícono redondo por lo mismo.
-- `.alert` queda solo para avisos sueltos («PIN actualizado», asueto, registros esperando señal). Las ventanitas del
-  navegador que quedan son preguntas (`confirm`) o información («Listo: avisé a…»), no errores.
+- `.alert` queda solo para avisos sueltos («PIN actualizado», asueto, registros esperando señal). Para preguntar o contar
+  un resultado está la tarjeta de la sección siguiente.
 - Los textos van cortos: en «Usuario» y «PIN» el espacio es media pantalla.
+
+### Preguntas y avisos: la tarjeta (26 dic 2026)
+
+Elegida entre tres opciones (B, «La tarjeta»). Sustituye a todas las ventanitas del navegador (`confirm`, `prompt` y
+`alert`): 23 preguntas, el motivo al justificar una marca y los avisos de resultado. **No se usa `confirm()`, `prompt()` ni
+`alert()` en la app.**
+
+- `if(!await preguntar({ico,tono,titulo,texto,si})) return;` · con `campo:{rotulo,ejemplo}` devuelve lo escrito, o `null` si
+  se cancela · `contar({ico,tono,titulo,texto,lista})` solo tiene «Entendido». Todo en `js/preguntas.js`, estilos en el
+  bloque «Preguntas y avisos» de `css/styles.css`.
+- **Cómo se escriben**: el título nombra lo que se toca («¿Quitar el Grupo 1 de AMI?»), el texto dice qué pasa después y el
+  botón dice la acción («Quitar grupo»), nunca «Aceptar». El otro botón es «No, dejar como está» («Todavía no» cuando se
+  puede hacer más tarde).
+- **Tono**: `r` rojo = quitar, o algo que afecta a todos; `g` verde = aprobar o listo; `b` = lo demás (toma el color del tema).
+  Cada ícono se mueve una sola vez y con «menos movimiento» sale quieto.
+- **Mascota**: en las tres etapas de Navidad se asoma detrás de la tarjeta y la mira (`NavidadCompanero.asomar()`; en
+  Pre-Navidad, dentro de su hielo). Llega un instante después de la tarjeta para no retrasarla en teléfonos lentos, y
+  mientras tanto la del encabezado se esconde (`body.pq-vino`): nunca se ven dos.
+- **Es un `<dialog>` modal**: lo de atrás no se toca; Esc, «Atrás» de Android y tocar afuera responden que no y no cierran
+  la ventana de atrás. Los textos entran con `textContent`. Teléfonos sin `<dialog>`: salen las del navegador, como antes.
+- Detalles que hay que conservar: los primeros 350 ms no se aceptan toques (el segundo golpe de un toque doble caería sobre
+  el botón); solo hay una a la vez, y un aviso que llega con una pregunta abierta espera su turno; si algo le quita la clase
+  `open` (al cerrarse la sesión) se cierra de verdad, porque escondida seguiría bloqueando la pantalla; con el teclado del
+  teléfono abierto se centra en lo que queda a la vista.
+- **Programación en vivo**: mientras se contesta «¿Quitar el grupo?» puede llegar un cambio de otra persona. Se vuelve a
+  buscar ese mismo grupo; si ya no está igual, se dice y no se quita otro. «Vaciar» y «Copiar de…» comparan con
+  `progSigueIgual`. Las ventanitas del navegador congelaban la app y la tarjeta no: cualquier pregunta nueva sobre algo que
+  se actualiza solo debe revisarlo otra vez después del `await`.
 
 ---
 
