@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="INNOVA">
 <meta name="description" content="Registro de Planilla — INNOVA Servicios técnicos y comerciales">
-<meta name="version-app" content="2026-12-27.2"><!-- al publicar: la misma que version.json (js/version.js) -->
+<meta name="version-app" content="2026-12-27.3"><!-- al publicar: la misma que version.json (js/version.js) -->
 <title>Registro de Planilla — INNOVA</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -4860,13 +4860,14 @@ window.cargarPerfilEmpleado=async()=>{
           ${rangoVac}
           ${r.nota?`<div class="rg-it-a">${escHtml(r.nota)}</div>`:''}
           ${r.motivoRechazoEspecial?`<div class="rg-it-nota r"><b>Motivo rechazo:</b> ${escHtml(r.motivoRechazoEspecial)}</div>`:''}
-          ${isAdmin()&&pendEspecial?`<div class="rg-it-acc">
-            ${r.tipoDia==='permiso'
+          ${isAdmin()&&r.tipoDia!=='asueto'?`<div class="rg-it-acc">
+            ${!pendEspecial?'':(r.tipoDia==='permiso'
               ?`<button class="btn btn-g btn-xs" onclick="abrirAprobarPermiso('${uid}','${escJs(r.key)}','${escJs(nombreDe(uid,r.userName))}','${escJs(r.fecha)}',cargarPerfilEmpleado)">✓ Aprobar</button>`
               :r.tipoDia==='vacaciones'
               ?`<button class="btn btn-g btn-xs" onclick="aprobarVacaciones('${uid}','${escJs(r.key)}')">✓ Aprobar vacaciones</button>`
-              :`<button class="btn btn-g btn-xs" onclick="aprobarEspecial('${uid}','${escJs(r.key)}')">✓ Aprobar</button>`}
-            <button class="btn btn-gh btn-xs" onclick="openRejEspecial('${uid}','${escJs(r.key)}')">Rechazar</button>
+              :`<button class="btn btn-g btn-xs" onclick="aprobarEspecial('${uid}','${escJs(r.key)}')">✓ Aprobar</button>`)+`
+            <button class="btn btn-gh btn-xs" onclick="openRejEspecial('${uid}','${escJs(r.key)}')">Rechazar</button>`}
+            <button class="btn btn-gh btn-xs" onclick="openDet('${uid}','${escJs(r.key)}',true)">✎ Corregir</button>
           </div>`:''}
         </div>
       </div>`;
@@ -4884,6 +4885,7 @@ window.cargarPerfilEmpleado=async()=>{
       isAdmin()&&pendiente?`<button class="btn btn-g btn-xs" onclick="aprobarHEyRefresh('${uid}','${escJs(r.key)}')">✓ Aprobar HE</button><button class="btn btn-gh btn-xs" onclick="openRej('${uid}','${escJs(r.key)}','he')">Rechazar HE</button>`:'',
       isAdmin()&&r.he&&eh==='aprobado'?`<button class="btn btn-gh btn-xs" onclick="aprobarHEyRefresh('${uid}','${escJs(r.key)}')">Ajustar horas</button>`:'',
       isAdmin()&&r.viatico&&ev!=='rechazado'?`<button class="btn btn-gh btn-xs" onclick="openRej('${uid}','${escJs(r.key)}','viatico')">Anular viático</button>`:'',
+      isAdmin()?`<button class="btn btn-gh btn-xs" onclick="openDet('${uid}','${escJs(r.key)}',true)">✎ Corregir</button>`:'',
       !isAdmin()?`<button class="btn btn-gh btn-xs" onclick="openObs('${uid}','${escJs(r.key)}','${escJs(nombreDe(uid,r.userName))}','${escJs(r.fecha)}')">Observación</button>`:''
     ].join('');
     return `<div class="rg-it${pendiente?' pend':''}"${idDia(r.fecha)}>
