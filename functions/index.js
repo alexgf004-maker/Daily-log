@@ -14,6 +14,9 @@
  *     (botón "Avisar al equipo" en Programar), probarAviso (botón en el perfil),
  *     avisoCierreMes (pendientes antes del cierre de mes) y probarAvisoCierre (botón del admin).
  *
+ * Al cambiar un PIN se cierran las demás sesiones de esa persona: `sesiones/{uid}` = { desde, salvo } (segundos). Una sesión
+ * vale si empezó en `desde` o después, o si es la que hizo el cambio (`salvo`). Lo exigen las reglas de la base y quienLlama.
+ *
  * Los PIN viven en `pins/{uid}` = { hash, salt, actualizado, largo, anteriores } (sha256(salt + pin)). Las
  * reglas de la base deben negar `pins`, `pins_viejos` y `seguridad_intentos` a la app.
  * Los PIN viejos estaban en `users/{uid}/pin` como sha256('INNOVA_SALT_2025_' + pin)
@@ -115,7 +118,8 @@ async function pinGuardado(uid, usuario) {
 }
 // Guarda el PIN en la rama protegida y lo borra de la ficha del usuario. Los últimos 3 que tuvo quedan (cifrados
 // igual) solo para poder decirle «ese es tu PIN anterior». por: 'persona' (lo cambió ella) u 'oficina'.
-async function guardarPin(uid, pin, por) {
+// Si de verdad cambió, se cierran las demás sesiones: menos `sigue` ({ sesion, telefono }), que es desde donde se cambió.
+async function guardarPin(uid, pin, por, sigue = {}) {
   const salt = nuevaSal(), ahora = Date.now();
   const antes = (await rtdb().ref(`pins/${uid}`).once('value')).val();
   const igual = antes && antes.hash && iguales(sha256((antes.salt || '') + pin), antes.hash);   // le ponen el mismo: no es un cambio
@@ -124,7 +128,16 @@ async function guardarPin(uid, pin, por) {
     [`pins/${uid}`]: { hash: sha256(salt + pin), salt, actualizado: ahora, largo: pin.length, ...(anteriores.length ? { anteriores } : {}) },
     [`users/${uid}/pin`]: null,
     [`pins_viejos/${uid}`]: null,
+    // 5 s de margen: el reloj de este servidor y el del que da el acceso no son el mismo
+    ...(por && !igual ? { [`sesiones/${uid}`]: { desde: Math.floor(ahora / 1000) - 5, ...(sigue.sesion ? { salvo: sigue.sesion } : {}) } } : {}),
   });
+  if (por && !igual) await soltarAvisos(uid, sigue.telefono).catch(e => console.warn('avisos de las otras sesiones:', e.message));
+}
+// Los teléfonos cuya sesión se cerró dejan de recibir los avisos de esa persona (al entrar otra vez se anotan solos)
+async function soltarAvisos(uid, menos) {
+  const toks = (await rtdb().ref(`avisos_tokens/${uid}`).once('value')).val() || {}, quitar = {};
+  for (const id of Object.keys(toks)) if (id !== menos) quitar[id] = null;
+  if (Object.keys(quitar).length) await rtdb().ref(`avisos_tokens/${uid}`).update(quitar);
 }
 
 // Lo que se le pide a un PIN según el puesto (de 6 a 8 números en la oficina, de 4 a 8 los técnicos, y que no sea de los fáciles)
@@ -177,9 +190,12 @@ async function apartarUsuario(username) {
 
 async function quienLlama(req) {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Inicia sesión de nuevo.');
-  const u = (await rtdb().ref(`users/${req.auth.uid}`).once('value')).val();
+  const [ficha, cierre] = await Promise.all([rtdb().ref(`users/${req.auth.uid}`).once('value'), rtdb().ref(`sesiones/${req.auth.uid}`).once('value')]);
+  const u = ficha.val();
   if (!activo(u)) throw new HttpsError('permission-denied', 'Usuario sin acceso.');
-  return { uid: req.auth.uid, ...u };
+  const inicio = Number(req.auth.token.auth_time) || 0, c = cierre.val();
+  if (c && c.desde && inicio < c.desde && inicio !== c.salvo) throw new HttpsError('unauthenticated', 'Tu PIN cambió. Entra otra vez con el nuevo.');
+  return { ...u, uid: req.auth.uid, sesion: inicio };
 }
 
 // ── login ─────────────────────────────────────────
@@ -263,7 +279,7 @@ exports.cambiarPin = onCall(async req => {
     throw new HttpsError('permission-denied', 'El PIN actual es incorrecto.');
   }
   await limpiarFallos(clave);
-  await guardarPin(yo.uid, nuevo, 'persona');
+  await guardarPin(yo.uid, nuevo, 'persona', { sesion: yo.sesion, telefono: String(req.data?.telefono || '') });
   return { ok: true };
 });
 
@@ -310,7 +326,7 @@ exports.guardarUsuario = onCall(async req => {
       await ref.set({ ...datos, activo: true, creadoEn: Date.now() });   // desde cuándo está: no se le anotan asuetos anteriores
     }
     // Con un PIN nuevo puesto por el admin, la persona entra ya (sin esperar los 15 min si se había bloqueado)
-    if (pin) { await guardarPin(id, pin, 'oficina'); await limpiarFallos('u_' + claveSegura(username)); }
+    if (pin) { await guardarPin(id, pin, 'oficina', id === yo.uid ? { sesion: yo.sesion, telefono: String(d.telefono || '') } : {}); await limpiarFallos('u_' + claveSegura(username)); }
     return { uid: id };
   } finally { await soltar(); }
 });
