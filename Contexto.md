@@ -136,6 +136,7 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /js/verificacion.js    → App Check con mala señal: reintentar y no esperar sin límite
 /js/pin.js             → PIN demasiado fáciles (la misma regla que functions/pin.js)
 /js/espera.js          → lo que se ve mientras algo tarda: ventanita con avance (Excel) y ruedita tranquila (listas)
+/js/campos.js          → fechas y listas con el estilo de la app: el calendario o la lista se abre debajo de su campo
 /js/preguntas.js       → las preguntas («¿Quitar el grupo?») y los avisos con «Entendido»: una tarjeta con ícono animado
 /js/version.js         → «Hay una versión nueva»: compara version.json con la versión de la página y ofrece actualizar
 /version.json          → la versión publicada (se cambia en cada publicación, junto con el <meta name="version-app"> de index.html)
@@ -1404,6 +1405,24 @@ Elegida entre tres opciones (B, «La tarjeta»). Sustituye a todas las ventanita
   recorrido de la primera vez solo regresa un paso, y mientras un aviso espera sus segundos no se cierra.
 - Las vistas que se muestran con `show()/hide()` (detalle de asistencia, perfil de una persona, gráficas de una persona) se
   enteran por `seVe()`: si se agrega otra, hay que llamarlo al abrirla y al cerrarla.
+
+### Repaso de estilo: fechas, listas, avisos e íconos (28 dic 2026)
+
+- **Fechas y listas** (`js/campos.js`, opción A elegida por David): en vez del calendario o la lista de cada teléfono, un
+  botón con la fecha en palabras y, debajo, el calendario o las tarjetas. Uso: `<input type="date" data-cal>` (con
+  `data-min="hoy"` o `"#otroCampo"`, `data-max`, `data-dia="6"` para solo sábados) y `<select data-lista="sede|personas">`
+  («personas» lleva buscador sin tildes). El `<input>`/`<select>` sigue ahí, escondido, y guarda el valor: el código lo lee,
+  le pone `.value` y escucha `input`/`change` como siempre. `vestirCampos()` se llama al pintar cada pantalla; si algo se
+  pinta después, hay que volver a llamarlo. Los errores pintan el botón (`partesCampo`).
+- Siguen con el calendario del teléfono los campos transparentes encima de un botón: «Otra» de Nuevo registro, la fecha de
+  Programación, «Por día» de Asistencia, corregir un registro y «Otra fecha» del horario propio.
+- **Personal libre** (opción A): hoja con buscador y renglones `filaPersona` (los mismos de la lista de empleados). El
+  recorrido no cambió: tocar a la persona y después el grupo, o «+ Persona» para agregar directo.
+- **Sin emojis en la interfaz**: `icoTx('pin'|'nota'|…)` pone el ícono de línea. Quedan solo en los mensajes de temporada y
+  en la imagen para compartir.
+- **Avisos del día** en Nuevo registro (mes cerrado, suspendido, vacaciones, asueto): `avisoDia(tono,ico,titulo,texto)`.
+- **Observaciones**: la misma `tarjetaObs` en Inicio (las 2 más nuevas y «Ver las N») y en su pestaña.
+- El detalle del día usa `.det-acts` y no `.he-acts`, porque `errorGeneral` se pega al primer `.he-acts` que encuentra.
 
 ## 7. Carencias conocidas / deuda técnica (buenos objetivos de auditoría)
 
