@@ -6206,7 +6206,7 @@ window.corGuardar=async()=>{
     const en=Date.now(), cambios=c.lista.map(({q,a,n})=>({q,a,n}));
     if(!await enviarCambio(update(ref(db,`registros/${uid}/${key}`),{...c.upd,[`correcciones/${en}`]:{en,por:me.id,nombre:me.nombre||'',cambios,...(motivo?{motivo}:{})}}))) return;
     if(!esNormal(r)) refrescarAusentesProg();
-    showToastEmp('✓ Registro corregido');
+    if(!cambiosEnCamino) showToastEmp('✓ Registro corregido');   // con poca señal ya se está avisando que va en camino
     await refrescarVista();
     if(corEstado===e&&$('moDet').classList.contains('open')){ await openDet(uid,key,true); raiz.scrollTop=0; }
   }catch(x){ if(corEstado===e) errorGeneral(raiz,'No se guardó. '+motivoErrorProg(x)); }
@@ -6226,7 +6226,7 @@ window.corBorrar=async()=>{
   if(!await enviarCambio(update(ref(db),upd))) return;
   if(corEstado===e) closeModal('moDet');
   if(!esNormal(r)) refrescarAusentesProg();
-  showToastEmp(vac?'✓ Vacaciones borradas':'✓ Registro borrado');
+  if(!cambiosEnCamino) showToastEmp(vac?'✓ Vacaciones borradas':'✓ Registro borrado');
   await refrescarVista();
 };
 
