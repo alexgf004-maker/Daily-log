@@ -316,7 +316,8 @@ de `.validate`** o la base lo rechaza.
   una publicación más para quien tenga la página anterior abierta. La pestaña elegida se recuerda en `localStorage.asistModo`.
 - **Corregir y borrar registros: solo el admin** (opción B «Tocar el dato», aprobada, dic 2026; `corPintar`/`corGuardar`/
   `corBorrar` en index.html, cálculo en `js/corregir.js`, estilos `.cor-*`). En el detalle, cada dato con lápiz se corrige ahí
-  mismo; lo viejo se ve tachado y nada se escribe hasta «Guardar». Las horas extra NO se escriben a mano: salen de la fecha y
+  mismo; lo viejo se ve tachado y nada se escribe hasta «Guardar». Se abre con el lapicito (`.rg-cor`) de cada día en Registros › persona; solo ícono y sin hacer más alto el cuadro (lo pidió el usuario)
+  (también tocando el registro en Pendientes). Las horas extra NO se escriben a mano: salen de la fecha y
   las horas, igual que al registrar; si cambian, vuelven a «por aprobar» (si quedan iguales, lo aprobado se conserva).
   - Queda en `registros/{uid}/{key}/correcciones/{ms}` = { en, por, nombre, motivo?, cambios:[{q,a,n}] } (varias si se corrige
     varias veces); se ve en el detalle, también al técnico, y le sale en la campanita (no manda aviso al celular).

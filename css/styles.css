@@ -2133,3 +2133,9 @@ button.cor-f{cursor:pointer}
 .nv-ic.b{background:#2563eb}.nv-tx em.b{color:#1d4ed8}.nv-it:disabled{cursor:default;opacity:1;color:inherit}
 @media(max-width:359px){.cor-2{grid-template-columns:1fr}.cor-ba div span{display:none}.he-acts.cor-ba{gap:4px;padding:8px 8px 8px 13px}.cor-ba div b{font-size:13px;white-space:nowrap}.cor-ba button{padding:0 14px}.cor-ba .cor-no{font-size:12.5px;padding:0 5px}}
 @media(prefers-reduced-motion:reduce){.cor-ab.entra{animation:none}}
+/* Lapicito de cada día en Registros › persona: va suelto debajo de la fecha, así nunca agranda el cuadro */
+.rg-it-d{position:relative}
+.rg-cor{position:absolute;top:33px;left:50%;width:30px;height:22px;margin-left:-15px;padding:0;border:none;border-radius:8px;background:none;color:#2563eb;display:grid;place-items:center;cursor:pointer}
+.rg-cor:after{content:"";position:absolute;inset:-4px -8px -6px}
+.rg-cor svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rg-cor:active{background:#eff6ff}@media(hover:hover){.rg-cor:hover{background:#eff6ff}}
