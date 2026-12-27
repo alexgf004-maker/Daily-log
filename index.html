@@ -948,7 +948,7 @@ import { adornoNV, escenaMarcajeNV, pintarGuirnaldaNV, etiquetaRegaloNV } from "
 import { escenaVentanaNV } from "./js/navidad-guardado.js?v=2";
 import { adornoSantaNV, escenaSantaNV } from "./js/navidad-casa-marcaje.js?v=3";
 import { escenaMascotaCasaNV } from "./js/navidad-casa-mascota.js?v=1";
-import { vistaComportamiento } from "./js/comportamiento.js?v=1";
+import { vistaComportamiento, comparar } from "./js/comportamiento.js?v=1";
 import { configurarAvisos, estadoAvisos, activarAvisos, refrescarAvisos, quitarAvisosDeEsteTelefono, apagarAvisos, probarAviso, esIOS } from "./js/avisos.js";
 import { iniciarMusica, subirMusica, activarMusica, quitarMusica, esperarMusica, MAX_BYTES as MUSICA_MAX } from "./js/musica.js";
 import { obtenerCampanias, obtenerVehiculos, sembrarCatalogos, guardarCampania, eliminarCampania, guardarVehiculo, eliminarVehiculo, obtenerProgramacion, guardarProgramacion, obtenerFechasProgramadas, detectarConflictos, grupoDeEmpleado, ESTADOS_VEHICULO, CAMPANIAS_SEED } from "./js/programacion.js";
@@ -6650,8 +6650,8 @@ function agClase(d){
   if(d.salida?.estado==='salida_temprana'&&!d.salida.justificado) return 'temp';
   return 'ok';
 }
-function agDatos(){
-  const {filas}=asistCache;
+function agDatos(C=asistCache){
+  const {filas}=C;
   const fechas=new Set(), porDiaE={}, porDiaS={}, sem={}, lleg=[];
   const k={ent:0,tarde:0,minTarde:0,sal:0,temp:0,minTemp:0,falta:0};
   const prom=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
@@ -6686,7 +6686,7 @@ function agDatos(){
         if(it.cs==='temp'){ const m=d.salida.minDiff||Math.max(0,-dif); k.temp++; temp++; sm.s++; pm.s++; k.minTemp+=m; minS+=m; }
       }
     });
-    return {uid:f.uid, nombre:f.nombre, dias, dl, ds, pl:prom(dl), ps:prom(ds), tarde, temp, minT, minS, noMarco:f.noMarco, olvidoMarca:f.olvidoMarca||0, sem:psem, cE, cS};
+    return {uid:f.uid, nombre:f.nombre, sede:SEDES[f.sedeFija]?.corto||'', dias, dl, ds, pl:prom(dl), ps:prom(ds), tarde, temp, minT, minS, noMarco:f.noMarco, olvidoMarca:f.olvidoMarca||0, sem:psem, cE, cS};
   });
   return {fechas:[...fechas].sort(), porDiaE, porDiaS, sem, lleg, k, personas, prom};
 }
@@ -6700,8 +6700,19 @@ window.agVer=(uid)=>{
 };
 window.agVerFoco=(m)=>{ agFoco=m; pintarAsistGraf(); };
 // La dona y las barras viven en js/comportamiento.js. Solo se animan al entrar o cambiar de vista, no al desplegar la lista
-let agTodos=false, agVisto='';
+let agTodos=false, agVisto='', agOrden='n';
+window.agOrdenar=o=>{ agOrden=o; pintarAsistGraf(); };
 window.agVerTodos=()=>{ agTodos=!agTodos; pintarAsistGraf(); if(!agTodos) document.querySelector('.cp-quien')?.scrollIntoView({block:'nearest'}); };
+// El mes anterior, para comparar: se lee solo al abrir esta pestaña y se guarda 10 minutos. undefined = cargando, null = falló
+const agAntes=new Map();
+function agMesAntes(mes){
+  const g=agAntes.get(mes); if(g&&Date.now()-g.ts<6e5) return g.D;
+  const nuevo={ts:Date.now()}, listo=D=>{ nuevo.D=D; if(D===null) nuevo.ts=0; if(asistCache?.mes===mes&&asistModo==='graf') agPintarComp(); }; agAntes.set(mes,nuevo);
+  (async()=>{ const ant=mesSumar(mes,-1), [emps,sab,asu]=await Promise.all([empleadosParaAsistencia(),obtenerSabadosLaborales(db,{ref,get},ant),getAllAsuetos(parseInt(ant.slice(0,4)))]);
+    return agDatos({filas:await resumenMesTodos(ant,emps,uid=>marcajesEmpleadoMes(uid,ant),uid=>regsEmpleadoMes(uid,ant),sab,today(),asu)}); })().then(listo,e=>{ console.warn('[comportamiento]',e); listo(null); });
+}
+const agComp=(D,antes)=>comparar(D,antes,{uid:agSel,foco:agFoco,mes:asistCache.mes,mesAntes:mesSumar(asistCache.mes,-1),corta:asistCache.mes===mesActualStr()});
+function agPintarComp(){ const e=document.querySelector('#asistGraf .cp-comp'); if(e) e.outerHTML=agComp(agDatos(),agAntes.get(asistCache.mes)?.D); }
 function pintarAsistGraf(){
   const cont=$('asistGraf'); if(!cont||!asistCache) return;
   const D=agDatos();
@@ -6711,7 +6722,7 @@ function pintarAsistGraf(){
   if(!D.personas.some(x=>x.uid===agSel)) agSel=null;
   document.querySelector('.ag-tip')?.classList.remove('on');
   const v=[asistCache.mes,agSel,agFoco].join(), entra=v!==agVisto||!cont.querySelector('.cp'); agVisto=v;
-  cont.innerHTML=vistaComportamiento(D,{uid:agSel,foco:agFoco,todos:agTodos,entra});
+  cont.innerHTML=vistaComportamiento(D,{uid:agSel,foco:agFoco,todos:agTodos,orden:agOrden,entra,comp:agComp(D,agMesAntes(asistCache.mes))});
   agTipInit();
 }
 

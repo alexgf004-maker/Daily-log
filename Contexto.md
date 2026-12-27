@@ -291,11 +291,17 @@ de `.validate`** o la base lo rechaza.
   sigue mostrándose en el detalle y en el Excel exportado con el badge "Justificado", en
   vez de ocultarse — es trazabilidad, no borrado.
 - **Asistencia · Comportamiento** (pestaña junto a "Por colaborador"): gráficas del mes
-  hechas solo con `asistCache` (no hace lecturas extra a Firebase). **Una dona arriba y lo demás en barras**
-  (`js/comportamiento.js`, 27 dic 2026), con Entradas/Salidas (`agFoco`):
-  - Grupo: dona a tiempo/tarde, barras por día de la semana, barras por persona (al tocar, sus gráficas), barras día por
-    día (al tocar, quiénes) y la lista de quienes no fallaron. Entre las dos listas salen todas las personas.
-  - Persona (`agSel`): dona, por día de la semana, minutos tarde cada día y la lista de esos días con su hora.
+  hechas con `asistCache`; lo único que lee aparte es el mes anterior, al abrir la pestaña (`agMesAntes`, 10 min en
+  memoria). **Una dona arriba y lo demás en barras**
+  (`js/comportamiento.js`, 27 dic 2026), con tres botones que ya
+  dicen el total: llegó tarde / salió antes / sin marcar (`agFoco`: ent, sal, sin). «Sin marcar» = `noMarco`+`olvidoMarca`,
+  igual que en «Por colaborador».
+  - Grupo: dona, comparación con el mes anterior, barras por persona (ordenadas por veces o por tiempo, `agOrden`; al
+    tocar, sus gráficas), por día de la semana, por sede fija, día por día (al tocar, quiénes) y quienes no fallaron.
+    Entre las dos listas salen todas las personas.
+  - Persona (`agSel`): hora promedio de llegada, dona, comparación, sus días con la hora, minutos por día y día de la semana.
+  - Con el mes en curso, los dos meses se cuentan hasta el mismo día, para no comparar medio mes contra uno entero. Las
+    sedes van en proporción (de cada 100), para que no salga peor la que solo tiene más gente.
   Se eligió así («prefiero de barras o mezclados»): antes se probaron calendario de colores, puntos contra las 7:00 y
   otras formas, y no se entendían solas. No usar gráficas que haya que explicar.
   Usa los mismos colores del calendario de Asistencia (verde a tiempo, rojo tarde, ámbar
