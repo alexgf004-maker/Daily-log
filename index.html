@@ -6715,6 +6715,18 @@ function pintarAsistGraf(){
   agTipInit();
 }
 
+// El mes de una persona en palabras (lo usa el Excel)
+function agFrase(p){
+  const pl=p.pl, nE=p.dl.length;
+  return [
+    pl===null?'No tiene entradas marcadas este mes.':`Llega en promedio a las <b>${agHora(420+pl)}</b> (${agDifTxt(pl,'antes de la hora','tarde')}).`,
+    nE?`Llegó tarde <b>${p.tarde} de ${nE}</b> días${p.minT?` (${hmAsist(p.minT)} en total)`:''}.`:'',
+    p.ds.length?(p.temp?`Salió antes de su hora <b>${p.temp}</b> ${p.temp===1?'vez':'veces'}${p.minS?` (${hmAsist(p.minS)})`:''}.`:'Nunca salió antes de su hora.'):'',
+    p.noMarco?`No marcó <b>${p.noMarco}</b> ${p.noMarco===1?'día':'días'}.`:'',
+    p.olvidoMarca?`Olvidó marcar la entrada o la salida <b>${p.olvidoMarca}</b> ${p.olvidoMarca===1?'vez':'veces'}.`:''
+  ].filter(Boolean).join(' ');
+}
+
 // Tooltip único: hover en PC, toque en el celular
 function agTipInit(){
   if(window.__agTip) return; window.__agTip=true;
