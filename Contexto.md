@@ -1347,6 +1347,15 @@ Elegida entre tres opciones (B, «La tarjeta»). Sustituye a todas las ventanita
 
 ---
 
+### Gráficas de asistencia: las mismas, más claras (27 dic 2026)
+
+- Se probaron tres formas nuevas (resumen, calendario y puntos contra las 7:00) y **no gustaron: se entendían menos que las de
+  siempre**. No se cambia la forma de las gráficas; solo se pulen.
+- Lo que está bien va en verde claro y lo que hay que mirar en color fuerte: con el verde fuerte (9 de cada 10 marcas) el rojo
+  se perdía. Los puntos de las gráficas de una persona siguen en verde fuerte (son pocos y van sobre fondo claro).
+- «¿Quién llega tarde más seguido?» muestra 10 y un botón para ver a todos, con el tiempo sumado bajo los días. Los nombres
+  bajan a otra línea en vez de cortarse. «Día por día» dice arriba de cada barra cuántos fueron.
+
 ## 7. Carencias conocidas / deuda técnica (buenos objetivos de auditoría)
 
 1. *(Resuelto)* Reglas de la base por rol en `database.rules.json` (se publican solas con

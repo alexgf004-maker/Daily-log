@@ -61,7 +61,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=94" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=95" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -85,7 +85,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=94&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=95&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -6695,6 +6695,8 @@ function agDatos(){
 }
 
 let agSel=null;    // uid elegido; null = todo el grupo
+let agTodos=false; // «¿Quién llega tarde?»: los primeros 10 o todos
+window.agVerTodos=()=>{ agTodos=!agTodos; pintarAsistGraf(); };
 let agFoco='ent';  // en la vista de grupo: entradas o salidas
 window.agVer=(uid)=>{
   agSel=uid||null; pintarAsistGraf();
@@ -6745,15 +6747,16 @@ function agRanking(D){
                 :[['temp','c-temp','salió antes'],['sin','c-falta','sin marcar'],['ok','c-ok','a su hora'],['aus','c-aus','ausencia justificada'],['asu','c-asu','asueto']];
   const malo=ent?'tarde':'temp';
   const lista=[...D.personas].sort((a,b)=>{ const A=ent?a.cE:a.cS, B=ent?b.cE:b.cS; return B[malo]-A[malo]||B.sin-A.sin||a.nombre.localeCompare(b.nombre); });
-  return lista.map(p=>{
+  const ver=agTodos||lista.length<=12?lista:lista.slice(0,10);
+  return ver.map(p=>{
     const c=ent?p.cE:p.cS, tot=SEGS.reduce((a,[s])=>a+c[s],0)||1;
     const min=ent?p.minT:p.minS;
     return `<div class="ag-rk">
       <button class="ag-mn" onclick="agVer('${p.uid}')">${agEsc(agCorto(p.nombre))}</button>
       <div class="ag-rb" onclick="agVer('${p.uid}')"${agTip(p.nombre,...SEGS.filter(([s])=>c[s]).map(([s,,l])=>`${c[s]} ${c[s]===1?'día':'días'} ${l}`),min?`${hmAsist(min)} ${ent?'tarde':'antes'} en total`:'')}>${SEGS.map(([s,cl])=>c[s]?`<i class="${cl}" style="flex:${c[s]}"></i>`:'').join('')}</div>
-      <span class="ag-rv"><b>${c[malo]}</b> de ${tot}</span>
+      <span class="ag-rv"><span><b>${c[malo]}</b> de ${tot}</span>${min?`<small>${hmAsist(min)}</small>`:''}</span>
     </div>`;
-  }).join('');
+  }).join('')+(lista.length>12?`<button class="ag-todos" onclick="agVerTodos()">${agTodos?'Ver solo a los primeros 10':`Ver a las ${lista.length} personas`}</button>`:'');
 }
 function agDiaGrupo(D){
   const ent=agFoco==='ent', pd=ent?D.porDiaE:D.porDiaS, f=D.fechas;
@@ -6764,7 +6767,8 @@ function agDiaGrupo(D){
   const cols=f.map(fe=>{ const p=pd[fe];
     const tip=agTip(agFecha(fe),p.ok?`${p.ok} ${ent?'a tiempo':'a su hora'}`:'',p[malo]?`${p[malo]} ${ent?'llegaron tarde':'salieron antes'}`:'',p.sin?`${p.sin} sin marcar`:'',p.aus?`${p.aus} con ausencia justificada`:'',p.asu?`${p.asu} de asueto`:'');
     return `<div class="ag-col"${tip}>${SEG.map(([s,cl])=>p[s]?`<i class="${cl}" style="height:${p[s]/max*100}%"></i>`:'').join('')}</div>`; }).join('');
-  return {cols, peor};
+  const nums=`<div class="ag-xl ag-nl" style="--n:${f.length}">${f.map(fe=>`<i class="lun">${pd[fe][malo]||''}</i>`).join('')}</div>`;
+  return {cols:nums, barras:cols, peor};
 }
 function agMapa(D){
   const f=D.fechas;
@@ -6779,7 +6783,7 @@ function agMapa(D){
   return cab+filas;
 }
 function agVistaGrupo(D){
-  const ent=agFoco==='ent', {cols,peor}=agDiaGrupo(D);
+  const ent=agFoco==='ent', {cols,barras,peor}=agDiaGrupo(D);
   const k={...D.k, pl:D.prom(D.lleg)};
   return `${agKpis(k)}
     <div class="ag-card">
@@ -6790,8 +6794,8 @@ function agVistaGrupo(D){
     </div>
     <div class="ag-card">
       <div class="ag-h"><div><div class="ag-t">${ent?'Entradas del grupo, día por día':'Salidas del grupo, día por día'}</div>
-        <div class="ag-s">${peor.fe?`El día con más ${ent?'llegadas tarde':'salidas antes'} fue el <b>${agFecha(peor.fe)}</b> (${peor.v} ${peor.v===1?'persona':'personas'}).`:`Nadie ${ent?'llegó tarde':'salió antes'} este mes.`}</div></div>${agFocoSeg()}</div>
-      <div class="ag-cols" style="--n:${D.fechas.length}">${cols}</div>${agEjeX(D.fechas)}
+        <div class="ag-s">${peor.fe?`El día con más ${ent?'llegadas tarde':'salidas antes'} fue el <b>${agFecha(peor.fe)}</b> (${peor.v} ${peor.v===1?'persona':'personas'}). Arriba de cada barra, cuántos fueron.`:`Nadie ${ent?'llegó tarde':'salió antes'} este mes.`}</div></div>${agFocoSeg()}</div>
+      ${cols}<div class="ag-cols" style="--n:${D.fechas.length}">${barras}</div>${agEjeX(D.fechas)}
       <div class="ag-ley"><span><i class="c-ok"></i>${ent?'A tiempo':'A su hora'}</span>${ent?'<span><i class="c-tarde"></i>Llegó tarde</span>':'<span><i class="c-temp"></i>Salió antes</span>'}<span><i class="c-falta"></i>Sin marcar</span><span><i class="c-aus"></i>Ausencia justificada</span><span><i class="c-asu"></i>Asueto</span></div>
     </div>
     <div class="ag-grid ag-grid2">
