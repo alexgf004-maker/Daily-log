@@ -141,6 +141,7 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /version.json          → la versión publicada (se cambia en cada publicación, junto con el <meta name="version-app"> de index.html)
 /js/atras.js           → el botón «Atrás» del teléfono (y Esc): cierra lo último que se abrió en vez de sacar de la app
 /js/comportamiento.js → dibuja la pestaña Asistencia · Comportamiento (todos, una barra por persona) con lo que calcula `agDatos`
+/js/corregir.js        → corregir un registro (solo admin): qué se escribe, qué queda anotado y qué se borra; solo cálculo
 /js/asistencia-graficas.js → dibuja las gráficas del Excel de asistencia en un lienzo fuera de la pantalla
 /js/asistencia-excel.js    → arma ese Excel en segundo plano (Web Worker; si el navegador no puede, en la página)
 /js/lib/               → librerías de Excel (xlsx, exceljs), se cargan solo al exportar. Van en la propia app y no
@@ -313,6 +314,17 @@ de `.validate`** o la base lo rechaza.
   Mismos colores del calendario de Asistencia (verde a tiempo, rojo tarde, ámbar salió antes). Las marcas justificadas
   cuentan como a tiempo. Los estilos `.ag-*` y `.cp-*` que ya no se usan, y las funciones `contar` y `comparar`, se quedan
   una publicación más para quien tenga la página anterior abierta. La pestaña elegida se recuerda en `localStorage.asistModo`.
+- **Corregir y borrar registros: solo el admin** (opción B «Tocar el dato», aprobada, dic 2026; `corPintar`/`corGuardar`/
+  `corBorrar` en index.html, cálculo en `js/corregir.js`, estilos `.cor-*`). En el detalle, cada dato con lápiz se corrige ahí
+  mismo; lo viejo se ve tachado y nada se escribe hasta «Guardar». Las horas extra NO se escriben a mano: salen de la fecha y
+  las horas, igual que al registrar; si cambian, vuelven a «por aprobar» (si quedan iguales, lo aprobado se conserva).
+  - Queda en `registros/{uid}/{key}/correcciones/{ms}` = { en, por, nombre, motivo?, cambios:[{q,a,n}] } (varias si se corrige
+    varias veces); se ve en el detalle, también al técnico, y le sale en la campanita (no manda aviso al celular).
+  - Lo borrado se copia a `registros_borrados/{uid}/{key}` (con quién y cuándo; `aviso:true` = sale en su campanita). No hay
+    pantalla para recuperarlo: se haría desde la consola de Firebase. Unas vacaciones se borran completas (`paraBorrar`).
+  - El asueto que anota la app no se corrige aquí: se quita en Asuetos. En un mes cerrado pregunta antes.
+  - Reglas: en `registros` el asistente solo escribe días que no son de trabajo (`tipoDia` ≠ normal, p. ej. los asuetos que
+    anota la app al abrir el Dashboard); los de trabajo, solo el admin.
 - **Aviso de versión nueva** (`js/version.js`, 27 dic 2026): quien tiene la app abierta desde antes de publicar ve abajo una
   tarjetita con «Actualizar». **AL PUBLICAR cambiar `version.json` y el `<meta name="version-app">` de index.html**
   (fecha.número, iguales; lo revisa `tests/version.test.mjs`). Si se olvida, no falla nada: solo no sale el aviso.
@@ -1395,10 +1407,11 @@ Elegida entre tres opciones (B, «La tarjeta»). Sustituye a todas las ventanita
      una vez. En su ficha solo escribe `avisosVistosEn`, `tutoCampanitaV`, `tutoAsistenciaV` y `dispositivoId`
      (este solo si no tenía). Cada campo que escribe tiene su formato y tamaño (`.validate`), sin `<` en los textos
      cortos; no puede crear registros de tipo `asueto`, `bienestar` ni `injustificado`.
-   - Oficina (admin y asistente): lee todo y escribe `registros`, `marcajes`, `observaciones`,
+   - Oficina (admin y asistente): lee todo y escribe `registros` (los días de trabajo, solo el admin), `marcajes`, `observaciones`,
      `suspensiones`, `asuetos`, `programaciones` y el resto de `config`.
    - Solo admin: `users` y `config/mantenimiento|mantenimientoTransicion|cierreSesion|tema|musica|musicaDatos`.
    - `pins`, `pins_viejos`, `seguridad_intentos`: nadie desde la app (solo el servidor).
+   - `sesiones/{uid}`: la lee esa persona, la escribe solo el servidor. `registros_borrados`: solo admin (cada quien lee lo suyo).
    - Usuario inactivo = sin acceso aunque tenga sesión.
    Si una función nueva lee o escribe otra ruta, **hay que agregarla a las reglas** o fallará.
 2. *(Resuelto)* Login con Firebase Authentication vía servidor (ver §2 Seguridad).

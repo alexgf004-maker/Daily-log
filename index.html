@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="INNOVA">
 <meta name="description" content="Registro de Planilla — INNOVA Servicios técnicos y comerciales">
-<meta name="version-app" content="2026-12-27.1"><!-- al publicar: la misma que version.json (js/version.js) -->
+<meta name="version-app" content="2026-12-27.2"><!-- al publicar: la misma que version.json (js/version.js) -->
 <title>Registro de Planilla — INNOVA</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -62,7 +62,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=97" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=98" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -86,7 +86,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=97&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=98&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -952,6 +952,7 @@ import { escenaVentanaNV } from "./js/navidad-guardado.js?v=2";
 import { adornoSantaNV, escenaSantaNV } from "./js/navidad-casa-marcaje.js?v=3";
 import { escenaMascotaCasaNV } from "./js/navidad-casa-mascota.js?v=1";
 import { vistaComportamiento } from "./js/comportamiento.js?v=2";
+import { corregir, valores, moverHora, esNormal, paraBorrar, hora as horaTx, largo as largoTx } from "./js/corregir.js?v=1";
 import { configurarAvisos, estadoAvisos, activarAvisos, refrescarAvisos, quitarAvisosDeEsteTelefono, apagarAvisos, probarAviso, esIOS } from "./js/avisos.js";
 import { iniciarMusica, subirMusica, activarMusica, quitarMusica, esperarMusica, MAX_BYTES as MUSICA_MAX } from "./js/musica.js";
 import { obtenerCampanias, obtenerVehiculos, sembrarCatalogos, guardarCampania, eliminarCampania, guardarVehiculo, eliminarVehiculo, obtenerProgramacion, guardarProgramacion, obtenerFechasProgramadas, detectarConflictos, grupoDeEmpleado, ESTADOS_VEHICULO, CAMPANIAS_SEED } from "./js/programacion.js";
@@ -1682,6 +1683,7 @@ function modalsHTML(){
       <div class="ds-grab"></div>
       <div id="moDetContent"></div>
       <div id="moDetActs" class="modal-acts"></div>
+      <div id="moDetCor"></div>
       <button class="btn btn-gh ds-cerrar" onclick="closeModal('moDet')">Cerrar</button>
     </div>
   </div>
@@ -5395,8 +5397,9 @@ window.exportarMesCompleto=async()=>{
 // users/{uid}/avisosVistosEn para que no se repita en otro celular.
 let novedades=[], novedadesCargadasEn=0;
 const NV_ESP={vacaciones:['Vacaciones aprobadas','Vacaciones rechazadas'],incapacidad:['Incapacidad aprobada','Incapacidad rechazada'],permiso:['Permiso aprobado','Permiso rechazado'],bienestar:['Día de bienestar aprobado','Día de bienestar rechazado'],injustificado:['Permiso injustificado revisado','Permiso injustificado rechazado']};
-function armarNovedades(regs){
+function armarNovedades(regs,borrados){
   const out=[];
+  Object.values(borrados||{}).forEach(r=>{ if(r&&r.aviso&&r.fecha&&r.borradoEn) out.push({key:'',ts:r.borradoEn,c:'r',ic:'✕',t:r.tipoDia==='vacaciones'?'La oficina borró tus vacaciones':'La oficina borró un registro tuyo',s:r.vacIni&&r.vacFin&&r.vacIni!==r.vacFin?`${fechaCortaFx(r.vacIni)} al ${fechaCortaFx(r.vacFin)}`:fechaCortaFx(r.fecha)}); });
   Object.entries(regs||{}).forEach(([key,r])=>{
     if(!r||!r.fecha) return;
     const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
@@ -5406,6 +5409,7 @@ function armarNovedades(regs){
       else if(r.heAjustada) out.push({key,ts:r.revisadoHEEn,c:'a',ic:'✓',t:'Horas extra ajustadas',s:`${f} · aprobadas ${fmtMin(r.minHEAprobado||0)} de ${fmtMin(r.minHE||0)}`,m:r.notaAjusteHE});
       else out.push({key,ts:r.revisadoHEEn,c:'g',ic:'✓',t:'Horas extra aprobadas',s:`${f} · ${fmtMin(minHEde(r))}`});
     }
+    Object.values(r.correcciones||{}).forEach(c=>{ if(c&&c.en) out.push({key,ts:c.en,c:'b',ic:'✎',t:'La oficina corrigió tu registro',s:`${f} · ${escHtml((c.cambios||[]).map(x=>x.q==='Actividades'||x.q==='Nota'?x.q:`${x.q}: ${x.n}`).join(' · '))}`,m:c.motivo}); });
     if(r.viatico&&r.revisadoViaticEn&&r.estadoViatico==='rechazado')
       out.push({key,ts:r.revisadoViaticEn,c:'r',ic:'✕',t:'Viático anulado',s:f,m:r.motivoRechazoViatico});
     if(r.tipoDia&&r.tipoDia!=='normal'&&r.revisadoEspEn&&(r.estadoEspecial==='aprobado'||r.estadoEspecial==='rechazado')){
@@ -5426,8 +5430,8 @@ window.cargarNovedades=async(forzar)=>{
   if(!forzar&&Date.now()-novedadesCargadasEn<60000) return;
   novedadesCargadasEn=Date.now();
   try{
-    const snap=await get(ref(db,`registros/${me.id}`));
-    novedades=armarNovedades(snap.exists()?snap.val():{});
+    const [snap,bor]=await Promise.all([get(ref(db,`registros/${me.id}`)),get(ref(db,`registros_borrados/${me.id}`)).catch(()=>null)]);
+    novedades=armarNovedades(snap.exists()?snap.val():{},bor?.val());
   }catch(e){ return; }
   pintarCampanita();
 };
@@ -5442,10 +5446,10 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 window.abrirNovedades=()=>{
   cerrarNovedades();
   const vistos=nvVistosEn();
-  const fila=n=>`<button class="nv-it${n.ts>vistos?' nuevo':''}" onclick="nvAbrir('${n.key}')">
+  const fila=n=>`<button class="nv-it${n.ts>vistos?' nuevo':''}" ${n.key?`onclick="nvAbrir('${n.key}')"`:'disabled'}>
       <span class="nv-ic ${n.c}">${n.ic}</span>
-      <span class="nv-tx"><b>${n.t}</b><span>${n.s}</span>${n.m?`<em class="${n.c==='a'?'a':''}">${escHtml(n.m)}</em>`:''}</span>
-      <span class="nv-go">›</span></button>`;
+      <span class="nv-tx"><b>${n.t}</b><span>${n.s}</span>${n.m?`<em class="${n.c==='a'||n.c==='b'?n.c:''}">${escHtml(n.m)}</em>`:''}</span>
+      ${n.key?'<span class="nv-go">›</span>':''}</button>`;
   const nuevas=novedades.filter(n=>n.ts>vistos), antes=novedades.filter(n=>n.ts<=vistos);
   const cuerpo=novedades.length
     ?`${nuevas.map(fila).join('')}${antes.length?`${nuevas.length?'<div class="nv-sec">Antes</div>':''}${antes.map(fila).join('')}`:''}`
@@ -6039,7 +6043,8 @@ window.openDet=async(uid,key,fromAdmin)=>{
   const r=snap.val();
   const ev=r.estadoViatico||(r.viatico?'aprobado':'na');
   const eh=r.estadoHE||(r.he?'pendiente':'na');
-  const marc=await marcasDelDia(uid,r.fecha).catch(()=>null);
+  const seCorrige=isAdmin()&&r.tipoDia!=='asueto';   // el asueto lo anota la app sola: se quita en Asuetos
+  const [marc,asuetoDia]=await Promise.all([marcasDelDia(uid,r.fecha).catch(()=>null),seCorrige?esAsueto(r.fecha).catch(()=>null):null]);
   const esEsp=r.tipoDia&&r.tipoDia!=='normal';
   const etiq={asueto:'Asueto',vacaciones:'Vacaciones',incapacidad:'Incapacidad',permiso:'Permiso',bienestar:'Día de bienestar',injustificado:'Permiso injustificado'};
   let titulo=fmtLong(r.fecha).replace(',','');
@@ -6076,13 +6081,21 @@ window.openDet=async(uid,key,fromAdmin)=>{
       +(r.viatico&&r.motivoRechazoViatico?`<div class="ds-k">Motivo de anulación del viático</div><div class="ds-just r">${escHtml(r.motivoRechazoViatico)}</div>`:'');
   }
   const verNombre=fromAdmin===true||isAdmin();
-  $('moDetContent').innerHTML=`
+  corEstado=null; $('moDetCor').innerHTML=''; $('moDet').firstElementChild.classList.remove('cor-si'); quitarErrores($('moDet').firstElementChild);
+  if(seCorrige){
+    corEstado={uid,key,r,n:valores(r),abre:'',asueto:!!asuetoDia,nombre:nombreDe(uid,r.userName),remun:chips.includes('Remunerado')?'Remunerado':chips.includes('No remunerado')?'No remunerado':''};
+    const marcas=[horaMarc('Marcó entrada',marc?.entrada),horaMarc('salida',marc?.salida)].filter(Boolean).join(' · ');
+    $('moDetContent').innerHTML=`<div class="ds-emp">${escHtml(corEstado.nombre)}</div><div class="ds-t">${titulo}</div>
+      <div class="ds-s">${marcas?marcas+'<br>':''}Toca lo que quieras corregir</div>
+      <div id="corFilas"></div><div id="corExtra">${cuerpo.replace(/^<div class="ds-k">(Actividades|Nota)<\/div><div class="ds-box">[^]*?<\/div>/,'')}${esEsp?'':'<div id="moDetComp"></div>'}${notaCorreccion(r)}</div>`;
+    corPintar();
+  } else $('moDetContent').innerHTML=`
     ${verNombre?`<div class="ds-emp">${escHtml(nombreDe(uid,r.userName))}</div>`:''}
     <div class="ds-t">${titulo}</div>
     ${sub.length?`<div class="ds-s">${sub.join(' · ')}</div>`:'<div style="height:10px"></div>'}
     <div class="ds-chips">${chips}</div>
     ${cuerpo}
-    ${esOficina()&&!esEsp?'<div id="moDetComp"></div>':''}`;
+    ${esOficina()&&!esEsp?'<div id="moDetComp"></div>':''}${notaCorreccion(r)}`;
   if(esOficina()&&!esEsp) companerosDe(uid,r).then(l=>{ const el=$('moDetComp'); if(el&&l.length) el.innerHTML=`<div class="ds-k">Anduvo con · toca para ver lo que puso</div><div class="cmp-fila">${chipsCompaneros(l,r.fecha)}</div>`; });
   const puedeActuar=isAdmin();   // la asistente ve el detalle, pero no aprueba ni rechaza
   const U=escJs(uid), K=escJs(key);
@@ -6099,6 +6112,122 @@ window.openDet=async(uid,key,fromAdmin)=>{
       :''
   ):'';
   $('moDet').classList.add('open')
+};
+
+// ── Corregir o borrar un registro (solo admin; lo exigen también las reglas de la base) ──
+// Cada dato del detalle se toca y se corrige ahí mismo. Nada se escribe hasta «Guardar». Las horas extra se calculan solas
+// (js/corregir.js). Queda anotado quién, cuándo y qué decía antes en registros/{uid}/{key}/correcciones; lo borrado se
+// guarda en registros_borrados/{uid}/{key}. El técnico ve las dos cosas en su campanita.
+let corEstado=null;
+const COR_IC={
+  fecha:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', horario:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', he:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  viatico:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', actividades:'<path d="M4 5h16v11H9l-5 4z"/>', nota:'<path d="M4 5h16v11H9l-5 4z"/>', tipo:'<path d="M4 6h16v14H4zM4 10h16"/>',
+  lapiz:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>', basura:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/>'
+};
+const corIc=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${COR_IC[k]}</svg>`;
+function notaCorreccion(r){
+  return Object.values(r.correcciones||{}).filter(c=>c&&c.en).sort((a,b)=>b.en-a.en).map(c=>`<div class="cor-nota">${corIc('lapiz')}<div><b>La oficina corrigió este registro</b>${
+    (c.cambios||[]).map(x=>`<span>${escHtml(x.q)}: antes ${escHtml(x.a)}, ahora ${escHtml(x.n)}</span>`).join('')}<small>${c.motivo?`«${escHtml(c.motivo)}» · `:''}${escHtml(c.nombre||'')}, ${escHtml(fechaCortaFx(fechaDe(c.en)))} ${escHtml(horaCortaProg(c.en))}</small></div></div>`).join('');
+}
+const fechaDe=t=>{ const d=new Date(t); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const corCuenta=()=>corregir(corEstado.r,corEstado.n,corEstado.asueto);
+function corPintar(){
+  const {r,n,abre}=corEstado, v=valores(r), c=corCuenta(), hay=k=>c.lista.find(x=>x.q===k);
+  const era=(x,y)=>`<s>${escHtml(x)}</s>${escHtml(y)}`;
+  const fila=(k,rotulo,valor,cambio,toca=true)=>`<${toca?'button type="button"':'div'} class="cor-f${cambio?' x':''}" ${toca?`onclick="corAbrir('${k}')" aria-expanded="${abre===k}"`:''}><i>${corIc(k)}</i><span><small>${rotulo}</small><b data-cor="${k}">${valor}</b></span>${toca?corIc('lapiz'):''}</${toca?'button':'div'}>`;
+  const reloj=(k,rot)=>`<div><div class="he-k2">${rot}</div><div class="cor-st" id="${k==='horaEntrada'?'corEnt':'corSal'}"><button type="button" onclick="corMover('${k}',-1)" aria-label="${rot}: menos">−</button><label><b>${n[k]?horaTx(n[k]):'--:--'}</b><input type="time" value="${escHtml(n[k])}" aria-label="Hora de ${rot.toLowerCase()}" onclick="abrirCalendario(this)" onchange="corPon('${k}',this.value)"></label><button type="button" onclick="corMover('${k}',1)" aria-label="${rot}: más">+</button></div></div>`;
+  const fF=f=>sxFechaLarga(f);
+  let h='';
+  if(!esNormal(r)){
+    const est=r.estadoEspecial||'aprobado', vac=r.tipoDia==='vacaciones'&&r.vacIni&&r.vacFin;
+    h+=fila('tipo','Tipo de día',escHtml(AUS_TIPO_LABEL[r.tipoDia]||r.tipoDia)+` · ${est}`+(corEstado.remun?` · ${corEstado.remun.toLowerCase()}`:''),false,false);
+    h+=vac?fila('fecha','Fechas',`Del ${fmt(r.vacIni)} al ${fmt(r.vacFin)}`,false,false):fila('fecha','Fecha',hay('Fecha')?era(fechaCortaFx(v.fecha),fF(n.fecha)):fF(n.fecha),!!hay('Fecha'),r.tipoDia!=='vacaciones');
+  } else h+=fila('fecha','Fecha',hay('Fecha')?era(fechaCortaFx(v.fecha),fF(n.fecha)):fF(n.fecha),!!hay('Fecha'));
+  if(abre==='fecha') h+=`<div class="cor-ab"><div class="cor-dia" id="corFecha"><button type="button" onclick="corDia(-1)" aria-label="Un día antes">−</button><label><b>${fF(n.fecha)}</b><input type="date" value="${n.fecha}" ${esNormal(r)?`max="${today()}"`:''} aria-label="Fecha del registro" onclick="abrirCalendario(this)" onchange="corPon('fecha',this.value)"></label><button type="button" onclick="corDia(1)" aria-label="Un día después"${esNormal(r)&&n.fecha>=today()?' disabled':''}>+</button></div></div>`;
+  if(esNormal(r)){
+    const hh=k=>v[k]!==n[k]?era(v[k]?horaTx(v[k]):'sin hora',horaTx(n[k])):escHtml(horaTx(n[k]));
+    h+=fila('horario','Horario',`${hh('horaEntrada')} – ${hh('horaSalida')}`,v.horaEntrada!==n.horaEntrada||v.horaSalida!==n.horaSalida);
+    if(abre==='horario') h+=`<div class="cor-ab"><div class="cor-2">${reloj('horaEntrada','Entrada')}${reloj('horaSalida','Salida')}</div></div>`;
+    const heC=hay('Horas extra'), est={aprobado:'aprobadas',rechazado:'rechazadas'}[r.estadoHE]||'por aprobar';
+    h+=fila('he','Horas extra · se calculan solas',heC?era(heC.a,heC.n)+(c.minHE?' · por aprobar':''):r.he?`${largoTx(r.estadoHE==='aprobado'?minHEde(r):r.minHE||0)} · ${est}`:'Ninguna',!!heC,false);
+    h+=fila('viatico','Viático',hay('Viático')?era(hay('Viático').a,hay('Viático').n):r.viatico&&!v.viatico?'Anulado':v.viatico?'Sí':'No',!!hay('Viático'));
+    if(abre==='viatico') h+=`<div class="cor-ab"><div class="cor-seg">${[[true,'Con viático'],[false,'Sin viático']].map(([x,t])=>`<button type="button" class="${n.viatico===x?'on':''}" aria-pressed="${n.viatico===x}" onclick="corPon('viatico',${x})">${t}</button>`).join('')}</div></div>`;
+  }
+  const kt=esNormal(r)?'actividades':'nota', rt=esNormal(r)?'Actividades':'Nota';
+  h+=fila(kt,rt,escHtml(n[kt]||(kt==='nota'?'Sin nota':'')),!!hay(rt));
+  if(abre===kt) h+=`<div class="cor-ab"><textarea class="he-nota" id="corTexto" maxlength="6000" aria-label="${rt}" oninput="corTexto(this.value)">${escHtml(n[kt])}</textarea></div>`;
+  const caja=$('corFilas'), foco=caja.contains(document.activeElement)&&document.activeElement.getAttribute('aria-label'), recien=caja.dataset.abre!==abre;
+  caja.innerHTML=h; caja.dataset.abre=abre;
+  if(recien) caja.querySelector('.cor-ab')?.classList.add('entra');   // solo al abrirse: si no, parpadea con cada toque
+  if(foco) [...caja.querySelectorAll('[aria-label]')].find(e=>e.getAttribute('aria-label')===foco)?.focus({preventScroll:true});
+  corBarra(c);
+}
+// Abajo: con cambios sin guardar, la barra de «Guardar»; sin cambios, «Borrar registro»
+function corBarra(c=corCuenta()){
+  const m=$('moDet').firstElementChild, caja=$('moDetCor'), tenia=m.classList.contains('cor-si'), esTec=_usersCache?.find(u=>u.id===corEstado.uid)?.role==='empleado';
+  m.classList.toggle('cor-si',!!c.campos);
+  if(!c.campos){ caja.innerHTML=`<button type="button" class="sx-quitar cor-bo" onclick="corBorrar()">${corIc('basura')}${corEstado.r.tipoDia==='vacaciones'?'Borrar vacaciones':'Borrar registro'}</button>`; return; }
+  if(!tenia||!$('corMotivo')) caja.innerHTML=`<input type="text" id="corMotivo" class="cor-mot" maxlength="200" autocomplete="off" aria-label="Motivo (opcional)" placeholder="Motivo (opcional)" value="${escHtml(corEstado.motivo||'')}">
+    <div class="he-acts cor-ba"><div><b id="corCuantas"></b><span>${esTec?'Le llegará a su campanita':'Queda anotado qué cambió'}</span></div><button type="button" class="cor-no" onclick="corDeshacer()">Deshacer</button><button type="button" id="corOk" onclick="corGuardar()">Guardar</button></div>`;
+  $('corCuantas').textContent=c.campos===1?'1 corrección':`${c.campos} correcciones`;
+}
+window.corAbrir=k=>{ corEstado.abre=corEstado.abre===k?'':k; corPintar(); if(corEstado.abre) $('corFilas').querySelector('.cor-ab')?.scrollIntoView({behavior:'smooth',block:'nearest'}); };
+window.corPon=async(k,v)=>{
+  if(k==='fecha'){ if(!v||(esNormal(corEstado.r)&&v>today())) return corPintar(); }
+  else if(k!=='viatico'&&!v) return corPintar();
+  const e=corEstado; e.n[k]=v; corPintar();
+  if(k==='fecha'){ const a=!!await esAsueto(v).catch(()=>null); if(corEstado===e&&e.n.fecha===v&&a!==e.asueto){ e.asueto=a; corPintar(); } }
+};
+window.corDia=d=>{ const x=new Date(corEstado.n.fecha+'T12:00:00'); x.setDate(x.getDate()+d); corPon('fecha',fechaDe(x)); };
+window.corMover=(k,d)=>{ const n=corEstado.n; corPon(k,n[k]?moverHora(n[k],d):k==='horaEntrada'?'07:00':'17:00'); };
+// Al escribir no se vuelve a dibujar todo: se perdería el teclado
+window.corTexto=t=>{
+  const k=esNormal(corEstado.r)?'actividades':'nota'; corEstado.n[k]=t;
+  const c=corCuenta(), b=$('corFilas').querySelector(`[data-cor="${k}"]`); b.textContent=t; b.closest('.cor-f').classList.toggle('x',k in c.upd); corBarra(c);
+};
+window.corDeshacer=()=>{ const e=corEstado; e.n=valores(e.r); e.abre=''; e.motivo=''; quitarErrores($('moDet').firstElementChild); corPintar(); esAsueto(e.r.fecha).then(a=>{ e.asueto=!!a; }).catch(()=>{}); };
+const corFalta=(k,...x)=>{ if(corEstado.abre!==k){ corEstado.abre=k; corPintar(); } errorCampos(...x); };
+window.corGuardar=async()=>{
+  const e=corEstado, {uid,key,n}=e, b=$('corOk'), raiz=$('moDet').firstElementChild; if(!b||b.disabled) return;
+  const motivo=e.motivo=$('corMotivo').value.trim();
+  if(corCuenta().mal) return corFalta('horario',['corSal','La salida debe ser después de la entrada']);
+  if(esNormal(e.r)&&!n.actividades.trim()) return corFalta('actividades',['corTexto','Escribe qué hizo en el día']);
+  b.disabled=true; b.textContent='Guardando…';
+  const listo=()=>{ if(b.isConnected){ b.disabled=false; b.textContent='Guardar'; } };
+  try{
+    // Se compara contra el registro como está ahora (otra persona de la oficina pudo aprobarlo mientras tanto)
+    const [snap,asu]=await Promise.all([conTiempo(get(ref(db,`registros/${uid}/${key}`)),12000),esAsueto(n.fecha)]);
+    if(corEstado!==e) return;
+    if(!snap.exists()) return errorGeneral(raiz,'Ese registro ya no existe: alguien lo borró.');
+    const r=snap.val(), c=corregir(r,n,!!asu);
+    if(!c.campos){ e.r=r; return openDet(uid,key,true); }
+    if(c.upd.fecha&&(await regsDe(uid,n.fecha)).some(x=>x.key!==key&&ocupaDia(x,n.fecha))) return corFalta('fecha',['corFecha','Ya tiene un registro ese día']);
+    if([r.fecha,n.fecha].some(mesCerrado)&&!await preguntar({ico:'candado',titulo:'¿Corregir de todas formas?',texto:'Ese día es de un mes que ya se cerró. Si ya entregaste el Excel, tendrás que sacarlo otra vez.',si:'Corregir de todas formas'})) return;
+    const en=Date.now(), cambios=c.lista.map(({q,a,n})=>({q,a,n}));
+    if(!await enviarCambio(update(ref(db,`registros/${uid}/${key}`),{...c.upd,[`correcciones/${en}`]:{en,por:me.id,nombre:me.nombre||'',cambios,...(motivo?{motivo}:{})}}))) return;
+    if(!esNormal(r)) refrescarAusentesProg();
+    showToastEmp('✓ Registro corregido');
+    await refrescarVista();
+    if(corEstado===e&&$('moDet').classList.contains('open')){ await openDet(uid,key,true); raiz.scrollTop=0; }
+  }catch(x){ if(corEstado===e) errorGeneral(raiz,'No se guardó. '+motivoErrorProg(x)); }
+  finally{ listo(); }
+};
+window.corBorrar=async()=>{
+  const e=corEstado, {uid,key,r}=e, vac=r.tipoDia==='vacaciones'; let q;
+  const regs=vac?await regsDe(uid,ago(400),FIN).catch(()=>[]):[]; q=paraBorrar(r,key,regs); if(corEstado!==e) return;
+  const he=r.he&&r.estadoHE==='aprobado'?`Tenía ${largoTx(minHEde(r))} extra aprobadas.`:'';
+  if(!await preguntar({ico:'basura',tono:'r',titulo:vac?`¿Borrar las vacaciones de ${e.nombre}?`:`¿Borrar el registro de ${e.nombre}?`,
+    texto:[vac&&q.ini!==q.fin?`Se borran completas: del ${fmt(q.ini)} al ${fmt(q.fin)}.`:`Es del ${sxFechaLarga(r.fecha).toLowerCase()}. ${he}`.trim(),[q.ini,q.fin,r.fecha].some(mesCerrado)&&'Ojo: es de un mes que ya se cerró.'],si:vac?'Borrar vacaciones':'Borrar registro'})) return;
+  const en=Date.now(), upd={}, por=Object.fromEntries(regs.map(x=>[x.key,x]));
+  try{
+    const act=(await conTiempo(get(ref(db,`registros/${uid}/${key}`)),12000)).val(); if(!act){ closeModal('moDet'); await refrescarVista(); return; }
+    q.keys.forEach(k=>{ const {key:_k,...d}=k===key?act:por[k]||{}; if(!d.fecha) return; upd[`registros/${uid}/${k}`]=null; upd[`registros_borrados/${uid}/${k}`]={...d,borradoEn:en,borradoPor:me.id,borradoNombre:me.nombre||'',...(k===key?{aviso:true,...(vac?{vacIni:q.ini,vacFin:q.fin}:{})}:{})}; });
+  }catch(x){ return avisoError('No se borró. '+motivoErrorProg(x)); }
+  if(!await enviarCambio(update(ref(db),upd))) return;
+  if(corEstado===e) closeModal('moDet');
+  if(!esNormal(r)) refrescarAusentesProg();
+  showToastEmp(vac?'✓ Vacaciones borradas':'✓ Registro borrado');
+  await refrescarVista();
 };
 
 let usrTodos=[], usrFiltro='todos';
@@ -8903,7 +9032,7 @@ async function guardarUsuarioForm(){
 }
 
 window.closeModal=id=>$(id).classList.remove('open');
-document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&!m.querySelector('.cor-si'))m.classList.remove('open');}));
 // Al abrir una ventana tipo hoja: dibuja las opciones en tarjetas y marca los atajos de fecha
 // (las ventanas se crean al iniciar sesión, por eso se observa todo el documento)
 new MutationObserver(cambios=>{
