@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="INNOVA">
 <meta name="description" content="Registro de Planilla — INNOVA Servicios técnicos y comerciales">
-<meta name="version-app" content="2026-12-27.5"><!-- al publicar: la misma que version.json (js/version.js) -->
+<meta name="version-app" content="2026-12-28.1"><!-- al publicar: la misma que version.json (js/version.js) -->
 <title>Registro de Planilla — INNOVA</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -62,7 +62,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=101" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=102" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -86,7 +86,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=101&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=102&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -213,7 +213,7 @@
   // activo. Al abrir se escribe aquí mismo, en el <head>, para que cargue antes de pintar (sin parpadeo);
   // si el tema cambia con la app abierta (fecha, "Ver ahora", "Tema para todos"), aplicarTema llama a
   // cargarCss. Subir TEMAS_V al cambiar cualquiera de esos archivos.
-  var TEMAS_V='99';
+  var TEMAS_V='100';
   T.cssDe=function(tema){ return tema&&tema.css?tema.css+'?v='+TEMAS_V:null; };
   if(t&&t.css) document.write('<link rel="stylesheet" data-tema-css="'+t.id+'" href="'+T.cssDe(t)+'">');
   T.cargarCss=function(tema){
@@ -953,6 +953,7 @@ import { adornoSantaNV, escenaSantaNV } from "./js/navidad-casa-marcaje.js?v=3";
 import { escenaMascotaCasaNV } from "./js/navidad-casa-mascota.js?v=1";
 import { vistaComportamiento } from "./js/comportamiento.js?v=3";
 import { corregir, valores, moverHora, esNormal, paraBorrar, hora as horaTx, largo as largoTx } from "./js/corregir.js?v=2";
+import { vestirCampos, ponerAsuetos, filaPersona, sinTildes } from "./js/campos.js?v=1";
 import { DIAS_H, NORMAL_H, ultimoHorario } from "./js/horario.js?v=1";
 import { configurarAvisos, estadoAvisos, activarAvisos, refrescarAvisos, quitarAvisosDeEsteTelefono, apagarAvisos, probarAviso, esIOS } from "./js/avisos.js";
 import { iniciarMusica, subirMusica, activarMusica, quitarMusica, esperarMusica, MAX_BYTES as MUSICA_MAX } from "./js/musica.js";
@@ -1232,8 +1233,8 @@ function renderEmployee(nombre){
           <!-- Vacaciones: rango de fechas -->
           <div id="camposVacaciones" style="display:none">
             <div class="tr2">
-              <div class="fg"><label class="fl" for="vacIni">Fecha inicio</label><input type="date" id="vacIni" oninput="actualizarResumenVac()"></div>
-              <div class="fg"><label class="fl" for="vacFin">Fecha fin</label><input type="date" id="vacFin" oninput="actualizarResumenVac()"></div>
+              <div class="fg"><label class="fl" for="vacIni">Fecha inicio</label><input type="date" data-cal id="vacIni" oninput="actualizarResumenVac()"></div>
+              <div class="fg"><label class="fl" for="vacFin">Fecha fin</label><input type="date" data-cal data-min="#vacIni" id="vacFin" oninput="actualizarResumenVac()"></div>
             </div>
             <div id="vacResumen" style="font-size:12px;color:var(--text2);margin-bottom:8px"></div>
             <div class="fg" style="margin-bottom:0"><label class="fl" for="empNota">Nota (opcional)</label><textarea id="empNota" maxlength="4000" placeholder="Agrega una nota..."></textarea></div>
@@ -1319,6 +1320,7 @@ function renderEmployee(nombre){
     </div>
   </div>
   ${modalsHTML()}`;
+  vestirCampos();
 }
 
 const isAdmin=()=>me?.role==='admin';
@@ -1476,13 +1478,14 @@ function renderAdmin(){
           </button>
           <div id="panelPersonal" class="panel-personal">
             <div class="panel-personal-card">
-              <div class="panel-personal-hd">
-                <span id="panelPersonalTit">Personal libre</span>
-                <span class="panel-personal-x" onclick="cerrarPanelPersonal()">✕</span>
-              </div>
-              <input type="text" id="panelBuscar" aria-label="Buscar por nombre" class="panel-buscar" placeholder="Buscar por nombre…" oninput="renderPanelPersonal()">
-              <div id="panelPersonalLista" class="panel-personal-lista"></div>
+              <div class="ds-grab"></div>
+              <div class="he-k">PROGRAMACIÓN</div>
+              <div class="ds-t" id="panelPersonalTit">Personal libre</div>
+              <div class="sx-hint" id="panelAyuda"></div>
+              <label class="cf-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="text" id="panelBuscar" aria-label="Buscar por nombre" placeholder="Buscar por nombre…" autocomplete="off" oninput="renderPanelPersonal()"></label>
+              <div id="panelPersonalLista" class="cf-lista"></div>
               <div id="panelNoDisp" class="panel-nodisp"></div>
+              <button type="button" class="he-b2" onclick="cerrarPanelPersonal()">Cerrar</button>
             </div>
           </div>
         </div>
@@ -1552,9 +1555,9 @@ function renderAdmin(){
         <div class="pf-card">
           <div class="pf-k">Mi cuenta</div>
           <div class="pf-row"><span class="pf-ic b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg></span><span class="pf-tx"><b>Usuario</b><span id="adPerfilUsername"></span></span></div>
-          <label class="pf-row ap-sede"><span class="pf-ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+          <div class="pf-row pf-tap ap-sede"><span class="pf-ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
             <span class="pf-tx"><b>Sede para marcar</b>
-              <select id="adPerfilSede" onchange="guardarSedePropiaAdmin(this.value)">
+              <select data-lista="sede" id="adPerfilSede" onchange="guardarSedePropiaAdmin(this.value)">
                 <option value="">Sin asignar (no marco)</option>
                 <option value="plantel">Plantel Central</option>
                 <option value="gestionmedida">Plantel Central · Gestión de la medida</option>
@@ -1562,7 +1565,7 @@ function renderAdmin(){
                 <option value="zacatecoluca">Subestación Zacatecoluca</option>
                 <option value="sanvicente">Subestación San Vicente</option>
               </select>
-            </span><span class="chev"></span></label>
+            </span><span class="chev"></span></div>
           <div class="pf-row pf-tap" id="adPerfilAvisos" onclick="tocarAvisos('adPerfil')"><span class="pf-ic b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg></span><span class="pf-tx"><b>Avisos al celular</b><span class="av-est">…</span></span><span class="chev"></span></div>
           <div class="av-extra" id="adPerfilAvisosExtra"></div>
           <details class="pf-pin" id="adPerfilPinBox">
@@ -1653,7 +1656,7 @@ function renderAdmin(){
           <div class="asu-f">
             <div id="asuetoAlert"></div>
             <div class="asu-2">
-              <div><label class="he-k2" for="asuetoFecha">Fecha</label><input type="date" id="asuetoFecha"></div>
+              <div><label class="he-k2" for="asuetoFecha">Fecha</label><input type="date" data-cal id="asuetoFecha"></div>
               <div><label class="he-k2" for="asuetoNombre">Nombre</label><input type="text" id="asuetoNombre" placeholder="Ej: Día de la empresa"></div>
             </div>
             <button type="button" class="he-b1 b" onclick="agregarAsueto()">Agregar asueto</button>
@@ -1671,6 +1674,7 @@ function renderAdmin(){
     </div>
   </div>
   ${modalsHTML()}`;
+  vestirCampos();
 }
 
 function modalsHTML(){
@@ -1730,7 +1734,7 @@ function modalsHTML(){
       <div class="ds-t">Registrar suspensión</div>
       <div id="moSuspNombre"></div>
       <div class="he-k2">Fecha</div>
-      <input type="date" id="suspFecha" aria-label="Fecha de la suspensión">
+      <input type="date" data-cal id="suspFecha" aria-label="Fecha de la suspensión">
       <div class="he-chips" data-fecha="suspFecha"><button type="button" data-x="0" onclick="sxFecha('suspFecha','0')">Hoy</button><button type="button" data-x="1" onclick="sxFecha('suspFecha','1')">Mañana</button></div>
       <div class="he-k2">Motivo</div>
       <textarea id="suspMotivo" aria-label="Motivo de la suspensión" class="he-nota" maxlength="2000" placeholder="Describe el motivo de la suspensión..."></textarea>
@@ -1770,7 +1774,7 @@ function modalsHTML(){
       </div>
       <div id="secSede" style="display:none">
         <div class="he-k2">Sede para marcar asistencia</div>
-        <select id="uSede" aria-label="Sede para marcar asistencia">
+        <select data-lista="sede" id="uSede" aria-label="Sede para marcar asistencia">
           <option value="">Sin asignar</option>
           <option value="plantel">Plantel Central</option>
           <option value="gestionmedida">Plantel Central · Gestión de la medida</option>
@@ -1818,7 +1822,7 @@ function modalsHTML(){
       </div>
       <div class="he-chips" id="extChipsDias"><button type="button" data-n="7" onclick="extDiasFijar(7)">7 días</button><button type="button" data-n="15" onclick="extDiasFijar(15)">15 días</button><button type="button" data-n="20" onclick="extDiasFijar(20)">20 días</button><button type="button" data-n="30" onclick="extDiasFijar(30)">30 días</button></div>
       <div class="he-k2">Válido hasta</div>
-      <input type="date" id="extHasta" aria-label="Válido hasta" onchange="extPintar()">
+      <input type="date" data-cal data-min="hoy" id="extHasta" aria-label="Válido hasta" onchange="extPintar()">
       <div class="he-chips" data-fecha="extHasta"><button type="button" data-x="0" onclick="sxFecha('extHasta','0')">Hoy</button><button type="button" data-x="7" onclick="sxFecha('extHasta','7')">1 semana</button><button type="button" data-x="14" onclick="sxFecha('extHasta','14')">2 semanas</button><button type="button" data-x="fin" onclick="sxFecha('extHasta','fin')">Fin de mes</button></div>
       <div class="sx-res" id="extRes"></div>
       <div class="he-acts">
@@ -1845,7 +1849,7 @@ function modalsHTML(){
       </select>
       <div class="sx-ops lista" data-for="sedeTempSede"></div>
       <div class="he-k2">Válido hasta</div>
-      <input type="date" id="sedeTempHasta" aria-label="Válido hasta">
+      <input type="date" data-cal data-min="hoy" id="sedeTempHasta" aria-label="Válido hasta">
       <div class="he-chips" data-fecha="sedeTempHasta"><button type="button" data-x="0" onclick="sxFecha('sedeTempHasta','0')">Hoy</button><button type="button" data-x="7" onclick="sxFecha('sedeTempHasta','7')">1 semana</button><button type="button" data-x="14" onclick="sxFecha('sedeTempHasta','14')">2 semanas</button><button type="button" data-x="fin" onclick="sxFecha('sedeTempHasta','fin')">Fin de mes</button></div>
       <div class="he-acts">
         <button type="button" class="he-b2" onclick="closeModal('moSedeTemp')">Cancelar</button>
@@ -1862,7 +1866,7 @@ function modalsHTML(){
       <div class="ds-s" style="margin-top:-6px">Marca quién trabaja ese sábado. Solo ellos contarán para tardanzas y ausencias ese día.</div>
       <div class="he-k2">Fecha del sábado</div>
       <div class="he-chips" id="sabChips" style="margin:0 0 8px"></div>
-      <input type="date" id="sabadoFecha" aria-label="Fecha del sábado" onchange="onSabadoFechaChange()">
+      <input type="date" data-cal data-dia="6" id="sabadoFecha" aria-label="Fecha del sábado" onchange="onSabadoFechaChange()">
       <div class="sx-k2r"><div class="he-k2">Quién trabaja <span id="sabCuenta"></span></div><span><button type="button" onclick="sxTodos('sabadoEmpleados',true)">Todos</button><button type="button" onclick="sxTodos('sabadoEmpleados',false)">Ninguno</button></span></div>
       <div id="sabadoEmpleados" class="sx-lista" onchange="sxCuenta('sabadoEmpleados','sabCuenta')"><div class="sx-vacio">Elige primero el sábado.</div></div>
       <div class="he-acts">
@@ -1881,7 +1885,7 @@ function modalsHTML(){
         <div class="cp-s">Se copiará a <b id="copiarProgDestino"></b></div>
       </div>
       <div class="cp-lista" id="copiarProgRecientes"></div>
-      <label class="cp-otra"><span class="cp-otra-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="cp-otra-tx"><b>Otra fecha</b><span>Cualquier día anterior</span></span><input type="date" id="copiarProgFecha" onchange="progCopiarElegir(this.value)"></label>
+      <div class="cp-otra"><span class="cp-otra-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="cp-otra-tx"><b>Otra fecha</b><span>Cualquier día anterior</span></span><input type="date" data-cal id="copiarProgFecha" onchange="progCopiarElegir(this.value)"></div>
       <div class="cp-bt">
         <button class="cp-b2" onclick="closeModal('moCopiarProg')">Cancelar</button>
         <button class="cp-b1" id="copiarProgBtn" onclick="confirmarCopiarProg()">Copiar</button>
@@ -1946,7 +1950,7 @@ function modalsHTML(){
       <div class="he-k">AUSENCIAS</div>
       <div class="ds-t">Registrar ausencia</div>
       <div class="he-k2" style="margin-top:4px">Empleado</div>
-      <select id="ausEmpleado" aria-label="Empleado"></select>
+      <select data-lista="personas" id="ausEmpleado" aria-label="Empleado"></select>
       <div class="he-k2">Tipo</div>
       <select id="ausTipo" class="sx-oculto" onchange="onAusTipoChange()">
         <option value="incapacidad" data-ic="cruz">Incapacidad</option>
@@ -1957,9 +1961,9 @@ function modalsHTML(){
       </select>
       <div class="sx-ops c3" data-for="ausTipo"></div>
       <div class="sx-row">
-        <div><div class="he-k2" id="ausIniLbl">Desde</div><input type="date" id="ausIni" aria-label="Desde" onchange="ausPintar()"></div>
+        <div><div class="he-k2" id="ausIniLbl">Desde</div><input type="date" data-cal id="ausIni" aria-label="Desde" onchange="ausPintar()"></div>
         <div id="ausDiasWrap"><div class="he-k2">Días</div><div class="sx-mini"><button type="button" onclick="ausMover(-1)" aria-label="Un día menos">−</button><input type="number" id="ausDias" aria-label="Días" min="1" value="1" inputmode="numeric" oninput="ausPintar()"><button type="button" onclick="ausMover(1)" aria-label="Un día más">+</button></div></div>
-        <div id="ausFinWrap" style="display:none"><div class="he-k2">Hasta</div><input type="date" id="ausFin" aria-label="Hasta" onchange="ausPintar()"></div>
+        <div id="ausFinWrap" style="display:none"><div class="he-k2">Hasta</div><input type="date" data-cal data-min="#ausIni" id="ausFin" aria-label="Hasta" onchange="ausPintar()"></div>
       </div>
       <div class="sx-res" id="ausRes"></div>
       <div class="he-k2">Nota (opcional)</div>
@@ -5736,6 +5740,7 @@ function partesCampo(c){
   if(dia) return [dia.querySelector('.fx-chip.on')||dia.firstElementChild,dia];
   if(paso) return [paso.querySelector('.he-val'),paso];
   if(lg) return [c,lg];
+  if(c._campo) return [c._campo,c._campo];   // fecha o lista de js/campos.js: lo que se ve es su botón
   const caja=c.closest('.sx-mini,.pf-inp,.cp-otra,.fx-hr')||c;
   return [caja,c.closest('.fx-hrs')||caja];
 }
@@ -5863,6 +5868,7 @@ async function getAsuetosBD(){
 }
 
 const juntarAsuetos=(y,custom)=>[...asuetosFijos(y),...custom.filter(a=>a.fecha&&a.fecha.startsWith(String(y)))].sort((a,b)=>a.fecha.localeCompare(b.fecha));
+ponerAsuetos(y=>juntarAsuetos(y,_asuetosBD).map(a=>a.fecha));   // sombreados en el calendario de js/campos.js
 async function getAllAsuetos(y){ return juntarAsuetos(y,await getAsuetosBD()); }
 
 let asuetosCacheAnio=-1, asuetosCacheData=[];
@@ -7705,17 +7711,13 @@ window.cerrarPanelPersonal=()=>{
 window.renderPanelPersonal=()=>{
   const cont=$('panelPersonalLista');
   if(!cont) return;
-  const q=($('panelBuscar')?.value||'').toLowerCase().trim();
-  const lista=progPersLibres.filter(u=>{
-    const n=(nombreMostrar(u)||'').toLowerCase();
-    const full=(u.nombre||'').toLowerCase();
-    return !q || n.includes(q) || full.includes(q);
-  });
+  const q=sinTildes($('panelBuscar')?.value);
+  const lista=progPersLibres.filter(u=>!q||sinTildes(nombreMostrar(u)).includes(q)||sinTildes(u.nombre).includes(q));
   const gDest=progDestino!==null?progGrupos[progDestino]:null;
-  $('panelPersonalTit').textContent=gDest?`Agregar a ${gDest.campania} · Grupo ${gDest.__n||''}`:`Personal libre (${progPersLibres.length})`;
-  cont.innerHTML = lista.length
-    ? lista.map(u=>`<div class="panel-pers-item" onclick="progPanelElegir('${u.id}','${escJs(nombreMostrar(u)||'')}')">${escHtml(nombreMostrar(u))}</div>`).join('')
-    : '<div style="font-size:13px;color:var(--text2);padding:12px;text-align:center">Sin coincidencias</div>';
+  $('panelPersonalTit').textContent=gDest?`${gDest.campania} · Grupo ${gDest.__n||''}`:`Personal libre (${progPersLibres.length})`;
+  $('panelAyuda').textContent=gDest?'Toca a quien quieras agregar':'Toca a una persona y después el grupo';
+  cont.innerHTML=lista.map(u=>filaPersona(nombreMostrar(u)||'',u.cargo||'Técnico',`onclick="progPanelElegir('${escJs(u.id)}','${escJs(nombreMostrar(u)||'')}')"`)).join('')
+    ||`<div class="cf-nada">${q?'Nadie con ese nombre':'Ya no queda nadie libre'}</div>`;
   const nd=$('panelNoDisp');
   if(nd){
     nd.innerHTML = progAusentesLista.length
@@ -8576,7 +8578,7 @@ window.openAusencia=async()=>{
   // Cargar empleados en el selector
   const users=await getUsers();
   const empleados=users.filter(u=>u.role==='empleado'&&(u.activo===true||u.activo==='true')).sort((a,b)=>a.nombre.localeCompare(b.nombre));
-  $('ausEmpleado').innerHTML=empleados.map(u=>`<option value="${u.id}">${escHtml(u.nombre)}</option>`).join('');
+  $('ausEmpleado').innerHTML='<option value="">Elegir empleado</option>'+empleados.map(u=>`<option value="${u.id}" data-sub="${escHtml(u.cargo||'')}">${escHtml(u.nombre)}</option>`).join('');
   $('ausTipo').value='incapacidad';
   $('ausIni').value=today();
   $('ausDias').value='1';

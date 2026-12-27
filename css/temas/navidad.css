@@ -1376,7 +1376,7 @@ html.nav-ano .rm-hd.cm-hd.urgente{background:radial-gradient(1px 1px at 8% 22%,#
 :where(.nav-ano) :is(.fx-chip,.hl-m,.ai-bo,.ai-bo-tot,.ai-bo-row,.cl-mon,.cl-card,.cl-in,.cl-vacio,.pf-inp,.av-ayuda,.rg-search,.as-sab,.as-emp,.as-dsel,.as-drow,.ag-chip,.ag-card,.pd-gp,.pd-rw,.pg-c,.pg-c-b,.pg-g,.pg-zona,.panel-buscar,.hist-nav,.rg-mnav,.vacio){border-color:#eedfcc}
 :where(.nav-ano) .pg-dot{background:#e6d6c2}
 :where(.nav-ano) :is(.rg-mnav.claro,.ai-bo-row.total,.us-t.g,.btn.btn-gh){border-color:#eedfcc}
-:where(.nav-ano) :is(.us-lst,.us-prueba,.panel-nodisp,.pg-zona:not(:focus),.panel-buscar:not(:focus)){border-color:#eedfcc}
+:where(.nav-ano) :is(.us-lst,.us-prueba,.panel-nodisp,.pg-zona:not(:focus),.cf:not(.on),.cf-cal,.cf-gente,.cf-lista,.cf-lupa:not(:focus-within)){border-color:#eedfcc}
 :where(.nav-ano) :is(.badge.bn,.us-t.g){background:#f3e8db}
 /* PC: la barra lateral del admin es el cielo de la terraza: estrellas y, al pie (detrás del usuario), la ciudad con
    sus ventanas encendidas */
