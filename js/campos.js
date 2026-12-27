@@ -5,6 +5,9 @@
 //   <select data-lista="sede">              tarjetas · data-lista="personas": con buscador (data-sub en cada <option>)
 // El <input>/<select> de siempre sigue ahí, escondido, y es el que guarda el valor: el código lo lee, le pone .value y
 // escucha sus «input» y «change» igual que antes. vestirCampos(raíz) se llama después de pintar la pantalla.
+//   <button data-pon="progCambiarFecha" data-valor="2027-01-15" data-tras=".rg-mnav" onclick="tocarFecha(this)">
+//       para los botones que ya muestran la fecha a su manera: al elegir se llama a window[data-pon](fecha). data-min,
+//       data-max y data-dia, igual. Si la pantalla se vuelve a dibujar con el calendario abierto: seguirFecha().
 import { today } from './utils.js?v=3';
 
 const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'], MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -33,7 +36,7 @@ const otroMes=(mes,d)=>{ const [y,m]=mes.split('-').map(Number), x=new Date(y,m-
 
 let abierto=null, asuetos=()=>[];
 export const ponerAsuetos=fn=>{ asuetos=fn; };   // fn(año) → ['2027-01-01',…]: van sombreados en el calendario
-export function cerrarCampo(){ if(!abierto) return; const {campo,caja}=abierto; abierto=null; caja.remove(); campo.classList.remove('on'); campo.setAttribute('aria-expanded','false'); }
+export function cerrarCampo(){ if(!abierto) return; const {campo,caja}=abierto; abierto=null; caja.remove(); if(!campo.dataset.pon) campo.classList.remove('on'); campo.setAttribute('aria-expanded','false'); }
 const avisar=el=>['input','change'].forEach(t=>el.dispatchEvent(new Event(t,{bubbles:true})));
 
 export function vestirCampos(raiz=document){ raiz.querySelectorAll('[data-cal],[data-lista]').forEach(el=>{ if(!el._campo) vestir(el); }); }
@@ -67,12 +70,34 @@ function abrir(el,campo,cal,tipo){
   const pie=caja.closest('.modal')?.querySelector('.he-acts'); requestAnimationFrame(()=>{ if(caja.isConnected) (pie&&caja.getBoundingClientRect().height>innerHeight*.5?campo:caja).scrollIntoView({block:'nearest',behavior:'smooth'}); });
 }
 
+// Un botón propio (Programación, «Otra», «Por día»…): no lleva campo escondido, el valor va en data-valor
+const deBoton=b=>({value:b.dataset.valor||'',dataset:b.dataset});
+function ponerCaja(boton,caja){
+  let tras=boton.closest(boton.dataset.tras)||boton; if(tras.nextElementSibling?.matches('.ca-msj')) tras=tras.nextElementSibling;
+  tras.after(caja); boton.setAttribute('aria-expanded','true');
+}
+export function tocarFecha(boton){
+  const pon=boton.dataset.pon, ya=abierto?.pon===pon&&abierto.caja.isConnected; cerrarCampo(); if(ya) return;
+  const caja=document.createElement('div'); caja.className='cf-caja cf-cal'; ponerCaja(boton,caja);
+  abierto={el:deBoton(boton),campo:boton,caja,pon};
+  calendario(abierto.el,caja,f=>{ cerrarCampo(); window[pon](f); document.querySelector(`[data-pon="${pon}"]`)?.focus({preventScroll:true}); });
+  requestAnimationFrame(()=>{ if(caja.isConnected) caja.scrollIntoView({block:'nearest',behavior:'smooth'}); });
+}
+// La pantalla se dibujó otra vez (entró una marca, otra persona cambió la programación…): el calendario sigue abierto en el
+// botón nuevo, en el mes en que iba. Si la fecha ya es otra o el botón ya no está, se cierra
+export function seguirFecha(){
+  if(!abierto?.pon) return;
+  const b=document.querySelector(`[data-pon="${abierto.pon}"]`), {el,caja}=abierto;
+  if(!b||(b.dataset.valor||'')!==el.value) return cerrarCampo();
+  if(b!==abierto.campo||!caja.isConnected){ caja.classList.add('quieta'); abierto.campo=b; el.dataset=b.dataset; ponerCaja(b,caja); }
+}
+
 function calendario(el,caja,elegir){
   const hoy=today(), lim=x=>!x?'':x==='hoy'?hoy:x[0]==='#'?document.querySelector(x)?.value||'':x;
   let mes=(el.value||lim(el.dataset.min)||hoy).slice(0,7);
   const pintar=()=>{
-    const {huecos,dias}=diasDelMes(mes,{min:lim(el.dataset.min),max:lim(el.dataset.max),dia:el.dataset.dia||''}), [y,m]=mes.split('-').map(Number), libres=asuetos(y);
-    caja.innerHTML=`<div class="cf-mes"><button type="button" class="hist-nav" data-m="-1" aria-label="Mes anterior">‹</button><b aria-live="polite">${MESES[m-1][0].toUpperCase()+MESES[m-1].slice(1)} ${y}</b><button type="button" class="hist-nav" data-m="1" aria-label="Mes siguiente">›</button></div>
+    const min=lim(el.dataset.min), max=lim(el.dataset.max), {huecos,dias}=diasDelMes(mes,{min,max,dia:el.dataset.dia||''}), [y,m]=mes.split('-').map(Number), libres=asuetos(y);
+    caja.innerHTML=`<div class="cf-mes"><button type="button" class="hist-nav" data-m="-1"${min&&mes<=min.slice(0,7)?' disabled':''} aria-label="Mes anterior">‹</button><b aria-live="polite">${MESES[m-1][0].toUpperCase()+MESES[m-1].slice(1)} ${y}</b><button type="button" class="hist-nav" data-m="1"${max&&mes>=max.slice(0,7)?' disabled':''} aria-label="Mes siguiente">›</button></div>
       <div class="cf-dias">${['L','M','M','J','V','S','D'].map(d=>`<u aria-hidden="true">${d}</u>`).join('')}${'<span></span>'.repeat(huecos)}${dias.map(({f,n,no})=>`<button type="button" data-f="${f}"${no?' disabled':''} class="${[f===el.value&&'on',f===hoy&&'hoy',libres.includes(f)&&'asu'].filter(Boolean).join(' ')}" aria-label="${fechaTexto(f)}${libres.includes(f)?', asueto':''}"${f===el.value?' aria-current="date"':''}>${n}</button>`).join('')}</div>`;
   };
   caja.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.m){ mes=otroMes(mes,+b.dataset.m); pintar(); caja.querySelector(`[data-m="${b.dataset.m}"]`).focus({preventScroll:true}); } else elegir(b.dataset.f); });
