@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="INNOVA">
 <meta name="description" content="Registro de Planilla — INNOVA Servicios técnicos y comerciales">
-<meta name="version-app" content="2026-12-27.3"><!-- al publicar: la misma que version.json (js/version.js) -->
+<meta name="version-app" content="2026-12-27.4"><!-- al publicar: la misma que version.json (js/version.js) -->
 <title>Registro de Planilla — INNOVA</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -62,7 +62,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=99" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=100" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -86,7 +86,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=99&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=100&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -4837,9 +4837,12 @@ window.cargarPerfilEmpleado=async()=>{
   // ── Detalle día por día ──
   const tipoLabels={asueto:'Asueto',vacaciones:'Vacaciones',incapacidad:'Incapacidad',permiso:'Permiso',bienestar:'Día de bienestar',injustificado:'Permiso injustificado'};
   const vistos=new Set();
-  const fechaCol=(f,r)=>{ const d=new Date(f+'T12:00:00'); return `<div class="rg-it-d"><b>${d.getDate()}</b><span>${DIAS_CORTOS[d.getDay()]}</span>${r.tipoDia==='asueto'?'':lapiz(r)}</div>`; };
+  const fechaCol=f=>{ const d=new Date(f+'T12:00:00'); return `<div class="rg-it-d"><b>${d.getDate()}</b><span>${DIAS_CORTOS[d.getDay()]}</span></div>`; };
   const idDia=f=>{ if(vistos.has(f)) return ''; vistos.add(f); return ` id="rgd-${f}"`; };
-  const lapiz=r=>isAdmin()?`<button type="button" class="rg-cor" onclick="openDet('${uid}','${escJs(r.key)}',true)" aria-label="Corregir o borrar el registro del ${escHtml(fechaCortaFx(r.fecha))}" title="Corregir o borrar">${corIc('lapiz')}</button>`:'';
+  // El admin toca el día completo y se abre para corregirlo. La flechita es el botón de verdad (teclado y lector de pantalla).
+  const abre=r=>isAdmin()&&r.tipoDia!=='asueto';
+  const toca=r=>abre(r)?` onclick="rgAbrir(event,'${uid}','${escJs(r.key)}')"`:'';
+  const flecha=r=>abre(r)?`<button type="button" class="rg-cor" aria-label="Corregir o borrar el registro del ${escHtml(fechaCortaFx(r.fecha))}"></button>`:'';
   l.innerHTML=`<div class="rg-det"><div class="rg-det-k">Detalle del mes</div>`+items.map(r=>{
     const ev=r.estadoViatico||(r.viatico?'aprobado':'na');
     const eh=r.estadoHE||(r.he?'pendiente':'na');
@@ -4853,8 +4856,8 @@ window.cargarPerfilEmpleado=async()=>{
         ?(r.remunerado===false?'<span class="rg-pill r">No remunerado</span>':'<span class="rg-pill g">Remunerado</span>'):'';
       const rangoVac=(r.tipoDia==='vacaciones'&&r.vacIni&&r.vacFin)
         ?`<div class="rg-it-rango">Del ${fmt(r.vacIni)} al ${fmt(r.vacFin)} · ${Math.round((new Date(r.vacFin+'T12:00:00')-new Date(r.vacIni+'T12:00:00'))/(1000*60*60*24))+1} días</div>`:'';
-      return `<div class="rg-it${pendEspecial?' pend':''}"${idDia(r.fecha)}>
-        ${fechaCol(r.fecha,r)}
+      return `<div class="rg-it${pendEspecial?' pend':''}${abre(r)?' toca':''}"${idDia(r.fecha)}${toca(r)}>
+        ${fechaCol(r.fecha)}${flecha(r)}
         <div class="rg-it-b">
           <div class="rg-it-top"><span class="rg-pill v">${escHtml(label)}</span><span class="rg-it-tags">
             <span class="rg-pill ${est==='pendiente'?'a':est==='aprobado'?'g':'r'}">${est==='pendiente'?'Pendiente':est==='aprobado'?'Aprobado':'Rechazado'}</span>${remPill}</span></div>
@@ -4887,8 +4890,8 @@ window.cargarPerfilEmpleado=async()=>{
       isAdmin()&&r.viatico&&ev!=='rechazado'?`<button class="btn btn-gh btn-xs" onclick="openRej('${uid}','${escJs(r.key)}','viatico')">Anular viático</button>`:'',
       !isAdmin()?`<button class="btn btn-gh btn-xs" onclick="openObs('${uid}','${escJs(r.key)}','${escJs(nombreDe(uid,r.userName))}','${escJs(r.fecha)}')">Observación</button>`:''
     ].join('');
-    return `<div class="rg-it${pendiente?' pend':''}"${idDia(r.fecha)}>
-      ${fechaCol(r.fecha,r)}
+    return `<div class="rg-it${pendiente?' pend':''}${abre(r)?' toca':''}"${idDia(r.fecha)}${toca(r)}>
+      ${fechaCol(r.fecha)}${flecha(r)}
       <div class="rg-it-b">
         <div class="rg-it-top"><span class="rg-it-h">${horario}${heStr?` · <b>${heStr}</b>`:''}</span><span class="rg-it-tags">${tags}</span></div>
         <div class="rg-it-a">${escHtml(r.actividades||'')}</div>
@@ -6038,6 +6041,8 @@ window.verCompanero=async(uid,fecha)=>{
     ${r?`<button class="btn btn-gh btn-sm cmp-abrir" onclick="cerrarComp();openDet('${escJs(uid)}','${escJs(r.key)}',true)">Ver registro completo</button>`:''}`;
 };
 
+// Tocar el día abre el registro; los botones de adentro (Aprobar, Anular, compañeros) siguen haciendo lo suyo
+window.rgAbrir=(ev,uid,key)=>{ const b=ev.target.closest('button,a'); if(b&&!b.classList.contains('rg-cor')) return; openDet(uid,key,true); };
 window.openDet=async(uid,key,fromAdmin)=>{
   const snap=await traer(`registros/${uid}/${key}`); if(!snap) return;
   if(!snap.exists()) return avisoError('Ese registro ya no existe.');
