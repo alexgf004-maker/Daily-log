@@ -137,7 +137,7 @@ function datosDia(p,fechas,ent,a){
   const sub=!n?'Sin marcas este mes.':ent?`Llegó tarde *${malos} de ${n}* días${peor?`; lo más tarde fue ${cual(peor)}`:''}.`:`Salió antes de su hora *${malos} de ${n}* días${peor?`; lo más temprano fue ${cual(peor)}`:''}.`;
   const sab=fechas.some(fe=>dow(fe)===6&&p.dias[fe]?.[key]!=null);
   const ley=[['ok',ent?'A tiempo':'A su hora o después',1],[ent?'tarde':'temp',ent?'Tarde':'Antes de su hora',1],['just','Justificado',1],['sin','Sin marcar']]; if(sab) ley.push(['',`Sábados: contra su hora (${ent?'6:00':'14:00'})`]);
-  const etq=m=>ent?a.hora(420+m):m===0?'Hora':(m<0?'−':'+')+(Math.abs(m)>=60?(Math.abs(m)/60)+' h':Math.abs(m)+' min');
+  const etq=m=>ent&&!p.mixto?a.hora((p.ref??420)+m):m===0?'Hora':(m<0?'−':'+')+(Math.abs(m)>=60?(Math.abs(m)/60)+' h':Math.abs(m)+' min');
   return {key,lim,peor,sub,ley,etq,ent};
 }
 function tarjetaPersona(x,p,fechas,q,l,w,h,rSub){

@@ -3,6 +3,8 @@
 // Este módulo recibe `db` y las funciones de Firebase (ref, get, set, update)
 // desde index.html — no inicializa su propia conexión a Firebase.
 
+import { horarioBase } from './utils.js?v=3';
+
 export const SEDES = {
   plantel:      { nombre:'Plantel Central',                     corto:'Plantel',      lat:13.688409755143281, lng:-89.27993065477382, radio:115 },
   gestionmedida:{ nombre:'Plantel Central · Gestión de la medida', corto:'Gestión de la medida', lat:13.687696, lng:-89.280831, radio:100 },
@@ -48,12 +50,13 @@ export function ubicarSede(user, hoy, lat, lng){
 }
 
 // ── Horario oficial de entrada/salida por día ──
-export function horarioOficial(fecha){
+export function horarioOficial(fecha, horarios){
   const d=new Date(fecha+'T12:00:00');
   const dow=d.getDay();
   if(dow===0) return null; // domingo: sin horario oficial de marcaje
   if(dow===6) return {entrada:'06:00',salida:'14:00'}; // sábado
-  return dow===5 ? {entrada:'07:00',salida:'16:00'} : {entrada:'07:00',salida:'17:00'};
+  const b=horarioBase(fecha, horarios);   // el suyo, si la oficina le puso uno propio
+  return {entrada:b.ini,salida:b.fin};
 }
 
 const TOLERANCIA_MIN = 0;
@@ -69,8 +72,8 @@ function horaAminutos(horaStr){
   return h*60+m;
 }
 
-function calcularEstado(tipo, horaStr, fecha){
-  const horario=horarioOficial(fecha);
+function calcularEstado(tipo, horaStr, fecha, horarios){
+  const horario=horarioOficial(fecha, horarios);
   if(!horario) return {estado:'normal', minDiff:0};
   const min=horaAminutos(horaStr);
   if(tipo==='entrada'){
@@ -88,10 +91,12 @@ function calcularEstado(tipo, horaStr, fecha){
 // Al marcar se guarda primero la hora del servidor (ts) y enseguida el resultado (hora, tarde o a tiempo). Si la
 // señal se corta entre los dos pasos, la marca queda sin resultado: antes salía como «— A tiempo» y no contaba.
 // Se completa al leerla, con la misma regla.
-export function completarMarca(m, tipo, fecha){
-  if(!m||m.ts==null||m.estado) return m;
+// A quien tiene (o tuvo) horario propio se le vuelve a sacar: la marca pudo guardarse antes de que la oficina se lo pusiera.
+export function completarMarca(m, tipo, fecha, horarios){
+  if(!m||m.ts==null) return m;
+  if(m.estado) return horarios&&m.horaStr&&m.estado!=='normal'?{ ...m, ...calcularEstado(tipo, m.horaStr, fecha, horarios) }:m;
   const horaStr=horaSV(m.ts);
-  return { ...m, horaStr, ...(fechaSV(m.ts)===fecha?calcularEstado(tipo, horaStr, fecha):{estado:'normal',minDiff:0}) };
+  return { ...m, horaStr, ...(fechaSV(m.ts)===fecha?calcularEstado(tipo, horaStr, fecha, horarios):{estado:'normal',minDiff:0}) };
 }
 // La hora del servidor (ts) no la puede cambiar nadie; el día y la hora con que se guarda la marca los pone el celular.
 // Devuelve cuándo llegó de verdad si no cuadran ('AAAA-MM-DD HH:MM' si fue otro día, 'HH:MM' si es otra hora), o ''
@@ -101,10 +106,10 @@ export function marcaNoCuadra(m, fecha){
   if(fechaSV(m.ts)!==fecha) return `${fechaSV(m.ts)} ${real}`;
   return Math.abs(min(real)-min(m.horaStr))>2?real:'';
 }
-function completarDia(dia, fecha){
+function completarDia(dia, fecha, horarios){
   if(!dia) return dia;
   const out={...dia};
-  for(const tipo of ['entrada','salida']) if(out[tipo]) out[tipo]=completarMarca(out[tipo], tipo, fecha);
+  for(const tipo of ['entrada','salida']) if(out[tipo]) out[tipo]=completarMarca(out[tipo], tipo, fecha, horarios);
   return out;
 }
 
@@ -212,13 +217,14 @@ export async function marcarAsistencia(db, fns, user, tipo, hoy, {asueto=false, 
   // Estas tres operaciones no dependen entre sí, así que se disparan juntas
   // en vez de esperarlas una por una — el GPS (lo que más tarda) se solapa
   // con las lecturas de Firebase en vez de empezar después de ellas.
-  let dispSnap, snap, pos, fechaReal, esAsueto;
+  let dispSnap, snap, pos, fechaReal, esAsueto, horarios;
   try{
-    [dispSnap, snap, pos, fechaReal, esAsueto]=await Promise.all([
+    [dispSnap, snap, pos, fechaReal, esAsueto, horarios]=await Promise.all([
       get(ref(db,`users/${user.id}/dispositivoId`)),
       get(ref(db,path)),
       ubicacionParaMarcar(user, hoy),
       fechaMal, asueto,
+      get(ref(db,`users/${user.id}/horarios`)).then(s=>s.val()).catch(()=>user.horarios),   // su horario de ahora: se lo pudieron cambiar con la app abierta
     ]);
   }catch(err){
     if(err instanceof Error && ['PERMISO_DENEGADO','GPS_TIMEOUT','GPS_ERROR','SIN_GPS'].includes(err.message)){
@@ -267,7 +273,7 @@ export async function marcarAsistencia(db, fns, user, tipo, hoy, {asueto=false, 
   const releido=await get(ref(db,`${path}/${tipo}`));
   const datos=releido.val();
   const horaStr=horaSV(datos.ts);
-  const {estado,minDiff}=esAsueto?{estado:'normal',minDiff:0}:calcularEstado(tipo,horaStr,hoy);
+  const {estado,minDiff}=esAsueto?{estado:'normal',minDiff:0}:calcularEstado(tipo,horaStr,hoy,horarios);
 
   await update(ref(db,`${path}/${tipo}`),{ estado, horaStr, minDiff });
   detenerSeguimiento(); // ya marcó: no hace falta seguir usando el GPS
@@ -276,17 +282,17 @@ export async function marcarAsistencia(db, fns, user, tipo, hoy, {asueto=false, 
 }
 
 // ── Obtener el marcaje del día actual para un usuario ──
-export async function obtenerMarcajeDia(db, fns, uid, fecha){
+export async function obtenerMarcajeDia(db, fns, uid, fecha, horarios){
   const {ref,get}=fns;
   const snap=await get(ref(db,`marcajes/${uid}/${fecha}`));
-  return snap.exists()?completarDia(snap.val(),fecha):null;
+  return snap.exists()?completarDia(snap.val(),fecha,horarios):null;
 }
 
 // ── De las marcas de una persona ({fecha: {entrada, salida}}), las de un día o las de un mes (YYYY-MM) ──
-export const marcasDia=(todas, fecha)=>completarDia(todas?.[fecha], fecha)||null;
-export const marcasMes=(todas, mes)=>Object.entries(todas||{})
+export const marcasDia=(todas, fecha, horarios)=>completarDia(todas?.[fecha], fecha, horarios)||null;
+export const marcasMes=(todas, mes, horarios)=>Object.entries(todas||{})
   .filter(([fecha])=>fecha.startsWith(mes))
-  .map(([fecha,v])=>({...completarDia(v,fecha),fecha}))
+  .map(([fecha,v])=>({...completarDia(v,fecha,horarios),fecha}))
   .sort((a,b)=>b.fecha.localeCompare(a.fecha));
 
 // Ya no la usa la app. Se queda para quien tenga la página de antes (al publicar, por unos minutos puede llegar la página

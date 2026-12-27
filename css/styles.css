@@ -2139,3 +2139,21 @@ button.cor-f{cursor:pointer}
 .rg-cor{position:absolute;right:0;top:50%;width:16px;height:32px;margin-top:-16px;padding:0;border:none;background:none;cursor:pointer}
 .rg-cor:after{content:"";position:absolute;left:1px;top:12px;width:7px;height:7px;border:solid #94a3b8;border-width:2px 2px 0 0;transform:rotate(45deg)}
 .rg-cor:focus-visible{outline:2px solid #2563eb;outline-offset:-2px;border-radius:6px}
+/* Usuarios › Horario propio (opción B): la semana en barras; gris = el de todos, azul = el suyo. Las horas usan los .cor-st */
+.hz{background:#f8fafc;border:1.5px solid var(--gray200);border-radius:14px;padding:10px;margin-top:10px}
+.hz-f{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;border:none;background:none;padding:4px 6px;font-family:var(--sans);border-radius:10px;cursor:pointer}
+.hz-f.on{background:#eff6ff}.hz-f>b{width:30px;flex-shrink:0;font-size:12.5px;text-align:left;color:#334155}
+.hz-f:focus-visible,.hz-ig:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+.hz-p{position:relative;flex:1;height:32px}
+.hz-p i{position:absolute;top:2px;bottom:2px;border-radius:8px;background:#dbe3ee}
+.hz-p u{position:absolute;top:5px;bottom:5px;border-radius:7px;background:linear-gradient(120deg,#1e3a5f,#2563eb);text-decoration:none;display:grid;place-items:center;transition:left .2s,width .2s}
+.hz-p u span{font:800 11.5px var(--sans);color:#fff;white-space:nowrap}
+.hz-p u.corta span{padding:3px 7px;border-radius:7px;background:#1e3a5f}
+.hz-ed{padding:8px 4px 6px}.hz-ed .he-k2{margin:0 0 6px}
+.hz-ig{width:100%;min-height:38px;margin-top:8px;border:1.5px dashed #93c5fd;border-radius:11px;background:#fff;color:#1d4ed8;font:700 12.5px var(--sans);cursor:pointer}
+.hz-l{display:flex;gap:14px;font-size:11.5px;color:#475569;padding:8px 6px 0}.hz-l span{display:flex;gap:6px;align-items:center}
+.hz-l i{width:14px;height:9px;border-radius:3px;background:#dbe3ee}.hz-l i.z{background:#2563eb}
+.hz-otra{position:relative;display:inline-flex}.hz-otra:focus-within{box-shadow:0 0 0 2px #93c5fd;border-radius:20px}
+.hz-otra input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;margin:0;padding:0;border:0;font-size:16px;cursor:pointer}
+.hz-otra input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+@media(max-width:360px){.hz .cor-2{grid-template-columns:1fr}}

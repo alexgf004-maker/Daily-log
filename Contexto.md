@@ -141,6 +141,7 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /version.json          → la versión publicada (se cambia en cada publicación, junto con el <meta name="version-app"> de index.html)
 /js/atras.js           → el botón «Atrás» del teléfono (y Esc): cierra lo último que se abrió en vez de sacar de la app
 /js/comportamiento.js → dibuja la pestaña Asistencia · Comportamiento (todos, una barra por persona) con lo que calcula `agDatos`
+/js/horario.js         → horario propio de una persona (desde qué fecha y qué horas); solo cálculo
 /js/corregir.js        → corregir un registro (solo admin): qué se escribe, qué queda anotado y qué se borra; solo cálculo
 /js/asistencia-graficas.js → dibuja las gráficas del Excel de asistencia en un lienzo fuera de la pantalla
 /js/asistencia-excel.js    → arma ese Excel en segundo plano (Web Worker; si el navegador no puede, en la página)
@@ -227,9 +228,16 @@ de `.validate`** o la base lo rechaza.
   (13.508016211954466, -88.86875891706555), Subestación San Vicente (13.645885, -88.786376;
   radio 110 m). Hora de servidor, no del teléfono.
   Horario: L-J 07:00-17:00, V 07:00-16:00, Sáb 06:00-14:00, Dom sin evaluación.
-  Tolerancia 0 min (7:00 en punto). El horario es global (igual para todas las
-  sedes); si más adelante una sede necesita horario propio, se agregará como
-  override por sede. Las sedes viven en SEDES (js/marcaje.js) y se listan a mano
+  Tolerancia 0 min (7:00 en punto). El horario es igual para todas las sedes.
+- **Horario propio de una persona** (dic 2026; lo pone solo el admin en Usuarios › Editar datos, opción B «la semana en barras», `hz*` en
+  index.html y `.hz-*` en el CSS): `users/{uid}/horarios/{desde}` = `{d1:'06:00-16:00',…,d5:'06:00-15:00'}` o `{normal:true}` (d1 = lunes).
+  Cada uno vale desde su fecha hasta la del siguiente: al cambiarlo, lo anterior se queda igual. Sábado y domingo van como todos. Cálculo en
+  `js/horario.js`; `horarioBase`, `calcularHE`, `horarioOficial`, `completarMarca`, `marcasDia`/`marcasMes` y `corregir` reciben `horarios` al
+  final (en index.html, `horariosDe(uid)`): **todo cálculo nuevo con la hora oficial debe pasarlo**. A quien tiene o tuvo uno propio, tarde/a tiempo
+  se saca al leer la marca y no de lo guardado. En el servidor, `functions/horario.js` (lo mismo; valida y guarda en `guardarUsuario`, solo
+  desde el mes en curso) y los recordatorios usan la hora de cada quien (tarea cada 5 min de 4 a.m. a 10 p.m.). Los registros ya guardados no se
+  recalculan solos.
+- **Sedes**: las sedes viven en SEDES (js/marcaje.js) y se listan a mano
   en 3 <select> de index.html (uSede, adPerfilSede, sedeTempSede): agregar una
   requiere tocar los 4 lugares, más la lista `SEDES` de `functions/avisos.js` (recordatorios).
 - **Detección automática de sede** (el personal rota): quien tiene sede asignada (fija o

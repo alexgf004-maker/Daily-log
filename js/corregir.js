@@ -1,6 +1,6 @@
 // Corregir un registro desde la oficina (solo admin): qué se escribe en la base y qué queda anotado.
 // Solo cálculo, sin pantalla ni base: lo usa la ventana del detalle (index.html, corPintar/corGuardar) y tests/corregir.test.mjs.
-import { calcularHE, toMins } from './utils.js?v=2';
+import { calcularHE, toMins } from './utils.js?v=3';
 
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const dia = f => { const d = new Date(f + 'T12:00:00'); return `${DIAS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}`; };
@@ -16,14 +16,14 @@ export const valores = r => esNormal(r)
   ? { fecha: r.fecha, horaEntrada: r.horaEntrada || '', horaSalida: r.horaSalida || '', viatico: conViatico(r), actividades: r.actividades || '' }
   : { fecha: r.fecha, nota: r.nota || '' };
 // Suma o quita minutos cayendo en cuartos de hora (6:48 + 15 → 7:00), sin salirse del día
-export const moverHora = (t, d) => {
-  const m = toMins(t), v = d > 0 ? (Math.floor(m / 15) + 1) * 15 : (Math.ceil(m / 15) - 1) * 15, x = Math.min(23 * 60 + 45, Math.max(0, v));
+export const moverHora = (t, d, paso = 15) => {
+  const m = toMins(t), v = d > 0 ? (Math.floor(m / paso) + 1) * paso : (Math.ceil(m / paso) - 1) * paso, x = Math.min(24 * 60 - paso, Math.max(0, v));
   return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
 };
 
-// r: registro como está · n: valores nuevos · asueto: si la fecha nueva es asueto (todo cuenta como extra)
+// r: registro como está · n: valores nuevos · asueto: si la fecha nueva es asueto (todo cuenta como extra) · horarios: los propios de esa persona
 // → { upd: lo que se escribe, lista: [{ q, a, n }] qué cambió, campos: cuántas cosas, minHE, mal: si las horas no cuadran }
-export function corregir(r, n, asueto = false) {
+export function corregir(r, n, asueto = false, horarios = null) {
   const v = valores(r), upd = {}, lista = [], cambia = k => n[k] !== undefined && n[k] !== v[k]; let campos = 0, minHE = r.he ? r.minHE || 0 : 0;
   if (cambia('fecha')) { upd.fecha = n.fecha; lista.push({ q: 'Fecha', a: dia(v.fecha), n: dia(n.fecha) }); campos++; }
   if (!esNormal(r)) {
@@ -37,7 +37,7 @@ export function corregir(r, n, asueto = false) {
   const mal = (ent || sal) && (!n.horaEntrada || !n.horaSalida || toMins(n.horaSalida) <= toMins(n.horaEntrada));
   // Las horas extra salen de la fecha y las horas, igual que cuando el técnico registra. Si cambian, hay que revisarlas otra vez.
   if ((ent || sal || upd.fecha) && !mal && n.horaEntrada && n.horaSalida) {
-    const h = asueto ? { he: true, minHE: toMins(n.horaSalida) - toMins(n.horaEntrada), heIni: n.horaEntrada, heFin: n.horaSalida } : calcularHE(n.fecha, n.horaEntrada, n.horaSalida), antes = minHE;
+    const h = asueto ? { he: true, minHE: toMins(n.horaSalida) - toMins(n.horaEntrada), heIni: n.horaEntrada, heFin: n.horaSalida } : calcularHE(n.fecha, n.horaEntrada, n.horaSalida, horarios), antes = minHE;
     minHE = h.he ? h.minHE : 0;
     if (minHE !== antes) {
       Object.assign(upd, { he: h.he, minHE, heInicio: h.heIni, heFin: h.heFin, estadoHE: h.he ? 'pendiente' : 'na', minHEAprobado: null, heAjustada: null, notaAjusteHE: null, motivoRechazoHE: null, revisadoHEEn: null });
