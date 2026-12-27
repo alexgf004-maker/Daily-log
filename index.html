@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="INNOVA">
 <meta name="description" content="Registro de Planilla — INNOVA Servicios técnicos y comerciales">
-<meta name="version-app" content="2026-12-28.1"><!-- al publicar: la misma que version.json (js/version.js) -->
+<meta name="version-app" content="2026-12-28.2"><!-- al publicar: la misma que version.json (js/version.js) -->
 <title>Registro de Planilla — INNOVA</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -62,7 +62,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=102" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=103" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -86,7 +86,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=102&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=103&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -953,7 +953,7 @@ import { adornoSantaNV, escenaSantaNV } from "./js/navidad-casa-marcaje.js?v=3";
 import { escenaMascotaCasaNV } from "./js/navidad-casa-mascota.js?v=1";
 import { vistaComportamiento } from "./js/comportamiento.js?v=3";
 import { corregir, valores, moverHora, esNormal, paraBorrar, hora as horaTx, largo as largoTx } from "./js/corregir.js?v=2";
-import { vestirCampos, ponerAsuetos, filaPersona, sinTildes } from "./js/campos.js?v=1";
+import { vestirCampos, ponerAsuetos, filaPersona, sinTildes, tocarFecha, seguirFecha } from "./js/campos.js?v=2";
 import { DIAS_H, NORMAL_H, ultimoHorario } from "./js/horario.js?v=1";
 import { configurarAvisos, estadoAvisos, activarAvisos, refrescarAvisos, quitarAvisosDeEsteTelefono, apagarAvisos, probarAviso, esIOS } from "./js/avisos.js";
 import { iniciarMusica, subirMusica, activarMusica, quitarMusica, esperarMusica, MAX_BYTES as MUSICA_MAX } from "./js/musica.js";
@@ -1186,10 +1186,9 @@ function renderEmployee(nombre){
         <!-- Día -->
         <div class="fx-card">
           <div class="fx-k">Día</div>
-          <!-- El campo de fecha va transparente encima del botón "Otra": al tocarlo se abre el calendario del
-               celular (en iPhone no se puede abrir desde un botón; ver abrirCalendario) -->
+          <!-- El campo guarda la fecha y sus límites, escondido; «Otra» abre el calendario de js/campos.js -->
           <div class="fx-fechas"><div class="fx-chips" id="fxFechaChips"></div>
-          <input type="date" id="empFecha" class="fx-fecha-sobre" onchange="onFechaChange()" onclick="abrirCalendario(this)" aria-label="Elegir otra fecha"></div>
+          <input type="date" id="empFecha" class="cf-nativo"></div>
           <div class="fx-tipo" id="tipoDiaGrid">
             <button type="button" class="tipo-btn active" onclick="setTipoDia('normal',this)">Normal</button>
             <button type="button" class="tipo-btn" onclick="setTipoDia('vacaciones',this)">Vacaciones</button>
@@ -3607,7 +3606,8 @@ function renderFechaChips(){
     const d=new Date(v+'T12:00:00');
     const off=(min&&v<min&&tipoDia!=='vacaciones')||mesCerrado(v);
     return `<button type="button" class="fx-chip${v===sel?' on':''}"${off?' disabled':''} onclick="elegirFecha('${v}')">${lbl}<small>${DIAS_FX[d.getDay()]} ${d.getDate()}</small></button>`;
-  }).join('')+`<button type="button" class="fx-chip fx-otra${sel&&!esRapida?' on':''}" tabindex="-1" aria-hidden="true">${sel&&!esRapida?fechaCortaFx(sel):'Otra'}<small>${sel&&!esRapida?'cambiar':ICO_TX.calendario}</small></button>`;
+  }).join('')+`<button type="button" class="fx-chip fx-otra${sel&&!esRapida?' on':''}" data-pon="elegirFecha" data-valor="${sel}" data-min="${min}" data-max="${f.max}" data-tras=".fx-fechas" aria-expanded="false" aria-label="${sel&&!esRapida?`Otra fecha: ${fechaCortaFx(sel)}`:'Otra fecha'}" onclick="tocarFecha(this)">${sel&&!esRapida?fechaCortaFx(sel):'Otra'}<small>${sel&&!esRapida?'cambiar':ICO_TX.calendario}</small></button>`;
+  seguirFecha();
 }
 // Abrir Nuevo Registro con una fecha (desde el calendario o el aviso de cierre de mes)
 window.registrarDia=(f)=>{
@@ -5868,6 +5868,7 @@ async function getAsuetosBD(){
 }
 
 const juntarAsuetos=(y,custom)=>[...asuetosFijos(y),...custom.filter(a=>a.fecha&&a.fecha.startsWith(String(y)))].sort((a,b)=>a.fecha.localeCompare(b.fecha));
+window.tocarFecha=tocarFecha;
 ponerAsuetos(y=>juntarAsuetos(y,_asuetosBD).map(a=>a.fecha));   // sombreados en el calendario de js/campos.js
 async function getAllAsuetos(y){ return juntarAsuetos(y,await getAsuetosBD()); }
 
@@ -6092,7 +6093,7 @@ function corPintar(){
     h+=fila('tipo','Tipo de día',escHtml(AUS_TIPO_LABEL[r.tipoDia]||r.tipoDia)+` · ${est}`+(corEstado.remun?` · ${corEstado.remun.toLowerCase()}`:''),false,false);
     h+=vac?fila('fecha','Fechas',`Del ${fmt(r.vacIni)} al ${fmt(r.vacFin)}`,false,false):fila('fecha','Fecha',hay('Fecha')?era(fechaCortaFx(v.fecha),fF(n.fecha)):fF(n.fecha),!!hay('Fecha'),r.tipoDia!=='vacaciones');
   } else h+=fila('fecha','Fecha',hay('Fecha')?era(fechaCortaFx(v.fecha),fF(n.fecha)):fF(n.fecha),!!hay('Fecha'));
-  if(abre==='fecha') h+=`<div class="cor-ab"><div class="cor-dia" id="corFecha"><button type="button" onclick="corDia(-1)" aria-label="Un día antes">−</button><label><b>${fF(n.fecha)}</b><input type="date" value="${n.fecha}" ${esNormal(r)?`max="${today()}"`:''} aria-label="Fecha del registro" onclick="abrirCalendario(this)" onchange="corPon('fecha',this.value)"></label><button type="button" onclick="corDia(1)" aria-label="Un día después"${esNormal(r)&&n.fecha>=today()?' disabled':''}>+</button></div></div>`;
+  if(abre==='fecha') h+=`<div class="cor-ab"><div class="cor-dia" id="corFecha"><button type="button" onclick="corDia(-1)" aria-label="Un día antes">−</button><button type="button" class="cor-dm" data-pon="corFechaPon" data-valor="${n.fecha}" data-max="${esNormal(r)?today():''}" data-tras=".cor-dia" aria-expanded="false" aria-label="Fecha del registro: ${fF(n.fecha)}" onclick="tocarFecha(this)">${fF(n.fecha)}<span class="chev"></span></button><button type="button" onclick="corDia(1)" aria-label="Un día después"${esNormal(r)&&n.fecha>=today()?' disabled':''}>+</button></div></div>`;
   if(esNormal(r)){
     const hh=k=>v[k]!==n[k]?era(v[k]?horaTx(v[k]):'sin hora',horaTx(n[k])):escHtml(horaTx(n[k]));
     h+=fila('horario','Horario',`${hh('horaEntrada')} – ${hh('horaSalida')}`,v.horaEntrada!==n.horaEntrada||v.horaSalida!==n.horaSalida);
@@ -6109,7 +6110,7 @@ function corPintar(){
   caja.innerHTML=h; caja.dataset.abre=abre;
   if(recien) caja.querySelector('.cor-ab')?.classList.add('entra');   // solo al abrirse: si no, parpadea con cada toque
   if(foco) [...caja.querySelectorAll('[aria-label]')].find(e=>e.getAttribute('aria-label')===foco)?.focus({preventScroll:true});
-  corBarra(c);
+  corBarra(c); seguirFecha();
 }
 // Abajo: con cambios sin guardar, la barra de «Guardar»; sin cambios, «Borrar registro»
 function corBarra(c=corCuenta()){
@@ -6127,6 +6128,7 @@ window.corPon=async(k,v)=>{
   const e=corEstado; e.n[k]=v; corPintar();
   if(k==='fecha'){ const a=!!await esAsueto(v).catch(()=>null); if(corEstado===e&&e.n.fecha===v&&a!==e.asueto){ e.asueto=a; corPintar(); } }
 };
+window.corFechaPon=f=>corPon('fecha',f);
 window.corDia=d=>{ const x=new Date(corEstado.n.fecha+'T12:00:00'); x.setDate(x.getDate()+d); corPon('fecha',fechaDe(x)); };
 window.corMover=(k,d)=>{ const n=corEstado.n; corPon(k,n[k]?moverHora(n[k],d):k==='horaEntrada'?'07:00':'17:00'); };
 // Al escribir no se vuelve a dibujar todo: se perdería el teclado
@@ -6728,8 +6730,7 @@ function pintarAsistDia(){
   cont.innerHTML=`
     <div class="as-dnav">
       <button onclick="asistDiaIr(-1)" ${idx<=0?'disabled':''} aria-label="Día anterior">‹</button>
-      <label class="as-dsel"><b>${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]} ${d.getDate()} de ${MESES_FX[d.getMonth()]}</b><span>${vinieron} de ${filas.length} marcaron</span>
-        <input type="date" min="${fechas[0]}" max="${fechas[fechas.length-1]}" value="${fe}" onchange="asistDiaElegir(this.value)"></label>
+      <button type="button" class="as-dsel" data-pon="asistDiaElegir" data-valor="${fe}" data-min="${fechas[0]}" data-max="${fechas[fechas.length-1]}" data-tras=".as-dnav" aria-expanded="false" onclick="tocarFecha(this)"><b>${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]} ${d.getDate()} de ${MESES_FX[d.getMonth()]}</b><span>${vinieron} de ${filas.length} marcaron</span><i class="chev"></i></button>
       <button onclick="asistDiaIr(1)" ${idx>=fechas.length-1?'disabled':''} aria-label="Día siguiente">›</button>
     </div>
     <div class="as-dtira">${fechas.map(x=>`<button class="${x===fe?'on':''}${conMarca.has(x)?'':' vacio'}" onclick="asistDiaElegir('${x}')"><small>${DIAS_CORTOS[new Date(x+'T12:00:00').getDay()]}</small>${parseInt(x.slice(8))}</button>`).join('')}</div>
@@ -6741,6 +6742,7 @@ function pintarAsistDia(){
       </div>`).join('')}
     </div>`;
   cont.querySelector('.as-dtira .on')?.scrollIntoView({block:'nearest',inline:'center'});
+  seguirFecha();
 }
 // Desde un onclick no se ven las variables de este módulo: asignar asistDiaSel ahí no cambiaba el día
 window.asistDiaElegir=fe=>{ asistDiaSel=fe; pintarAsistDia(); };
@@ -7555,7 +7557,7 @@ function renderArmar(){
     <div class="pg-hero">
       <div class="rg-mnav" style="margin-top:0">
         <button onclick="progDia(-1)" aria-label="Día anterior">‹</button>
-        <span class="pg-fecha-w"><button class="pg-fecha" tabindex="-1" aria-hidden="true">${fechaTxt}</button><input type="date" id="progFechaInput" class="fx-fecha-sobre" value="${progFecha}" onchange="progCambiarFecha(this.value)" onclick="abrirCalendario(this)" aria-label="Elegir fecha"></span>
+        <button type="button" class="pg-fecha" data-pon="progCambiarFecha" data-valor="${progFecha}" data-tras=".rg-mnav" aria-expanded="false" aria-label="Elegir fecha: ${fechaTxt}" onclick="tocarFecha(this)">${fechaTxt}<span class="chev"></span></button>
         <button onclick="progDia(1)" aria-label="Día siguiente">›</button>
       </div>
       <div class="pg-guardado" id="progGuardado" aria-live="polite">${htmlGuardadoProg()}</div>
@@ -7584,6 +7586,7 @@ function renderArmar(){
   progPersLibres = persLibres;
   progAusentesLista = ausentesAuto.map(uid=>{const u=empleados.find(e=>e.id===uid);return u?nombreMostrar(u):'';}).filter(Boolean);
   actualizarBotonPersonal();
+  seguirFecha();
 }
 
 // ── Estado de selección (para modo tocar) ── (progSel declarado arriba con las demás variables)
@@ -8962,11 +8965,12 @@ function hzPintar(){
   }
   if(cambio){
     const hoy=today(), man=sxFechaDe('1'), otra=hz.desde!==hoy&&hz.desde!==man, b=(f,t)=>`<button type="button" class="${hz.desde===f?'on':''}" aria-pressed="${hz.desde===f}" onclick="hzDesde('${f}')">${t}</button>`;
-    h+=`<div class="he-k2">¿Desde cuándo?</div><div class="he-chips" id="hzDesde">${b(hoy,'Hoy')}${b(man,'Mañana')}<span class="hz-otra"><button type="button" tabindex="-1" class="${otra?'on':''}">${otra?fechaCortaFx(hz.desde):'Otra fecha'}</button><input type="date" min="${hoy.slice(0,8)}01" value="${hz.desde}" aria-label="Otra fecha" onclick="abrirCalendario(this)" onchange="hzDesde(this.value)"></span></div>
+    h+=`<div class="he-k2">¿Desde cuándo?</div><div class="he-chips" id="hzDesde">${b(hoy,'Hoy')}${b(man,'Mañana')}<button type="button" class="${otra?'on':''}" data-pon="hzDesde" data-valor="${hz.desde}" data-min="${hoy.slice(0,8)}01" data-tras=".he-chips" aria-expanded="false" onclick="tocarFecha(this)">${otra?fechaCortaFx(hz.desde):'Otra fecha'}</button></div>
       <div class="sx-hint">${hz.desde<hoy?'Las marcas desde ese día se evalúan con este horario. Los registros que ya guardó no cambian: si hace falta, corrígelos en Registros.':`Los días anteriores se quedan con el horario ${hz.antes?'que tenían':'normal'}.`}</div>`;
   } else if(hz.propio) h+=`<div class="sx-hint">${hz.antes>today()?'Empieza':'Lo tiene desde'} el ${fechaCortaFx(hz.antes)}.</div>`;
   caja.innerHTML=h;
   if(foco) [...caja.querySelectorAll('[aria-label]')].find(e=>e.getAttribute('aria-label')===foco)?.focus({preventScroll:true});
+  seguirFecha();
 }
 window.hzTipo=p=>{ hz.propio=p; hz.abre=p?'d1':''; hzPintar(); if(p) $('secHorario').querySelector('.hz').scrollIntoView({behavior:'smooth',block:'nearest'}); };
 window.hzAbrir=k=>{ hz.abre=hz.abre===k?'':k; hzPintar(); if(hz.abre) $('secHorario').querySelector('.hz-ed').scrollIntoView({behavior:'smooth',block:'nearest'}); };

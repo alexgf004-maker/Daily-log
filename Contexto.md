@@ -1414,8 +1414,11 @@ Elegida entre tres opciones (B, «La tarjeta»). Sustituye a todas las ventanita
   («personas» lleva buscador sin tildes). El `<input>`/`<select>` sigue ahí, escondido, y guarda el valor: el código lo lee,
   le pone `.value` y escucha `input`/`change` como siempre. `vestirCampos()` se llama al pintar cada pantalla; si algo se
   pinta después, hay que volver a llamarlo. Los errores pintan el botón (`partesCampo`).
-- Siguen con el calendario del teléfono los campos transparentes encima de un botón: «Otra» de Nuevo registro, la fecha de
-  Programación, «Por día» de Asistencia, corregir un registro y «Otra fecha» del horario propio.
+- **Botones que ya muestran la fecha** («Otra» de Nuevo registro, la fecha de Programación, «Por día» de Asistencia,
+  corregir un registro y «Otra fecha» del horario propio): `data-pon="función" data-valor="fecha" data-tras="selector"` y
+  `onclick="tocarFecha(this)"`. Como esas pantallas se vuelven a dibujar solas (entra una marca, alguien cambia la
+  programación), al final de cada dibujo va `seguirFecha()`: el calendario sigue abierto donde iba. En la app ya no se abre
+  ningún calendario del teléfono; las **horas** (entrada, salida) sí usan el reloj del teléfono.
 - **Personal libre** (opción A): hoja con buscador y renglones `filaPersona` (los mismos de la lista de empleados). El
   recorrido no cambió: tocar a la persona y después el grupo, o «+ Persona» para agregar directo.
 - **Sin emojis en la interfaz**: `icoTx('pin'|'nota'|…)` pone el ícono de línea. Quedan solo en los mensajes de temporada y
