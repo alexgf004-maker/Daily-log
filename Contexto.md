@@ -138,6 +138,7 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /js/espera.js          → lo que se ve mientras algo tarda: ventanita con avance (Excel) y ruedita tranquila (listas)
 /js/preguntas.js       → las preguntas («¿Quitar el grupo?») y los avisos con «Entendido»: una tarjeta con ícono animado
 /js/atras.js           → el botón «Atrás» del teléfono (y Esc): cierra lo último que se abrió en vez de sacar de la app
+/js/comportamiento.js → dibuja la pestaña Asistencia · Comportamiento (dona y barras) con lo que calcula `agDatos`
 /js/asistencia-graficas.js → dibuja las gráficas del Excel de asistencia en un lienzo fuera de la pantalla
 /js/asistencia-excel.js    → arma ese Excel en segundo plano (Web Worker; si el navegador no puede, en la página)
 /js/lib/               → librerías de Excel (xlsx, exceljs), se cargan solo al exportar. Van en la propia app y no
@@ -291,15 +292,22 @@ de `.validate`** o la base lo rechaza.
   sigue mostrándose en el detalle y en el Excel exportado con el badge "Justificado", en
   vez de ocultarse — es trazabilidad, no borrado.
 - **Asistencia · Comportamiento** (pestaña junto a "Por colaborador"): gráficas del mes
-  hechas solo con `asistCache` (no hace lecturas extra a Firebase). Arriba hay un selector
-  "Todo el grupo / persona" (`agSel`).
-  - Grupo: ranking "¿quién llega tarde / sale antes más seguido?" (con selector
-    Entradas/Salidas, `agFoco`), día por día, mapa del mes y por día de la semana.
-  - Persona: frase de resumen, totales, "hora de entrada / salida cada día" contra la
-    línea de `horarioOficial` (exportado de marcaje.js) y por día de la semana.
+  hechas con `asistCache`; lo único que lee aparte es el mes anterior, al abrir la pestaña (`agMesAntes`, 10 min en
+  memoria). **Una dona arriba y lo demás en barras**
+  (`js/comportamiento.js`, 27 dic 2026), con tres botones que ya
+  dicen el total: llegó tarde / salió antes / sin marcar (`agFoco`: ent, sal, sin). «Sin marcar» = `noMarco`+`olvidoMarca`,
+  igual que en «Por colaborador».
+  - Grupo: dona, comparación con el mes anterior, barras por persona (ordenadas por veces o por tiempo, `agOrden`; al
+    tocar, sus gráficas), por día de la semana, por sede fija, día por día (al tocar, quiénes) y quienes no fallaron.
+    Entre las dos listas salen todas las personas.
+  - Persona (`agSel`): hora promedio de llegada, dona, comparación, sus días con la hora, minutos por día y día de la semana.
+  - Con el mes en curso, los dos meses se cuentan hasta el mismo día, para no comparar medio mes contra uno entero. Las
+    sedes van en proporción (de cada 100), para que no salga peor la que solo tiene más gente.
+  Se eligió así («prefiero de barras o mezclados»): antes se probaron calendario de colores, puntos contra las 7:00 y
+  otras formas, y no se entendían solas. No usar gráficas que haya que explicar.
   Usa los mismos colores del calendario de Asistencia (verde a tiempo, rojo tarde, ámbar
-  salió antes). Las marcas justificadas cuentan como a tiempo en los totales y se
-  dibujan como círculo hueco. La pestaña elegida se recuerda en `localStorage.asistModo`.
+  salió antes). Las marcas justificadas cuentan como a tiempo. Los estilos `.ag-*` que ya no se usan (mapa, puntos,
+  ranking) se quedan una publicación más para quien tenga la página anterior abierta. La pestaña elegida se recuerda en `localStorage.asistModo`.
 - **Ventanas (modales)**: todas usan el estilo de hoja de "aprobar horas extra" (`.mo.sx-mo` +
   `.modal.ds.sx`, clases `he-*` y `sx-*`). En celular suben desde abajo y en PC quedan centradas.
   Un `<select class="sx-oculto">` se muestra como tarjetas en su `.sx-ops[data-for]` (`sxPintarOps`,
@@ -310,8 +318,8 @@ de `.validate`** o la base lo rechaza.
   archivo con ExcelJS. Hojas: Gráficas, Mapa del mes (celdas de colores con letra T/S/X/J/F y nota con las horas), Por
   persona (frase + gráficas de entrada/salida), Resumen y Detalle. **Nunca volver a fotografiar la página**: antes se
   metían cajas de 900 px en `<body>` y html2canvas copiaba la app entera por cada foto; en el teléfono la pantalla se
-  encogía y se congelaba 1–3 s por persona. Si cambia una gráfica de la app (`agVistaGrupo`, `agDiaPersona`,
-  `agSemana`), cambiar también su dibujo. Los demás Excel siguen con SheetJS.
+  encogía y se congelaba 1–3 s por persona. Sus gráficas tienen el diseño anterior al de la pestaña
+  (27 dic 2026); los números son los mismos. Los demás Excel siguen con SheetJS.
 - **Ventanita de espera** (`conEspera` + `js/espera.js`): todo Excel la usa. Dice por dónde va, se puede cancelar, avisa
   «Excel listo» y, si falla, lo dice ahí mismo con «Volver a intentar». Mientras está abierta, otro toque no hace nada.
 
