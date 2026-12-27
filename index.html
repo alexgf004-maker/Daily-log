@@ -2027,9 +2027,9 @@ const cierreVisto=()=>{ try{ const v=localStorage.getItem(SESION_CIERRE_KEY); re
 const marcarInicioSesion=()=>{ try{ localStorage.setItem(SESION_CIERRE_KEY,String(cierreConocido)); }catch(_){} };
 const sesionVencida=c=>!!c&&cierreVisto()!==c;
 async function leerCierreSesion(){ try{ cierreConocido=Number((await get(ref(db,'config/cierreSesion'))).val())||0; }catch(_){} return cierreConocido; }
-function avisoSesionCerrada(){
+function avisoSesionCerrada(titulo='La app se actualizó',detalle='Vuelve a entrar con tu usuario y PIN'){
   const al=$('loginAlert');
-  if(al) al.innerHTML=`<div class="mk-av info lg-av"><span class="mk-av-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span><div class="mk-av-tx"><b>La app se actualizó</b><span>Vuelve a entrar con tu usuario y PIN</span></div></div>`;
+  if(al) al.innerHTML=`<div class="mk-av info lg-av"><span class="mk-av-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span><div class="mk-av-tx"><b>${titulo}</b><span>${detalle}</span></div></div>`;
 }
 // Después de sacar a la persona, la app se recarga para traer la versión nueva: antes, quien tenía la app
 // abierta volvía a entrar con el código viejo en memoria hasta cerrarla a mano. Antes de recargar se espera
@@ -2052,6 +2052,24 @@ try{
     if(me&&sesionVencida(c)) cerrarSesionForzada();
   });
 }catch(e){ console.warn('[sesion]', e.message); }
+// ── Cambió el PIN: se cierran las demás sesiones de esa persona ──
+// El servidor anota sesiones/{uid} = { desde, salvo } (functions/index.js). La sesión de este teléfono vale si empezó en
+// `desde` o después, o si es la que hizo el cambio (`salvo`). Quien de verdad lo impide son las reglas de la base; esto es
+// para que la persona salga al momento y sepa por qué, en vez de ver errores.
+async function sesionPorPinViejo(v){
+  if(!v?.desde) return false;
+  try{ const t=Number((await auth.currentUser.getIdTokenResult()).claims.auth_time)||0; return !!t&&t<v.desde&&t!==v.salvo; }catch(_){ return false; }
+}
+const miPinCambio=uid=>conLimite(get(ref(db,`sesiones/${uid}`)).then(s=>sesionPorPinViejo(s.val())).catch(()=>false),8000,false);
+const avisoPinCambiado=()=>avisoSesionCerrada('Tu PIN cambió','Entra otra vez con el PIN nuevo');
+let dejarMiSesion=null;
+function vigilarMiSesion(){
+  dejarMiSesion?.(); const uid=me.id;
+  dejarMiSesion=onValue(ref(db,`sesiones/${uid}`),async sn=>{
+    if(await sesionPorPinViejo(sn.val())&&me?.id===uid){ window.doLogout(); avisoPinCambiado(); }
+  },()=>{});
+}
+const telefonoDeAvisos=()=>{ try{ return localStorage.getItem('innova_avisos_id')||''; }catch(_){ return ''; } };
 window.cerrarSesionTodos=async()=>{
   if(!await preguntar({ico:'salida',tono:'r',titulo:'¿Cerrar la sesión a todos?',texto:'Tendrán que volver a entrar con su usuario y su PIN. Tú sigues dentro.',si:'Cerrar a todos'})) return;
   const ahora=Date.now();
@@ -2136,6 +2154,7 @@ async function entrarConServidor(u,campo,ident,al){
     const [snap]=await Promise.all([conLimite(get(ref(db,`users/${cred.user.uid}`)),25000,null), conLimite(leerCierreSesion(),25000,0)]);
     if(!snap||!snap.exists()) throw new Error('sin ficha');
     const { pin:_viejo, ...ficha }=snap.val();
+    if(cambiado) await conLimite(quitarAvisosDeEsteTelefono(cred.user.uid),4000,null);   // el servidor ya los quitó: al entrar se anotan otra vez
     // El navegador no lo tenía, tenía otro, o lo tenía sin la marca de Planilla: que guarde este. Si ya tenía uno de
     // Planilla (el viejo), Chrome lo cambia solo, sin que la persona tenga que aceptar nada.
     if(cambiado||!yaGuardado) recordarEnNavegador(u,pin);
@@ -2237,7 +2256,7 @@ async function revisarMiPin(){
   // Espera a que no haya otra ventana, ni la persona esté escribiendo, ni la app esté atrás
   while(me===yo&&(document.hidden||hayEncima()||document.activeElement?.matches?.('input,textarea,select'))) await pausa(1000);
   if(me!==yo) return;
-  const x=await pedirPinNuevo({ minimo:r.minimo, corto:true, conActual:true, enviar:(nuevo,actual)=>llamar('cambiarPin',{actual,nuevo}) });
+  const x=await pedirPinNuevo({ minimo:r.minimo, corto:true, conActual:true, enviar:(nuevo,actual)=>llamar('cambiarPin',{actual,nuevo,telefono:telefonoDeAvisos()}) });
   if(!x.r) return anotar(PIN_LUEGO,yo.id+' '+today());
   anotar(PIN_REVISADO,yo.id); recordarEnNavegador(yo.username,x.nuevo);
   showToastEmp('✓ Tu PIN nuevo ya quedó guardado. Úsalo la próxima vez que entres.',5000);
@@ -2302,6 +2321,7 @@ window.doLogout=()=>{
   const uidSale=me?.id;
   me=null;
   borrarSesion();
+  dejarMiSesion?.(); dejarMiSesion=null;
   try{ detenerProgEnVivo(); }catch(_){}   // la escucha de la programación se vuelve a abrir al entrar
   const fin=quitarAvisosDeEsteTelefono(uidSale).finally(()=>signOut(auth).catch(()=>{}));
   $('avisosCard')&&($('avisosCard').style.display='none');
@@ -2403,7 +2423,12 @@ if(navigator.storage && navigator.storage.persist){
         renderEmployee(me.nombre); screen('employeeScreen'); initForm(); pintarPendEnvio(); reenviarPendientes(); cargarNovedades(true); programarTutoCampanita(); programarNovedadAsistencia(); navidadApp();
       }
       trasEntrarAvisos();
-    } catch(e) { borrarSesion(); screen('loginScreen'); }
+    } catch(e) {
+      // ¿Cambió su PIN mientras la app estaba cerrada? Los avisos de este teléfono se anotan otra vez al entrar
+      const porPin=await miPinCambio(usr.uid);
+      if(porPin) quitarAvisosDeEsteTelefono(usr.uid).finally(()=>signOut(auth).catch(()=>{}));
+      borrarSesion(); screen('loginScreen'); if(porPin) avisoPinCambiado();
+    }
   } catch(e){
     // Cualquier fallo inesperado — no dejar al usuario atrapado en la pantalla de carga
     screen('loginScreen');
@@ -2486,6 +2511,7 @@ window.avActivarInicio=async()=>{
 window.avPosponer=()=>{ try{ localStorage.setItem(AV_POSPUESTO,String(Date.now()+7*864e5)); }catch(_){} pintarAvisosInicio(); };
 function trasEntrarAvisos(){
   if(!me) return;
+  vigilarMiSesion();
   programarNovedadesRegistro(); revisarMiPin();
   // Se abrió desde el botón "Abrir para marcar" de un recordatorio: ir directo al marcaje
   if(/[?&]marcar=1/.test(location.search)){ try{ history.replaceState(null,'',location.pathname); }catch(_){} irAMarcaje(); }
@@ -3815,7 +3841,11 @@ async function reenviarPendientes(){
       try{
         if(p.revisar&&await problemaConRegistros(p.datos,p.key)){ quitarPend(p.key); r.repetidos.push(p.datos); continue; }
         await enviarRegistro(p.uid,p.key,p.datos); r.llegaron.push(p.datos);
-      }catch(e){ if(/permission/i.test(String(e&&(e.code||e.message)))){ quitarPend(p.key); r.perdidos.push(p.datos); } }
+      }catch(e){
+        if(!/permission/i.test(String(e&&(e.code||e.message)))) continue;
+        if(me?.id!==uid||await miPinCambio(uid)||me?.id!==uid) break;   // no lo rechazaron: su sesión se cerró. Sigue guardado y se envía al entrar otra vez
+        quitarPend(p.key); r.perdidos.push(p.datos);
+      }
     }
   }finally{ _reenviando=false; }
   if(me?.id===uid) pintarPendEnvio(r);
@@ -3968,6 +3998,8 @@ window.guardarReg=async()=>{
     if(me?.id===uidReg&&$('empFecha')){ initForm(); window.scrollTo(0,0); }
   } catch(e){
     clearTimeout(timeoutTimer);
+    // Si fue porque su sesión se cerró (cambió su PIN), queda guardado aquí y se envía al entrar otra vez
+    if(me?.id!==uidReg||await miPinCambio(uidReg)||me?.id!==uidReg) return;
     // Las reglas lo rechazaron (no es la señal): no tiene caso reintentarlo solo
     quitarPend(key);
     if(enCola){ pintarPendEnvio({perdidos:[datos]}); return; }
@@ -3998,14 +4030,14 @@ async function cambiarMiPin(pre,caja,idAlerta,btn){
   if(nuevo===actual) return mal('PinNuevo','Es el mismo que ya tienes');
   const facil=pinDebil(nuevo,minimo); if(facil) return mal('PinNuevo',`Muy fácil: ${facil}`);
   cambiandoPin=true; if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
-  try{ await llamar('cambiarPin',{actual,nuevo}); }
+  try{ await llamar('cambiarPin',{actual,nuevo,telefono:telefonoDeAvisos()}); }
   catch(e){
     const t=e.message, x=/PIN actual es/.test(t)?'PinActual':/PIN nuevo|Ese PIN/.test(t)?'PinNuevo':'';
     if(x) mal(x,t); else errorGeneral(forma,/^Sin conexión/.test(t)?'Se cortó la señal. Revisa tu internet y toca otra vez «Actualizar PIN» (sin cambiar los números).':t);
     return;
   }
   finally{ cambiandoPin=false; if(btn){ btn.disabled=false; btn.textContent='Actualizar PIN'; } }
-  al.innerHTML='<div class="alert as">✓ PIN actualizado. Úsalo la próxima vez que entres.</div>';
+  al.innerHTML='<div class="alert as">✓ PIN actualizado. Si tenías la app abierta en otro teléfono, ahí se cerró tu sesión.</div>';
   ['PinActual','PinNuevo','PinConfirm'].forEach(x=>{ const e=campo(x); e.value=''; taparPin(e,true); });
   document.querySelectorAll(caja+' .pf-ver').forEach(b=>{ b.classList.remove('visible'); b.setAttribute('aria-label','Mostrar PIN'); });
   recordarEnNavegador(me?.username,nuevo);
@@ -8867,6 +8899,7 @@ async function guardarUsuarioForm(){
   }
   finally{ if(btn){ btn.disabled=false; btn.textContent='Guardar'; } }
   closeModal('moUsr');loadUsrs();
+  if(editUID&&pin) showToastEmp('✓ PIN cambiado. Donde tenga la app abierta, tendrá que entrar con el nuevo.',5000);
 }
 
 window.closeModal=id=>$(id).classList.remove('open');

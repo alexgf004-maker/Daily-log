@@ -190,6 +190,13 @@ pero cualquier split debe hacerse con extremo cuidado y en rama aparte.
   Al volver a entrar, si hay música que ese teléfono no tiene, el login la espera con una pantalla de
   avance (`retenerParaMusica`; a los 15 s deja "Entrar sin esperar"). El texto no menciona la música:
   con Halloween dice "Preparando la temporada de Halloween" (calabaza); sin tema, "Preparando la app".
+- `sesiones/{uid}` = { desde, salvo } (segundos): **al cambiar el PIN se cierran las demás sesiones de esa persona**.
+  Lo escribe solo el servidor (`guardarPin` en functions/index.js), si el PIN de verdad cambió. Una sesión vale si
+  empezó en `desde` o después, o si es la que hizo el cambio (`salvo`); lo exigen **todas** las reglas de la base
+  (una regla nueva debe llevar la misma condición) y `quienLlama`. Si lo cambia el admin, salen todas. La app escucha
+  su propia marca (`vigilarMiSesion`): sale al momento y el login dice «Tu PIN cambió». Los demás teléfonos dejan de
+  recibir avisos hasta que vuelvan a entrar. Un registro sin enviar NO se pierde: se queda en el celular y sale al
+  entrar otra vez (`miPinCambio` en `reenviarPendientes`).
 - `config/tema`: tema para todos (ver "Temas de temporada").
 - `config/musica`: `{version, nombre, tipo, bytes, partes, activa, subidoPor, subidoEn}` de la música de
   fondo; el audio va en `config/musicaDatos/{version}/{i}` como texto base64 en partes de 512 KB (la app no

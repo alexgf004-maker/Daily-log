@@ -69,7 +69,7 @@ const llamar = data => fetch(URL, { method: 'POST', headers: { 'Content-Type': '
     fallo = true;
     console.error('::error::' + e.message);
   } finally {
-    await db.ref().update({ [`users/${uid}`]: null, [`pins/${uid}`]: null, [`seguridad_intentos/u_${sha('usuario-que-no-existe-xyz')}`]: null }).catch(() => {});
+    await db.ref().update({ [`users/${uid}`]: null, [`pins/${uid}`]: null, [`sesiones/${uid}`]: null, [`seguridad_intentos/u_${sha('usuario-que-no-existe-xyz')}`]: null }).catch(() => {});
     await admin.auth().deleteUser(uid).catch(() => {});
     process.exit(fallo ? 1 : 0);
   }
