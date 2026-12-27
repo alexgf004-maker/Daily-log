@@ -62,7 +62,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=98" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=99" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -86,7 +86,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=98&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=99&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -4837,8 +4837,9 @@ window.cargarPerfilEmpleado=async()=>{
   // ── Detalle día por día ──
   const tipoLabels={asueto:'Asueto',vacaciones:'Vacaciones',incapacidad:'Incapacidad',permiso:'Permiso',bienestar:'Día de bienestar',injustificado:'Permiso injustificado'};
   const vistos=new Set();
-  const fechaCol=f=>{ const d=new Date(f+'T12:00:00'); return `<div class="rg-it-d"><b>${d.getDate()}</b><span>${DIAS_CORTOS[d.getDay()]}</span></div>`; };
+  const fechaCol=(f,r)=>{ const d=new Date(f+'T12:00:00'); return `<div class="rg-it-d"><b>${d.getDate()}</b><span>${DIAS_CORTOS[d.getDay()]}</span>${r.tipoDia==='asueto'?'':lapiz(r)}</div>`; };
   const idDia=f=>{ if(vistos.has(f)) return ''; vistos.add(f); return ` id="rgd-${f}"`; };
+  const lapiz=r=>isAdmin()?`<button type="button" class="rg-cor" onclick="openDet('${uid}','${escJs(r.key)}',true)" aria-label="Corregir o borrar el registro del ${escHtml(fechaCortaFx(r.fecha))}" title="Corregir o borrar">${corIc('lapiz')}</button>`:'';
   l.innerHTML=`<div class="rg-det"><div class="rg-det-k">Detalle del mes</div>`+items.map(r=>{
     const ev=r.estadoViatico||(r.viatico?'aprobado':'na');
     const eh=r.estadoHE||(r.he?'pendiente':'na');
@@ -4853,21 +4854,20 @@ window.cargarPerfilEmpleado=async()=>{
       const rangoVac=(r.tipoDia==='vacaciones'&&r.vacIni&&r.vacFin)
         ?`<div class="rg-it-rango">Del ${fmt(r.vacIni)} al ${fmt(r.vacFin)} · ${Math.round((new Date(r.vacFin+'T12:00:00')-new Date(r.vacIni+'T12:00:00'))/(1000*60*60*24))+1} días</div>`:'';
       return `<div class="rg-it${pendEspecial?' pend':''}"${idDia(r.fecha)}>
-        ${fechaCol(r.fecha)}
+        ${fechaCol(r.fecha,r)}
         <div class="rg-it-b">
           <div class="rg-it-top"><span class="rg-pill v">${escHtml(label)}</span><span class="rg-it-tags">
             <span class="rg-pill ${est==='pendiente'?'a':est==='aprobado'?'g':'r'}">${est==='pendiente'?'Pendiente':est==='aprobado'?'Aprobado':'Rechazado'}</span>${remPill}</span></div>
           ${rangoVac}
           ${r.nota?`<div class="rg-it-a">${escHtml(r.nota)}</div>`:''}
           ${r.motivoRechazoEspecial?`<div class="rg-it-nota r"><b>Motivo rechazo:</b> ${escHtml(r.motivoRechazoEspecial)}</div>`:''}
-          ${isAdmin()&&r.tipoDia!=='asueto'?`<div class="rg-it-acc">
-            ${!pendEspecial?'':(r.tipoDia==='permiso'
+          ${isAdmin()&&pendEspecial?`<div class="rg-it-acc">
+            ${r.tipoDia==='permiso'
               ?`<button class="btn btn-g btn-xs" onclick="abrirAprobarPermiso('${uid}','${escJs(r.key)}','${escJs(nombreDe(uid,r.userName))}','${escJs(r.fecha)}',cargarPerfilEmpleado)">✓ Aprobar</button>`
               :r.tipoDia==='vacaciones'
               ?`<button class="btn btn-g btn-xs" onclick="aprobarVacaciones('${uid}','${escJs(r.key)}')">✓ Aprobar vacaciones</button>`
-              :`<button class="btn btn-g btn-xs" onclick="aprobarEspecial('${uid}','${escJs(r.key)}')">✓ Aprobar</button>`)+`
-            <button class="btn btn-gh btn-xs" onclick="openRejEspecial('${uid}','${escJs(r.key)}')">Rechazar</button>`}
-            <button class="btn btn-gh btn-xs" onclick="openDet('${uid}','${escJs(r.key)}',true)">✎ Corregir</button>
+              :`<button class="btn btn-g btn-xs" onclick="aprobarEspecial('${uid}','${escJs(r.key)}')">✓ Aprobar</button>`}
+            <button class="btn btn-gh btn-xs" onclick="openRejEspecial('${uid}','${escJs(r.key)}')">Rechazar</button>
           </div>`:''}
         </div>
       </div>`;
@@ -4885,11 +4885,10 @@ window.cargarPerfilEmpleado=async()=>{
       isAdmin()&&pendiente?`<button class="btn btn-g btn-xs" onclick="aprobarHEyRefresh('${uid}','${escJs(r.key)}')">✓ Aprobar HE</button><button class="btn btn-gh btn-xs" onclick="openRej('${uid}','${escJs(r.key)}','he')">Rechazar HE</button>`:'',
       isAdmin()&&r.he&&eh==='aprobado'?`<button class="btn btn-gh btn-xs" onclick="aprobarHEyRefresh('${uid}','${escJs(r.key)}')">Ajustar horas</button>`:'',
       isAdmin()&&r.viatico&&ev!=='rechazado'?`<button class="btn btn-gh btn-xs" onclick="openRej('${uid}','${escJs(r.key)}','viatico')">Anular viático</button>`:'',
-      isAdmin()?`<button class="btn btn-gh btn-xs" onclick="openDet('${uid}','${escJs(r.key)}',true)">✎ Corregir</button>`:'',
       !isAdmin()?`<button class="btn btn-gh btn-xs" onclick="openObs('${uid}','${escJs(r.key)}','${escJs(nombreDe(uid,r.userName))}','${escJs(r.fecha)}')">Observación</button>`:''
     ].join('');
     return `<div class="rg-it${pendiente?' pend':''}"${idDia(r.fecha)}>
-      ${fechaCol(r.fecha)}
+      ${fechaCol(r.fecha,r)}
       <div class="rg-it-b">
         <div class="rg-it-top"><span class="rg-it-h">${horario}${heStr?` · <b>${heStr}</b>`:''}</span><span class="rg-it-tags">${tags}</span></div>
         <div class="rg-it-a">${escHtml(r.actividades||'')}</div>
