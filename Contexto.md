@@ -137,6 +137,7 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /js/pin.js             → PIN demasiado fáciles (la misma regla que functions/pin.js)
 /js/espera.js          → lo que se ve mientras algo tarda: ventanita con avance (Excel) y ruedita tranquila (listas)
 /js/preguntas.js       → las preguntas («¿Quitar el grupo?») y los avisos con «Entendido»: una tarjeta con ícono animado
+/js/atras.js           → el botón «Atrás» del teléfono (y Esc): cierra lo último que se abrió en vez de sacar de la app
 /js/asistencia-graficas.js → dibuja las gráficas del Excel de asistencia en un lienzo fuera de la pantalla
 /js/asistencia-excel.js    → arma ese Excel en segundo plano (Web Worker; si el navegador no puede, en la página)
 /js/lib/               → librerías de Excel (xlsx, exceljs), se cargan solo al exportar. Van en la propia app y no
@@ -1346,6 +1347,20 @@ Elegida entre tres opciones (B, «La tarjeta»). Sustituye a todas las ventanita
   se actualiza solo debe revisarlo otra vez después del `await`.
 
 ---
+
+### Botón «Atrás» del teléfono (26 dic 2026)
+
+- «Atrás» cierra **una cosa por toque, de la de más encima a la de más abajo**: pregunta → ventana → detalle de la persona →
+  lista. Con nada abierto sale de la app, como siempre. En la computadora hace lo mismo la tecla Esc.
+- Todo está en `js/atras.js`: una lista `CAPAS` con [qué se abre, cómo se cierra]. **Una ventana nueva que no sea `.mo` se
+  agrega ahí** (y su clase en el observador de `index.html`, junto a `fondoQuieto()`, si se abre poniendo una clase).
+- Se usa `CloseWatcher`, lo que ofrece el navegador para esto (Chrome y Edge de Android desde la 126). **No se toca el
+  historial** (`pushState`): deja entradas de más y a veces saca de la app igual. Donde no existe, todo queda como antes; el
+  iPhone no tiene botón «Atrás».
+- Las preguntas son `<dialog>` y el navegador ya las cierra: «Atrás» cuenta como «No». Lo obligatorio no se salta: el
+  recorrido de la primera vez solo regresa un paso, y mientras un aviso espera sus segundos no se cierra.
+- Las vistas que se muestran con `show()/hide()` (detalle de asistencia, perfil de una persona, gráficas de una persona) se
+  enteran por `seVe()`: si se agrega otra, hay que llamarlo al abrirla y al cerrarla.
 
 ## 7. Carencias conocidas / deuda técnica (buenos objetivos de auditoría)
 
