@@ -138,7 +138,7 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /js/espera.js          → lo que se ve mientras algo tarda: ventanita con avance (Excel) y ruedita tranquila (listas)
 /js/preguntas.js       → las preguntas («¿Quitar el grupo?») y los avisos con «Entendido»: una tarjeta con ícono animado
 /js/atras.js           → el botón «Atrás» del teléfono (y Esc): cierra lo último que se abrió en vez de sacar de la app
-/js/comportamiento.js → dibuja la pestaña Asistencia · Comportamiento (dona y barras) con lo que calcula `agDatos`
+/js/comportamiento.js → dibuja la pestaña Asistencia · Comportamiento (todos, una barra por persona) con lo que calcula `agDatos`
 /js/asistencia-graficas.js → dibuja las gráficas del Excel de asistencia en un lienzo fuera de la pantalla
 /js/asistencia-excel.js    → arma ese Excel en segundo plano (Web Worker; si el navegador no puede, en la página)
 /js/lib/               → librerías de Excel (xlsx, exceljs), se cargan solo al exportar. Van en la propia app y no
@@ -291,23 +291,19 @@ de `.validate`** o la base lo rechaza.
   (mensual) ni en las listas/contadores del día (`asistenciaHoy`/`asistenciaDia`), pero
   sigue mostrándose en el detalle y en el Excel exportado con el badge "Justificado", en
   vez de ocultarse — es trazabilidad, no borrado.
-- **Asistencia · Comportamiento** (pestaña junto a "Por colaborador"): gráficas del mes
-  hechas con `asistCache`; lo único que lee aparte es el mes anterior, al abrir la pestaña (`agMesAntes`, 10 min en
-  memoria). **Una dona arriba y lo demás en barras**
-  (`js/comportamiento.js`, 27 dic 2026), con tres botones que ya
-  dicen el total: llegó tarde / salió antes / sin marcar (`agFoco`: ent, sal, sin). «Sin marcar» = `noMarco`+`olvidoMarca`,
-  igual que en «Por colaborador».
-  - Grupo: dona, comparación con el mes anterior, barras por persona (ordenadas por veces o por tiempo, `agOrden`; al
-    tocar, sus gráficas), por día de la semana, por sede fija, día por día (al tocar, quiénes) y quienes no fallaron.
-    Entre las dos listas salen todas las personas.
-  - Persona (`agSel`): hora promedio de llegada, dona, comparación, sus días con la hora, minutos por día y día de la semana.
-  - Con el mes en curso, los dos meses se cuentan hasta el mismo día, para no comparar medio mes contra uno entero. Las
-    sedes van en proporción (de cada 100), para que no salga peor la que solo tiene más gente.
-  Se eligió así («prefiero de barras o mezclados»): antes se probaron calendario de colores, puntos contra las 7:00 y
-  otras formas, y no se entendían solas. No usar gráficas que haya que explicar.
-  Usa los mismos colores del calendario de Asistencia (verde a tiempo, rojo tarde, ámbar
-  salió antes). Las marcas justificadas cuentan como a tiempo. Los estilos `.ag-*` que ya no se usan (mapa, puntos,
-  ranking) se quedan una publicación más para quien tenga la página anterior abierta. La pestaña elegida se recuerda en `localStorage.asistModo`.
+- **Asistencia · Comportamiento** (pestaña junto a "Por colaborador"): gráficas del mes hechas con `asistCache`, sin
+  lecturas aparte (`js/comportamiento.js`, estilos `.gz-*`, 27 dic 2026).
+  - Grupo: fila con todas las personas (el círculo se pone rojo según sus llegadas tarde), los cuatro totales, **una barra
+    por persona con su mes adentro** (tarde · sin marcar · a tiempo · ausencia · asueto; primero quien más falla; se cambia
+    entre entradas y salidas con `agFoco`), día por día (al tocar, quiénes) y por día de la semana.
+  - Persona (`agSel`): sus cuatro totales, a qué hora entró y salió cada día contra su hora oficial, la lista de los días
+    que llegó tarde o salió antes, y por día de la semana. Debe conservar la clase `ag-per` (la usa el botón «Atrás»).
+  **En la lista salen siempre todos, sin «ver más»**: «me gustaba donde salían todos, el formato de antes era bueno». Se
+  probaron calendario de colores, puntos, solo números y dona con barras, y ninguno gustó tanto: si se cambia, rediseñar
+  sobre este formato y no inventar otro.
+  Mismos colores del calendario de Asistencia (verde a tiempo, rojo tarde, ámbar salió antes). Las marcas justificadas
+  cuentan como a tiempo. Los estilos `.ag-*` y `.cp-*` que ya no se usan, y las funciones `contar` y `comparar`, se quedan
+  una publicación más para quien tenga la página anterior abierta. La pestaña elegida se recuerda en `localStorage.asistModo`.
 - **Ventanas (modales)**: todas usan el estilo de hoja de "aprobar horas extra" (`.mo.sx-mo` +
   `.modal.ds.sx`, clases `he-*` y `sx-*`). En celular suben desde abajo y en PC quedan centradas.
   Un `<select class="sx-oculto">` se muestra como tarjetas en su `.sx-ops[data-for]` (`sxPintarOps`,
