@@ -61,7 +61,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=95" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=96" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -85,7 +85,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=95&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=96&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -949,7 +949,7 @@ import { adornoNV, escenaMarcajeNV, pintarGuirnaldaNV, etiquetaRegaloNV } from "
 import { escenaVentanaNV } from "./js/navidad-guardado.js?v=2";
 import { adornoSantaNV, escenaSantaNV } from "./js/navidad-casa-marcaje.js?v=3";
 import { escenaMascotaCasaNV } from "./js/navidad-casa-mascota.js?v=1";
-import { vistaComportamiento, comparar } from "./js/comportamiento.js?v=1";
+import { vistaComportamiento } from "./js/comportamiento.js?v=2";
 import { configurarAvisos, estadoAvisos, activarAvisos, refrescarAvisos, quitarAvisosDeEsteTelefono, apagarAvisos, probarAviso, esIOS } from "./js/avisos.js";
 import { iniciarMusica, subirMusica, activarMusica, quitarMusica, esperarMusica, MAX_BYTES as MUSICA_MAX } from "./js/musica.js";
 import { obtenerCampanias, obtenerVehiculos, sembrarCatalogos, guardarCampania, eliminarCampania, guardarVehiculo, eliminarVehiculo, obtenerProgramacion, guardarProgramacion, obtenerFechasProgramadas, detectarConflictos, grupoDeEmpleado, ESTADOS_VEHICULO, CAMPANIAS_SEED } from "./js/programacion.js";
@@ -6700,20 +6700,8 @@ window.agVer=(uid)=>{
   if(window.scrollY>top) window.scrollTo({top,behavior:'smooth'});
 };
 window.agVerFoco=(m)=>{ agFoco=m; pintarAsistGraf(); };
-// La dona y las barras viven en js/comportamiento.js. Solo se animan al entrar o cambiar de vista, no al desplegar la lista
-let agTodos=false, agVisto='', agOrden='n';
-window.agOrdenar=o=>{ agOrden=o; pintarAsistGraf(); };
-window.agVerTodos=()=>{ agTodos=!agTodos; pintarAsistGraf(); if(!agTodos) document.querySelector('.cp-quien')?.scrollIntoView({block:'nearest'}); };
-// El mes anterior, para comparar: se lee solo al abrir esta pestaña y se guarda 10 minutos. undefined = cargando, null = falló
-const agAntes=new Map();
-function agMesAntes(mes){
-  const g=agAntes.get(mes); if(g&&Date.now()-g.ts<6e5) return g.D;
-  const nuevo={ts:Date.now()}, listo=D=>{ nuevo.D=D; if(D===null) nuevo.ts=0; if(asistCache?.mes===mes&&asistModo==='graf') agPintarComp(); }; agAntes.set(mes,nuevo);
-  (async()=>{ const ant=mesSumar(mes,-1), [emps,sab,asu]=await Promise.all([empleadosParaAsistencia(),obtenerSabadosLaborales(db,{ref,get},ant),getAllAsuetos(parseInt(ant.slice(0,4)))]);
-    return agDatos({filas:await resumenMesTodos(ant,emps,uid=>marcajesEmpleadoMes(uid,ant),uid=>regsEmpleadoMes(uid,ant),sab,today(),asu)}); })().then(listo,e=>{ console.warn('[comportamiento]',e); listo(null); });
-}
-const agComp=(D,antes)=>comparar(D,antes,{uid:agSel,foco:agFoco,mes:asistCache.mes,mesAntes:mesSumar(asistCache.mes,-1),corta:asistCache.mes===mesActualStr()});
-function agPintarComp(){ const e=document.querySelector('#asistGraf .cp-comp'); if(e) e.outerHTML=agComp(agDatos(),agAntes.get(asistCache.mes)?.D); }
+// La vista vive en js/comportamiento.js. Solo se anima al entrar o cambiar de vista
+let agVisto='';
 function pintarAsistGraf(){
   const cont=$('asistGraf'); if(!cont||!asistCache) return;
   const D=agDatos();
@@ -6722,8 +6710,9 @@ function pintarAsistGraf(){
   }
   if(!D.personas.some(x=>x.uid===agSel)) agSel=null;
   document.querySelector('.ag-tip')?.classList.remove('on');
-  const v=[asistCache.mes,agSel,agFoco].join(), entra=v!==agVisto||!cont.querySelector('.cp'); agVisto=v;
-  cont.innerHTML=vistaComportamiento(D,{uid:agSel,foco:agFoco,todos:agTodos,orden:agOrden,entra,comp:agComp(D,agMesAntes(asistCache.mes))});
+  const v=[asistCache.mes,agSel,agFoco].join(), entra=v!==agVisto||!cont.querySelector('.gz'), corre=cont.querySelector('.gz-gente')?.scrollLeft||0; agVisto=v;
+  cont.innerHTML=vistaComportamiento(D,{uid:agSel,foco:agFoco,entra});
+  const g=cont.querySelector('.gz-gente'), on=agSel&&g.querySelector('.on'); g.scrollLeft=on?on.offsetLeft-g.offsetLeft-g.clientWidth/2+on.offsetWidth/2:corre;
   agTipInit();
 }
 
