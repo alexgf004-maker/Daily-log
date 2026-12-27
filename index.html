@@ -76,7 +76,7 @@
     if(document.getElementById('cssAviso')) return;
     var d=document.createElement('div'); d.id='cssAviso';
     d.setAttribute('style','position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:#0f172a;color:#fff;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center');
-    d.innerHTML='<div style="max-width:320px"><div style="font-size:40px;margin-bottom:10px">📶</div><div style="font-weight:800;font-size:18px;margin-bottom:6px">No se pudo cargar la app</div>'+
+    d.innerHTML='<div style="max-width:320px"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round" style="margin-bottom:10px"><path d="M5 19v-3M10 19v-7M15 19V8M20 19V4M3 3l18 18"/></svg><div style="font-weight:800;font-size:18px;margin-bottom:6px">No se pudo cargar la app</div>'+
       '<div style="opacity:.8;margin-bottom:18px">Parece que la conexión se cortó. Revisa tu señal o tu wifi e inténtalo de nuevo.</div>'+
       '<button onclick="location.reload()" style="border:0;border-radius:12px;padding:12px 22px;font:700 15px system-ui,sans-serif;background:#2563eb;color:#fff">Reintentar</button></div>';
     (document.body||document.documentElement).appendChild(d);
@@ -1373,7 +1373,7 @@ function renderAdmin(){
         <div class="hueco dos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <div id="marcajeCard" style="display:none"></div>
         <div id="dashAlertaAyer"></div>
-        ${me?.role==='admin'?`<div class="card" id="dashObsCard" style="display:none;border-left:3px solid var(--blue)"><div class="card-title">Observaciones de asistentes</div><div id="dashObsList"></div></div>`:''}
+        ${me?.role==='admin'?`<div id="dashObsCard" style="display:none"><div class="dt-hd"><span class="dt-lbl">Observaciones de asistentes</span></div><div id="dashObsList"></div></div>`:''}
         <div id="dashAsistCard" style="display:none">
           <div class="dt-hd">
             <span class="dt-lbl" id="dashAsistFecha">Hoy</span>
@@ -1527,7 +1527,7 @@ function renderAdmin(){
         <div id="usrList"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
         ${me?.role==='admin'?`
         <details class="us-prueba">
-          <summary>🧪 Herramientas de prueba <span class="chev"></span></summary>
+          <summary><span>${ICO_TX.frasco} Herramientas de prueba</span><span class="chev"></span></summary>
           <div class="us-prueba-b">
             <div style="font-size:12px;color:var(--text2);margin-bottom:10px">Asigna o quita la sede de prueba a todos los empleados de un clic.</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1648,27 +1648,20 @@ function renderAdmin(){
         <div class="page-header" style="justify-content:space-between">
           <div><div class="ph-title">Gestión de asuetos</div><div class="ph-sub">Oficiales El Salvador + días personalizados</div></div>
         </div>
-        <!-- Agregar asueto personalizado -->
-        <div class="card" style="margin-bottom:14px">
-          <div class="card-title">Agregar asueto personalizado</div>
-          <div id="asuetoAlert"></div>
-          <div class="tr2">
-            <div class="fg"><label class="fl" for="asuetoFecha">Fecha</label><input type="date" id="asuetoFecha"></div>
-            <div class="fg"><label class="fl" for="asuetoNombre">Nombre</label><input type="text" id="asuetoNombre" placeholder="Ej: Día de la empresa"></div>
-          </div>
-          <button class="btn btn-p btn-sm" onclick="agregarAsueto()">+ Agregar</button>
-        </div>
-        <!-- Lista de asuetos del año -->
-        <div class="card">
-          <div class="card-title">
-            <span>Asuetos <span id="asuetoAnio"></span></span>
-            <div class="der">
-              <button class="btn btn-gh btn-xs" onclick="cambiarAnioAsueto(-1)" aria-label="Año anterior">‹</button>
-              <button class="btn btn-gh btn-xs" onclick="cambiarAnioAsueto(1)" aria-label="Año siguiente">›</button>
+        <div class="rg-det asu-nuevo">
+          <div class="rg-det-k">Agregar asueto</div>
+          <div class="asu-f">
+            <div id="asuetoAlert"></div>
+            <div class="asu-2">
+              <div><label class="he-k2" for="asuetoFecha">Fecha</label><input type="date" id="asuetoFecha"></div>
+              <div><label class="he-k2" for="asuetoNombre">Nombre</label><input type="text" id="asuetoNombre" placeholder="Ej: Día de la empresa"></div>
             </div>
+            <button type="button" class="he-b1 b" onclick="agregarAsueto()">Agregar asueto</button>
           </div>
-          <div id="asuetosList"></div>
         </div>
+        <div class="dt-hd asu-anio"><span class="dt-lbl">Asuetos <span id="asuetoAnio"></span></span>
+          <div class="dt-nav"><button class="hist-nav" onclick="cambiarAnioAsueto(-1)" aria-label="Año anterior">‹</button><button class="hist-nav" onclick="cambiarAnioAsueto(1)" aria-label="Año siguiente">›</button></div></div>
+        <div id="asuetosList"></div>
       </div>
       ${me?.role==='admin'?`
       <div id="adObs" style="display:none">
@@ -1686,7 +1679,7 @@ function modalsHTML(){
     <div class="modal ds">
       <div class="ds-grab"></div>
       <div id="moDetContent"></div>
-      <div id="moDetActs" class="modal-acts"></div>
+      <div id="moDetActs" class="det-acts"></div>
       <div id="moDetCor"></div>
       <button class="btn btn-gh ds-cerrar" onclick="closeModal('moDet')">Cerrar</button>
     </div>
@@ -1784,7 +1777,7 @@ function modalsHTML(){
           <option value="cucumacayan">Subestación Cucumacayán</option>
           <option value="zacatecoluca">Subestación Zacatecoluca</option>
           <option value="sanvicente">Subestación San Vicente</option>
-          <option value="prueba">⚠️ Prueba — no usar</option>
+          <option value="prueba">Prueba — no usar</option>
         </select>
         <div class="sx-hint">Sin sede asignada, el empleado no verá el marcaje.</div>
       </div>
@@ -2570,9 +2563,11 @@ function programarNovedadesRegistro(){
   };
   setTimeout(probar,1200);
 }
+// Días en que no se registra (mes cerrado, suspensión, vacaciones, asueto): el mismo aviso que usa el marcaje
+const avisoDia=(tono,ico,titulo,texto)=>`<div class="mk-av fx-dia ${tono}"><span class="mk-av-ic">${ICO_TX[ico]}</span><div class="mk-av-tx"><b>${titulo}</b><span>${texto}</span></div></div>`;
 function mostrarNovedadesRegistro(){
-  const items=[['b','📝','Actividades ya llenas','Si estás en la programación del día, se llenan solas. Corrige o agrega lo que hiciste.'],
-    ['g','💵','Viático automático','Si tu programación es de campo, el viático ya viene encendido. Si trabajaste en oficina o en sellado, apágalo, o escríbelo en tus actividades y se apaga solo.']];
+  const items=[['b',ICO_TX.nota,'Actividades ya llenas','Si estás en la programación del día, se llenan solas. Corrige o agrega lo que hiciste.'],
+    ['g',ICO_TX.billete,'Viático automático','Si tu programación es de campo, el viático ya viene encendido. Si trabajaste en oficina o en sellado, apágalo, o escríbelo en tus actividades y se apaga solo.']];
   const capa=document.createElement('div'); capa.id='novReg'; capa.className='av-an';
   capa.innerHTML=`<div class="av-an-velo"></div>
     <div class="av-an-card" role="dialog" aria-label="Novedades en tu registro">
@@ -2744,7 +2739,7 @@ function enviarCambio(pr){
     e=>{ console.warn('[oficina] no se guardó',e); const m='No se guardó. '+motivoErrorProg(e);
       if(!lento&&ventana?.closest('.mo.open')) errorGeneral(ventana,m); else avisoError(m); return false; })
     .finally(()=>{ cambiosEnCamino--; clearTimeout(t); });
-  const espera=new Promise(res=>{ t=setTimeout(()=>{ lento=true; showToastEmp('📶 Hay poca señal: el cambio se está enviando. No cierres la app hasta que diga que se guardó.',600000); res(true); },5000); });
+  const espera=new Promise(res=>{ t=setTimeout(()=>{ lento=true; showToastEmp('Hay poca señal: el cambio se está enviando. No cierres la app hasta que diga que se guardó.',600000); res(true); },5000); });
   return Promise.race([fin,espera]);
 }
 // Después de aprobar o rechazar se vuelve a pintar la pantalla que está abierta (antes, rechazar desde el perfil de
@@ -3088,7 +3083,7 @@ async function renderProgEmpCard(){
           <div class="pe-tx">
             <div class="pe-k">Mi programación · ${esCampo?'Campo':'Plantel'}</div>
             <div class="pe-camp">${escHtml(grupo.campania)}</div>
-            ${String(grupo.zona||'').trim()?`<div class="pe-det">${esCampo?'📍':'📝'} ${escHtml(String(grupo.zona).trim())}</div>`:''}
+            ${String(grupo.zona||'').trim()?`<div class="pe-det">${esCampo?ICO_TX.pin:ICO_TX.nota} ${escHtml(String(grupo.zona).trim())}</div>`:''}
           </div>
           ${grupo.vehiculoNombre?`<span class="pe-placa" title="Vehículo">${escHtml(grupo.vehiculoNombre)}</span>`:''}
         </div>
@@ -3399,6 +3394,21 @@ async function renderMarcajeCard(msgHtml, recien){
 }
 
 // Aviso del marcaje (éxito, error o espera) con ícono, título y una línea
+// Íconos chicos que van dentro de un texto (antes eran emojis y cada teléfono los dibujaba distinto): .ico-tx
+const icoTx=d=>`<svg class="ico-tx" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICO_TX={
+  pin:icoTx('<path d="M12 21.5s6.8-6.2 6.8-11.6a6.8 6.8 0 1 0-13.6 0c0 5.4 6.8 11.6 6.8 11.6z"/><circle cx="12" cy="9.8" r="2.4"/>'),
+  nota:icoTx('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+  senal:icoTx('<path d="M5 19v-3M10 19v-7M15 19V8M20 19V4"/>'),
+  calendario:icoTx('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 2.8V7M16 2.8V7M3.5 10.5h17"/>'),
+  candado:icoTx('<rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V7.8a4 4 0 0 1 8 0V11"/>'),
+  prohibido:icoTx('<circle cx="12" cy="12" r="8.7"/><path d="M6 6l12 12"/>'),
+  sol:icoTx('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>'),
+  billete:icoTx('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>'),
+  ojo:icoTx('<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10.5v4M12 17h.01"/>'),
+  frasco:icoTx('<path d="M9 3h6M10 3v6.5L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3L14 9.5V3M7.5 15h9"/>'),
+  listo:icoTx('<circle cx="12" cy="12" r="9"/><path d="M7.8 12.4l3 2.9 5.4-6"/>'),
+};
 const ICO_PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>';
 const ICO_CEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>';
 const ICO_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12.5 10 17 19 7"/></svg>';
@@ -3473,12 +3483,7 @@ window.onFechaChange = async function(){
   // Verificar cierre de mes primero
   if(mesCerrado(f.value)){
     hide('camposNormal');hide('camposEspecial');hide('heResumen');hide('heBox');hide('tipoDiaGrid');hide('btnGuardarReg');
-    if(empAlert) empAlert.innerHTML=`
-      <div style="background:var(--gray100);border:1px solid var(--gray300);border-radius:var(--r);padding:16px;text-align:center">
-        <div style="font-size:22px;margin-bottom:6px">🔒</div>
-        <div style="font-weight:700;font-size:15px;color:var(--text);margin-bottom:6px">Mes cerrado</div>
-        <div style="font-size:13px;color:var(--text2)">Este mes ya fue procesado. No puedes agregar ni modificar registros.</div>
-      </div>`;
+    if(empAlert) empAlert.innerHTML=avisoDia('gris','candado','Mes cerrado','Este mes ya fue procesado. No puedes agregar ni modificar registros.');
     return;
   }
 
@@ -3492,13 +3497,7 @@ window.onFechaChange = async function(){
   if(f.value!==elegida) return;
   if(susp){
     hide('camposNormal');hide('camposEspecial');hide('heResumen');hide('heBox');hide('tipoDiaGrid');hide('btnGuardarReg');
-    if(empAlert) empAlert.innerHTML=`
-      <div style="background:var(--dangerlt);border:1px solid #fca5a5;border-radius:var(--r);padding:16px;text-align:center">
-        <div style="font-size:22px;margin-bottom:6px">🚫</div>
-        <div style="font-weight:700;font-size:15px;color:var(--danger);margin-bottom:6px">Día suspendido</div>
-        <div style="font-size:13px;color:var(--text2);margin-bottom:8px">Este día no será remunerado por suspensión.</div>
-        <div style="font-size:13px;color:var(--text);background:#fff;border-radius:6px;padding:8px 12px"><b>Motivo:</b> ${escHtml(susp.motivo)}</div>
-      </div>`;
+    if(empAlert) empAlert.innerHTML=avisoDia('mal','prohibido','Día suspendido',`Este día no será remunerado por suspensión.<br><b>Motivo:</b> ${escHtml(susp.motivo)}`);
     return;
   }
 
@@ -3511,11 +3510,7 @@ window.onFechaChange = async function(){
       const vacAprobada=regs.find(r=>r.tipoDia==='vacaciones'&&r.estadoEspecial==='aprobado'&&r.vacIni&&r.vacFin&&f.value>=r.vacIni&&f.value<=r.vacFin);
       if(vacAprobada){
         hide('camposNormal');hide('camposEspecial');hide('heResumen');hide('heBox');hide('tipoDiaGrid');hide('btnGuardarReg');
-        if(empAlert) empAlert.innerHTML=`
-          <div style="background:var(--greenlt);border:1px solid #6ee7b7;border-radius:var(--r);padding:16px;text-align:center">
-            <div style="font-weight:700;font-size:15px;color:var(--green);margin-bottom:6px">Vacaciones aprobadas</div>
-            <div style="font-size:13px;color:var(--text2)">Del ${fmt(vacAprobada.vacIni)} al ${fmt(vacAprobada.vacFin)}. No necesitas registrar nada.</div>
-          </div>`;
+        if(empAlert) empAlert.innerHTML=avisoDia('ok','sol','Vacaciones aprobadas',`Del ${fmt(vacAprobada.vacIni)} al ${fmt(vacAprobada.vacFin)}. No necesitas registrar nada.`);
         return;
       }
     }
@@ -3527,12 +3522,8 @@ window.onFechaChange = async function(){
   if(asueto){
     tipoDia='asueto';
     hide('camposNormal');hide('heResumen');hide('heBox');hide('camposEspecial');hide('tipoDiaGrid');hide('btnGuardarReg');
-    if(empAlert) empAlert.innerHTML=`
-      <div style="background:var(--bluelt);border:1px solid var(--bluemid);border-radius:var(--r);padding:16px;text-align:center">
-        <div style="font-weight:700;font-size:15px;margin-bottom:4px">${escHtml(asueto.nombre)}</div>
-        <div style="font-size:13px;color:var(--text2);margin-bottom:14px">Este día es asueto. Si no trabajaste, no necesitas registrar nada.</div>
-        <button class="btn btn-gh" onclick="trabajeEnAsueto('${escJs(asueto.nombre)}')">Trabajé este día →</button>
-      </div>`;
+    if(empAlert) empAlert.innerHTML=avisoDia('info','calendario',escHtml(asueto.nombre),'Este día es asueto. Si no trabajaste, no necesitas registrar nada.')
+      +`<button type="button" class="he-b2 fx-asueto" onclick="trabajeEnAsueto('${escJs(asueto.nombre)}')">Trabajé este día</button>`;
     return;
   }
 
@@ -3612,7 +3603,7 @@ function renderFechaChips(){
     const d=new Date(v+'T12:00:00');
     const off=(min&&v<min&&tipoDia!=='vacaciones')||mesCerrado(v);
     return `<button type="button" class="fx-chip${v===sel?' on':''}"${off?' disabled':''} onclick="elegirFecha('${v}')">${lbl}<small>${DIAS_FX[d.getDay()]} ${d.getDate()}</small></button>`;
-  }).join('')+`<button type="button" class="fx-chip fx-otra${sel&&!esRapida?' on':''}" tabindex="-1" aria-hidden="true">${sel&&!esRapida?fechaCortaFx(sel):'Otra'}<small>${sel&&!esRapida?'cambiar':'📅'}</small></button>`;
+  }).join('')+`<button type="button" class="fx-chip fx-otra${sel&&!esRapida?' on':''}" tabindex="-1" aria-hidden="true">${sel&&!esRapida?fechaCortaFx(sel):'Otra'}<small>${sel&&!esRapida?'cambiar':ICO_TX.calendario}</small></button>`;
 }
 // Abrir Nuevo Registro con una fecha (desde el calendario o el aviso de cierre de mes)
 window.registrarDia=(f)=>{
@@ -3871,7 +3862,7 @@ function pintarPendEnvio({perdidos=[],repetidos=[],llegaron=[]}={}){
   const dias=l=>`<b>${l.map(d=>d.tipoDia==='vacaciones'?'vacaciones':fechaCortaFx(d.fecha)).join(', ')}</b>`;
   let h='';
   if(llegaron.length) h+=`<div class="alert as">✓ Ya llegó lo que estaba guardado en este celular: ${dias(llegaron)}.</div>`;
-  if(pend.length) h+=`<div class="alert aw">📶 ${uno?'Tu registro':'Tus registros'} (${dias(pend)}) ${uno?'está guardado':'están guardados'} en este celular y se ${uno?'enviará solo':'enviarán solos'} en cuanto haya señal. No cierres sesión.</div>`;
+  if(pend.length) h+=`<div class="alert aw">${ICO_TX.senal} ${uno?'Tu registro':'Tus registros'} (${dias(pend)}) ${uno?'está guardado':'están guardados'} en este celular y se ${uno?'enviará solo':'enviarán solos'} en cuanto haya señal. No cierres sesión.</div>`;
   if(repetidos.length) h+=`<div class="alert aw">Ya habías registrado ${dias(repetidos)}, así que no se envió otra vez.</div>`;
   if(perdidos.length) h+=`<div class="alert ae">No se pudo enviar tu registro (${dias(perdidos)}). Vuelve a llenarlo, por favor.</div>`;
   box.innerHTML=h; clearTimeout(_pendTimer);
@@ -4360,32 +4351,12 @@ async function loadDash(){
 }
 async function pintarObsDash(){
   try{
-    const obsSnap=await get(ref(db,'observaciones'));
-    if(obsSnap.exists()){
-      const obsItems=Object.entries(obsSnap.val()).map(([k,v])=>({...v,obsId:k}));
-      const noLeidas=obsItems.filter(o=>!o.leida&&o.detalle);
-      const badge=$('obsBadge'); if(badge){ if(noLeidas.length){badge.textContent=noLeidas.length;badge.style.display='inline-block';}else badge.style.display='none'; }
-      const card=$('dashObsCard');
-      if(card){
-        if(noLeidas.length){
-          card.style.display='';
-          const tipoLabels={viatico:'Viático',he:'HE',general:'General'};
-          $('dashObsList').innerHTML=noLeidas.slice(0,5).map(o=>`
-            <div style="padding:10px 0;border-bottom:1px solid var(--gray100);display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-              <div style="flex:1;min-width:0">
-                <span class="badge by" style="font-size:10px">${tipoLabels[o.tipo]||''}</span>
-                <span style="font-size:11px;color:var(--text2);margin-left:4px">${escHtml(o.asistente||'')}</span>
-                <div style="font-size:13px;color:var(--text);margin-top:3px">${escHtml(o.detalle)}</div>
-              </div>
-              <button class="btn btn-gh btn-xs" style="flex-shrink:0" onclick="marcarLeida('${escJs(o.obsId)}')">✓ Leída</button>
-            </div>`).join('')+
-            (noLeidas.length>5?`<div style="font-size:12px;color:var(--text2);padding-top:8px">+${noLeidas.length-5} más en la pestaña Observaciones</div>`:'');
-        } else card.style.display='none';
-      }
-    } else {
-      const badge=$('obsBadge'); if(badge) badge.style.display='none';
-      const card=$('dashObsCard'); if(card) card.style.display='none';
-    }
+    const [snap]=await Promise.all([get(ref(db,'observaciones')),getUsers()]);   // getUsers: para poner los nombres
+    const items=Object.entries(snap.val()||{}).map(([k,v])=>({...v,obsId:k}));
+    updateObsBadge(items);
+    const card=$('dashObsCard'), nuevas=items.filter(o=>!o.leida&&o.detalle).sort((a,b)=>b.creadoEn-a.creadoEn); if(!card) return;
+    card.style.display=nuevas.length?'':'none';
+    $('dashObsList').innerHTML=nuevas.slice(0,2).map(tarjetaObs).join('')+(nuevas.length>2?`<button type="button" class="obs-mas" onclick="document.getElementById('tabObs').click()">Ver las ${nuevas.length} observaciones</button>`:'');
   }catch(e){}
 }
 
@@ -4450,7 +4421,7 @@ function pintarAvisoCierre(he,sol){
 function pintarPend(){
   const l=$('pendList'); if(!l||!pendDatos) return;
   const admin=isAdmin();
-  const vacio=t=>`<div class="empty"><div class="ei">✅</div><div class="et">${t}</div></div>`;
+  const vacio=t=>`<div class="empty"><div class="ei">${ICO_TX.listo}</div><div class="et">${t}</div></div>`;
   const mesHoy=today().slice(0,7);
   const diaCol=f=>{ const d=new Date(f+'T12:00:00'); return `<div class="pd-d"><b>${d.getDate()}</b><span>${DIAS_CORTOS[d.getDay()]}${f.slice(0,7)!==mesHoy?' '+MESES_FX[d.getMonth()]:''}</span></div>`; };
   const fechaLarga=f=>{ const t=fmtLong(f).replace(',','').replace(/ de \d{4}$/,''); return t.charAt(0).toUpperCase()+t.slice(1); };
@@ -5840,40 +5811,32 @@ window.enviarObservacion=async()=>{
   closeModal('moObs');
 };
 
+// Como las solicitudes de Pendientes: de quién es el registro, qué no corresponde, quién lo dice y los botones
+const TIPO_OBS={viatico:['Viático','g'],he:['Horas extra','a'],general:['Otra cosa','b']};
+const tarjetaObs=o=>{
+  const quien=o.uid?nombreDe(o.uid,'Registro'):'Registro', [tipo,color]=TIPO_OBS[o.tipo]||TIPO_OBS.general, d=o.creadoEn?new Date(o.creadoEn):null;
+  return `<div class="pd-gp${o.leida?' obs-leida':''}">
+    <div class="pd-hd"><div class="pd-av">${escHtml(inicialesDe(quien))}</div>
+      <div class="pd-n"><b>${escHtml(quien)}</b><span>${escHtml(o.asistente||'Asistente')}${d?` · ${d.getDate()} ${MESES_FX[d.getMonth()]}`:''}</span></div>
+      <span class="rg-pill ${color}">${tipo}</span></div>
+    <div class="pd-sol"><div class="pd-cita">${escHtml(o.detalle||'—')}</div>
+      <div class="pd-bt">${o.uid&&o.key?`<button class="pd-b2" onclick="verRegObs('${escJs(o.uid)}','${escJs(o.key)}')">Ver registro</button>`:''}${o.leida?'<span class="obs-ok">✓ Leída</span>':`<button class="pd-b2" onclick="marcarLeida('${escJs(o.obsId)}')">✓ Marcar leída</button>`}</div>
+    </div></div>`;
+};
 async function loadObservaciones(){
   const l=$('adObsList'); if(!l) return;
   cargando(l);
-  const snap=await get(ref(db,'observaciones'));
-  if(!snap.exists()){l.innerHTML='<div class="empty"><div class="ei"></div><div class="et">Sin observaciones</div></div>';return;}
-  const items=Object.entries(snap.val()).map(([k,v])=>({...v,obsId:k}))
-    .sort((a,b)=>b.creadoEn-a.creadoEn);
-  const tipoLabels={viatico:'Viático no corresponde',he:'HE no corresponden',general:'General'};
-  l.innerHTML=`<div class="card" style="padding:0;overflow:hidden">`+items.map((o,i)=>{
-    if(!o.detalle&&!o.tipo) return ''; // skip corrupt entries
-    return `
-    <div style="${i>0?'border-top:1px solid var(--gray100);':''}padding:14px 16px;${o.leida?'':'background:var(--bluelt)'}">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px">
-        <div>
-          <span class="badge by" style="font-size:11px">${tipoLabels[o.tipo]||'General'}</span>
-          ${!o.leida?'<span class="badge bp" style="font-size:10px;margin-left:4px">Nueva</span>':''}
-        </div>
-        <div style="font-size:11px;color:var(--text2);white-space:nowrap">${escHtml(o.asistente||'—')}</div>
-      </div>
-      <div style="font-size:13px;color:var(--text);margin-bottom:8px">${escHtml(o.detalle||'—')}</div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        ${o.uid&&o.key?`<button class="btn btn-gh btn-xs" onclick="verRegObs('${escJs(o.uid)}','${escJs(o.key)}')">Ver registro</button>`:''}
-       ${!o.leida?`<button class="btn btn-gh btn-xs" onclick="marcarLeida('${escJs(o.obsId)}')">Marcar leída</button>`:'<span style="font-size:11px;color:var(--gray400)">✓ Leída</span>'}
-      </div>
-    </div>`;
-  }).filter(Boolean).join('')+`</div>`;
-  // Actualizar badge
+  const [snap]=await Promise.all([get(ref(db,'observaciones')),getUsers()]);   // getUsers: para poner los nombres
+  const items=Object.entries(snap.val()||{}).map(([k,v])=>({...v,obsId:k})).filter(o=>o.detalle||o.tipo)
+    .sort((a,b)=>!!a.leida-!!b.leida||b.creadoEn-a.creadoEn);   // primero las nuevas
+  l.innerHTML=items.map(tarjetaObs).join('')||`<div class="empty"><div class="ei">${ICO_TX.listo}</div><div class="et">Sin observaciones</div></div>`;
   updateObsBadge(items);
 }
 
 function updateObsBadge(items){
   const badge=$('obsBadge');
   if(!badge) return;
-  const noLeidas=items.filter(o=>!o.leida).length;
+  const noLeidas=items.filter(o=>!o.leida&&o.detalle).length;
   if(noLeidas>0){ badge.textContent=noLeidas; badge.style.display='inline-block'; }
   else badge.style.display='none';
 }
@@ -5884,34 +5847,7 @@ window.verRegObs=async(uid,key)=>{
 window.marcarLeida=async(key)=>{
   try{
     if(!await enviarCambio(set(ref(db,`observaciones/${key}/leida`), true))) return;
-    const obsSnap=await get(ref(db,'observaciones'));
-    const badge=$('obsBadge');
-    const card=$('dashObsCard');
-    const listEl=$('dashObsList');
-    if(obsSnap.exists()){
-      const obsItems=Object.entries(obsSnap.val()).map(([k,v])=>({...v,obsId:k}));
-      const noLeidas=obsItems.filter(o=>!o.leida&&o.detalle);
-      if(badge){ if(noLeidas.length){badge.textContent=noLeidas.length;badge.style.display='inline-block';}else badge.style.display='none'; }
-      if(card){
-        if(noLeidas.length){
-          card.style.display='';
-          const tipoLabels={viatico:'Viático',he:'HE',general:'General'};
-          if(listEl) listEl.innerHTML=noLeidas.slice(0,5).map(o=>`
-            <div style="padding:10px 0;border-bottom:1px solid var(--gray100);display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-              <div style="flex:1;min-width:0">
-                <span class="badge by" style="font-size:10px">${tipoLabels[o.tipo]||''}</span>
-                <span style="font-size:11px;color:var(--text2);margin-left:4px">${escHtml(o.asistente||'')}</span>
-                <div style="font-size:13px;color:var(--text);margin-top:3px">${escHtml(o.detalle)}</div>
-              </div>
-              <button class="btn btn-gh btn-xs" style="flex-shrink:0" onclick="marcarLeida('${escJs(o.obsId)}')">✓ Leída</button>
-            </div>`).join('')+
-            (noLeidas.length>5?`<div style="font-size:12px;color:var(--text2);padding-top:8px">+${noLeidas.length-5} más en la pestaña Observaciones</div>`:'');
-        } else card.style.display='none';
-      }
-    } else {
-      if(badge) badge.style.display='none';
-      if(card) card.style.display='none';
-    }
+    await pintarObsDash();
     if($('adObs')&&$('adObs').style.display!=='none') await loadObservaciones();
   }catch(e){ avisoError('No se pudo actualizar la lista. '+motivoErrorProg(e)); }
 };
@@ -5947,15 +5883,11 @@ async function loadAsuetos(){
   $('asuetoAnio').textContent=anioAsuetosView;
   cargando(l);
   const todos=await getAllAsuetos(anioAsuetosView);
-  l.innerHTML=todos.map((a,i)=>`<div style="${i>0?'border-top:1px solid var(--gray100);':''}padding:11px 0;display:flex;justify-content:space-between;align-items:center;gap:8px">
-    <div>
-      <div style="font-size:13px;font-weight:600">${fmtLong(a.fecha)}</div>
-      <div style="font-size:12px;color:var(--text2);margin-top:1px">${escHtml(a.nombre)}</div>
-    </div>
-    <div style="display:flex;align-items:center;gap:6px">
-      ${a.oficial?'<span class="badge bn" style="font-size:10px">Oficial</span>':`<span class="badge by" style="font-size:10px">Personalizado</span><button class="btn btn-gh btn-xs" onclick="eliminarAsueto('${a.key}')">✕</button>`}
-    </div>
-  </div>`).join('');
+  l.innerHTML=`<div class="pd-gp">${todos.map(a=>{ const d=new Date(a.fecha+'T12:00:00'); return `<div class="pd-rw">
+    <div class="pd-d"><b>${d.getDate()}</b><span>${MESES_FX[d.getMonth()]}</span></div>
+    <div class="pd-x asu-x"><b>${escHtml(a.nombre)}</b><div>${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]}</div></div>
+    ${a.oficial?'<span class="rg-pill n">Oficial</span>':`<button class="pd-anu" onclick="eliminarAsueto('${escJs(a.key)}')">Quitar</button>`}
+  </div>`; }).join('')}</div>`;
 }
 
 window.agregarAsueto=async()=>{
@@ -6023,8 +5955,8 @@ window.cerrarComp=()=>{ const m=$('moComp'); if(!m) return; m.removeAttribute('i
 let compN=0;
 window.verCompanero=async(uid,fecha)=>{
   const n=++compN; $('moComp')?.remove();
-  const mo=document.createElement('div'); mo.className='mo open cmp-mo'; mo.id='moComp';
-  mo.innerHTML=`<div class="modal ds"><div class="ds-grab"></div><div id="moCompC"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div><button class="btn btn-gh ds-cerrar" onclick="cerrarComp()">Cerrar</button></div>`;
+  const mo=document.createElement('div'); mo.className='mo open sx-mo cmp-mo'; mo.id='moComp';
+  mo.innerHTML=`<div class="modal ds sx"><div class="ds-grab"></div><div id="moCompC"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div><div class="det-acts" id="moCompActs"><button type="button" class="he-b2" onclick="cerrarComp()">Cerrar</button></div></div>`;
   mo.addEventListener('click',e=>{ if(e.target===mo) cerrarComp(); });
   const datos=Promise.all([getUsers(), regsDe(uid,fecha), marcasDelDia(uid,fecha).catch(()=>null)]);
   await Promise.race([datos.catch(()=>{}),pausa(250)]);   // se abre ya con lo que puso (o con la ruedita, si tarda)
@@ -6048,8 +5980,8 @@ window.verCompanero=async(uid,fecha)=>{
   c.innerHTML=`<div class="ds-emp">${escHtml(u?.nombre||uid)}</div>
     <div class="ds-t">${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]} ${d.getDate()} de ${MESES_FX[d.getMonth()]}</div>
     <div class="ds-s">${[r?.horaEntrada&&r?.horaSalida?`Registró ${escHtml(r.horaEntrada)} – ${escHtml(r.horaSalida)}`:'', marca].filter(Boolean).join(' · ')||'Sin marcaje este día'}</div>
-    ${cuerpo}
-    ${r?`<button class="btn btn-gh btn-sm cmp-abrir" onclick="cerrarComp();openDet('${escJs(uid)}','${escJs(r.key)}',true)">Ver registro completo</button>`:''}`;
+    ${cuerpo}`;
+  if(r) $('moCompActs').insertAdjacentHTML('beforeend',`<button type="button" class="he-b1 b" onclick="cerrarComp();openDet('${escJs(uid)}','${escJs(r.key)}',true)">Ver registro</button>`);
 };
 
 // Tocar el día abre el registro; los botones de adentro (Aprobar, Anular, compañeros) siguen haciendo lo suyo
@@ -6116,18 +6048,12 @@ window.openDet=async(uid,key,fromAdmin)=>{
   if(esOficina()&&!esEsp) companerosDe(uid,r).then(l=>{ const el=$('moDetComp'); if(el&&l.length) el.innerHTML=`<div class="ds-k">Anduvo con · toca para ver lo que puso</div><div class="cmp-fila">${chipsCompaneros(l,r.fecha)}</div>`; });
   const puedeActuar=isAdmin();   // la asistente ve el detalle, pero no aprueba ni rechaza
   const U=escJs(uid), K=escJs(key);
-  $('moDetActs').innerHTML=puedeActuar?(
-    (r.he&&eh==='pendiente')
-      ?`<button class="btn btn-g btn-sm" onclick="aprobarHE('${U}','${K}');closeModal('moDet')">✓ Aprobar HE</button>
-         <button class="btn btn-d btn-sm" onclick="closeModal('moDet');openRej('${U}','${K}','he')">✗ Rechazar HE</button>`
-      :(r.he&&eh==='aprobado')
-      ?`<button class="btn btn-gh btn-sm" onclick="closeModal('moDet');aprobarHEyRefresh('${U}','${K}')">Ajustar HE</button>
-         <button class="btn btn-d btn-sm" onclick="closeModal('moDet');openRej('${U}','${K}','he')">✗ Rechazar HE</button>
-         ${r.viatico&&ev!=='rechazado'?`<button class="btn btn-gh btn-sm" onclick="closeModal('moDet');openRej('${U}','${K}','viatico')">✗ Anular viático</button>`:''}`
-      :(r.viatico&&ev!=='rechazado')
-      ?`<button class="btn btn-d btn-sm" onclick="closeModal('moDet');openRej('${U}','${K}','viatico')">✗ Anular viático</button>`
-      :''
-  ):'';
+  const bt=(clase,txt,hace)=>`<button type="button" class="${clase}" onclick="${hace}">${txt}</button>`;
+  const rechazar=bt('he-b2 r','Rechazar',`closeModal('moDet');openRej('${U}','${K}','he')`), anular=r.viatico&&ev!=='rechazado'?bt('he-b2 r','Anular viático',`closeModal('moDet');openRej('${U}','${K}','viatico')`):'';
+  $('moDetActs').innerHTML=!puedeActuar?''
+    :r.he&&eh==='pendiente'?rechazar+bt('he-b1',minHEPend(r)?`✓ Aprobar ${fmtMin(minHEPend(r))} extra`:'✓ Aprobar horas extra',`aprobarHE('${U}','${K}');closeModal('moDet')`)
+    :r.he&&eh==='aprobado'?bt('he-b2','Ajustar horas',`closeModal('moDet');aprobarHEyRefresh('${U}','${K}')`)+bt('he-b2 r','Rechazar horas',`closeModal('moDet');openRej('${U}','${K}','he')`)+anular
+    :anular;
   $('moDet').classList.add('open')
 };
 
@@ -6756,7 +6682,7 @@ function marcaTxt(m, tipo, fecha){
     :m.justificado?etiquetaEstado('neutro','Justificado','sm')
     :etiquetaEstado('mal',fmtMin(m.minDiff||0)+(tipo==='entrada'?' tarde':' antes'),'sm');
   const real=marcaNoCuadra(m,fecha), llego=real.length>5?`${real.slice(8,10)}/${real.slice(5,7)} ${real.slice(11)}`:real;
-  return `<span class="as-h"><b>${escHtml(m.horaStr||'—')}</b>${pill}${real?`<span class="as-raro" title="La hora del servidor no coincide con la que guardó el celular">⚠ Llegó ${llego}</span>`:''}</span>`;
+  return `<span class="as-h"><b>${escHtml(m.horaStr||'—')}</b>${pill}${real?`<span class="as-raro" title="La hora del servidor no coincide con la que guardó el celular">${ICO_TX.ojo} Llegó ${llego}</span>`:''}</span>`;
 }
 // Lo que pasó un día con una persona: marcas, o por qué no hay
 function diaPersona(f, fecha){
@@ -7023,7 +6949,7 @@ window.abrirAsistEmp=(uid,mantenerScroll)=>{
     <div class="pd-seg as-detseg"><button class="${modoDet==='dias'?'on':''}" onclick="asistDetVer('dias')">Día por día</button><button class="${modoDet==='incid'?'on':''}" onclick="asistDetVer('incid')">Solo incidencias${incid.length?`<i>${incid.length}</i>`:''}</button></div>
     ${modoDet==='dias'
       ?`<div class="rg-det"><div class="rg-det-k">Entradas y salidas del mes</div>${dias.length?dias.join(''):'<div class="dt-vacio" style="padding:4px 14px 14px">Sin días en este mes</div>'}</div>`
-      :`<div class="rg-det"><div class="rg-det-k">Incidencias</div>${incid.length?incid.join(''):'<div class="dt-vacio" style="padding:4px 14px 14px">Sin incidencias este mes 🎉</div>'}</div>`}`;
+      :`<div class="rg-det"><div class="rg-det-k">Incidencias</div>${incid.length?incid.join(''):'<div class="dt-vacio" style="padding:4px 14px 14px">Sin incidencias este mes</div>'}</div>`}`;
   hide('asistListaVista'); show('asistDetVista'); seVe();
   if(!mantenerScroll) window.scrollTo(0,0);
 };
@@ -7574,7 +7500,7 @@ function renderArmar(){
         <b>Grupo ${(g.__n||0)}</b>
         <div class="pg-g-hd-r">${vehSelector(idx,g)}<span class="pg-g-del" onclick="event.stopPropagation();progEliminarGrupo(${idx})" title="Quitar grupo">×</span></div>
       </div>
-      <input type="text" class="pg-zona${g.area==='campo'?'':' nota'}" aria-label="${g.area==='campo'?'Zona o detalle':'Qué harán o comentario'}" maxlength="160" placeholder="${g.area==='campo'?'📍 Zona o detalle':'📝 Qué harán o comentario'}" value="${(g.zona||'').replace(/"/g,'&quot;')}" onclick="event.stopPropagation()" onchange="progSetZona(${idx},this.value)">
+      <input type="text" class="pg-zona${g.area==='campo'?'':' nota'}" aria-label="${g.area==='campo'?'Zona o detalle':'Qué harán o comentario'}" maxlength="160" placeholder="${g.area==='campo'?'Zona o detalle':'Qué harán o comentario'}" value="${(g.zona||'').replace(/"/g,'&quot;')}" onclick="event.stopPropagation()" onchange="progSetZona(${idx},this.value)">
       <div class="pg-g-pp">${personas}<button class="pg-add" onclick="event.stopPropagation();progAgregarPersona(${idx})">+ Persona</button></div>
     </div>`;
   };
@@ -8624,7 +8550,7 @@ window.verHistorialDia=(fecha,inicial)=>{
   const secc=(area,tit)=>{
     const ag=gs.filter(g=>g.area===area); if(!ag.length) return '';
     return `<div class="ps-sec ${area}">${tit}</div>`+ag.map(g=>`<div class="ph-g ${area}"><span class="ph-g-bar"></span>
-      <span class="ph-g-x"><b>${escHtml(g.campania)}</b>${g.zona?`<span class="ph-zona">${g.area==='campo'?'📍':'📝'} ${escHtml(g.zona)}</span>`:''}<span class="ph-g-p">${escHtml((g.empleadosNombres||[]).filter(Boolean).join(' · ')||'Sin personal')}</span></span>
+      <span class="ph-g-x"><b>${escHtml(g.campania)}</b>${g.zona?`<span class="ph-zona">${g.area==='campo'?ICO_TX.pin:ICO_TX.nota} ${escHtml(g.zona)}</span>`:''}<span class="ph-g-p">${escHtml((g.empleadosNombres||[]).filter(Boolean).join(' · ')||'Sin personal')}</span></span>
       ${placa(g)?`<span class="ph-placa">${escHtml(placa(g))}</span>`:''}</div>`).join('');
   };
   cont.innerHTML=`<div class="ph-det-hd"><div class="ph-det-t"><b>${titulo.charAt(0).toUpperCase()+titulo.slice(1)}</b><span>${gs.length} ${gs.length===1?'grupo':'grupos'} · ${nPers} ${nPers===1?'persona':'personas'}${nVeh?` · ${nVeh} ${nVeh===1?'vehículo':'vehículos'}`:''}</span></div>
