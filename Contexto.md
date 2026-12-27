@@ -137,6 +137,8 @@ La app nació como un `index.html` monolítico y se ha ido modularizando. Estruc
 /js/pin.js             → PIN demasiado fáciles (la misma regla que functions/pin.js)
 /js/espera.js          → lo que se ve mientras algo tarda: ventanita con avance (Excel) y ruedita tranquila (listas)
 /js/preguntas.js       → las preguntas («¿Quitar el grupo?») y los avisos con «Entendido»: una tarjeta con ícono animado
+/js/version.js         → «Hay una versión nueva»: compara version.json con la versión de la página y ofrece actualizar
+/version.json          → la versión publicada (se cambia en cada publicación, junto con el <meta name="version-app"> de index.html)
 /js/atras.js           → el botón «Atrás» del teléfono (y Esc): cierra lo último que se abrió en vez de sacar de la app
 /js/comportamiento.js → dibuja la pestaña Asistencia · Comportamiento (todos, una barra por persona) con lo que calcula `agDatos`
 /js/asistencia-graficas.js → dibuja las gráficas del Excel de asistencia en un lienzo fuera de la pantalla
@@ -304,6 +306,14 @@ de `.validate`** o la base lo rechaza.
   Mismos colores del calendario de Asistencia (verde a tiempo, rojo tarde, ámbar salió antes). Las marcas justificadas
   cuentan como a tiempo. Los estilos `.ag-*` y `.cp-*` que ya no se usan, y las funciones `contar` y `comparar`, se quedan
   una publicación más para quien tenga la página anterior abierta. La pestaña elegida se recuerda en `localStorage.asistModo`.
+- **Aviso de versión nueva** (`js/version.js`, 27 dic 2026): quien tiene la app abierta desde antes de publicar ve abajo una
+  tarjetita con «Actualizar». **AL PUBLICAR cambiar `version.json` y el `<meta name="version-app">` de index.html**
+  (fecha.número, iguales; lo revisa `tests/version.test.mjs`). Si se olvida, no falla nada: solo no sale el aviso.
+  Revisa a los 5 s de abrir, cada 10 min con la app a la vista y al volver a ella; solo avisa si la publicada es más nueva.
+  La app nunca se recarga sola. Al tocar «Actualizar»: si la oficina tiene algo guardándose, pide esperar; si hay algo
+  escrito sin guardar, pregunta; y sin señal lo dice y deja la app abierta (antes de recargar se baja la página). Con la ×
+  se quita y vuelve a salir pasada una hora. En el login no se muestra. Las ventanas la tapan (z-index 44), y el botón de
+  música, «Personal libre» y los avisos de abajo se suben con `body.hay-version`.
 - **Ventanas (modales)**: todas usan el estilo de hoja de "aprobar horas extra" (`.mo.sx-mo` +
   `.modal.ds.sx`, clases `he-*` y `sx-*`). En celular suben desde abajo y en PC quedan centradas.
   Un `<select class="sx-oculto">` se muestra como tarjetas en su `.sx-ops[data-for]` (`sxPintarOps`,

@@ -2074,3 +2074,21 @@ button.ag-mn:hover{color:var(--blue)}
   .gz.entra .gz-l u{animation:gzx .55s cubic-bezier(.2,.8,.2,1) calc(var(--i)*35ms) both}@keyframes gzx{from{clip-path:inset(0 100% 0 0 round 15px)}to{clip-path:inset(0 0 0 0 round 15px)}}
   .gz.entra .gz-dias i{animation:gzy .5s cubic-bezier(.2,.8,.2,1) calc(var(--i)*18ms) both;transform-origin:bottom}.gz.entra .gz-cols .sube{animation:gzy .5s cubic-bezier(.2,.8,.2,1) calc(var(--i)*18ms) both;transform-origin:bottom}.gz.entra .gz-cols .baja{animation:gzy .5s cubic-bezier(.2,.8,.2,1) calc(var(--i)*18ms) both;transform-origin:top}@keyframes gzy{from{transform:scaleY(0)}}
 }
+
+/* ── Hay una versión nueva (js/version.js): tarjetita abajo, solo dentro de la app; las ventanas la tapan ── */
+.vn{display:none;position:fixed;z-index:44;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:430px;margin:auto;box-sizing:border-box;align-items:center;gap:12px;padding:13px 13px 13px 14px;border-radius:22px;background:#fff;color:#0f172a;box-shadow:0 18px 44px -10px rgba(15,23,42,.45),0 0 0 1px rgba(15,23,42,.07)}
+body[data-pantalla=employeeScreen]>.vn,body[data-pantalla=adminScreen]>.vn{display:flex}
+.vn>span{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;color:#fff;background:linear-gradient(140deg,#3b82f6,#1d4ed8)}
+.vn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.vn p{flex:1;min-width:0;margin:0;line-height:1.25}.vn b{display:block;font-size:14.5px;font-weight:800}.vn small{display:block;font-size:12.5px;font-weight:500;color:#475569;margin-top:2px}
+.vn button{font-family:var(--sans);border:0;cursor:pointer}.vn-ok{height:44px;padding:0 16px;border-radius:22px;background:#1d4ed8;color:#fff;font-weight:700;font-size:14px;flex-shrink:0}.vn-ok:disabled{opacity:.55}
+.vn-x{position:absolute;top:-13px;right:-4px;width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;background:#fff;color:#475569;box-shadow:0 3px 10px rgba(15,23,42,.28)}.vn-x::after{content:"";position:absolute;inset:-7px}.vn-x svg{width:14px;height:14px;stroke-width:3}
+.vn.va>span svg{animation:vnGira 1s linear infinite}@keyframes vnGira{to{transform:rotate(360deg)}}.vn.va .vn-x{display:none}
+.vn :focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+/* lo que también vive abajo le hace lugar */
+body.hay-version:is([data-pantalla=employeeScreen],[data-pantalla=adminScreen]) .mus-btn{bottom:calc(102px + env(safe-area-inset-bottom))}
+body.hay-version:is([data-pantalla=employeeScreen],[data-pantalla=adminScreen]) :is(.btn-personal-flot,#toastEmp){bottom:calc(104px + env(safe-area-inset-bottom))}
+body.hay-version .screen.active{padding-bottom:104px}
+@media(max-width:360px){.vn{gap:9px;padding:11px}.vn>span{width:38px;height:38px}.vn b{font-size:13.5px}.vn-ok{padding:0 13px;font-size:13px}}
+@media(min-width:900px){.vn{left:auto;right:24px;bottom:24px;width:430px}}
+@media(prefers-reduced-motion:no-preference){.vn{animation:vnSube .42s cubic-bezier(.2,.9,.3,1.15) both}@keyframes vnSube{from{opacity:0;transform:translateY(28px)}}}

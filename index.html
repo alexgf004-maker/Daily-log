@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="INNOVA">
 <meta name="description" content="Registro de Planilla — INNOVA Servicios técnicos y comerciales">
+<meta name="version-app" content="2026-12-27.1"><!-- al publicar: la misma que version.json (js/version.js) -->
 <title>Registro de Planilla — INNOVA</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -61,7 +62,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=96" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=97" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -85,7 +86,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=96&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=97&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -944,6 +945,7 @@ import { crearEspejo, FIN } from "./js/espejo.js?v=1";
 import { abrirEspera, cargando, esperando } from "./js/espera.js?v=1";
 import { preguntar, contar } from "./js/preguntas.js?v=1";
 import { atras } from "./js/atras.js?v=1";
+import { vigilarVersion } from "./js/version.js?v=1";
 import { diaNavidad, diasDelCordon, cordonHTML, adventoHTML, abrirPuerta, lineaPersonalAdviento } from "./js/navidad-app.js?v=6";
 import { adornoNV, escenaMarcajeNV, pintarGuirnaldaNV, etiquetaRegaloNV } from "./js/navidad-marcaje.js?v=4";
 import { escenaVentanaNV } from "./js/navidad-guardado.js?v=2";
@@ -7259,7 +7261,9 @@ function estadoGuardadoProg(tipo,extra){
 }
 function bloquearTableroProg(si){ const b=$('progArmarBody'); if(b) b.classList.toggle('pg-cargando',!!si); }
 // Si se intenta cerrar la app con algo sin guardar, el navegador pregunta
-window.addEventListener('beforeunload',e=>{ if(cambiosEnCamino||progGuardando||progPendiente||progEstadoG.tipo==='error'){ e.preventDefault(); e.returnValue=''; } });
+const porGuardar=()=>!!(cambiosEnCamino||progGuardando||progPendiente||progEstadoG.tipo==='error');
+vigilarVersion({guardando:porGuardar,preguntar});
+window.addEventListener('beforeunload',e=>{ if(porGuardar()){ e.preventDefault(); e.returnValue=''; } });
 
 // ── Programación en vivo ──
 // Antes, si dos personas (o la misma en dos dispositivos) tenían abierto el mismo día, cada guardado escribía
