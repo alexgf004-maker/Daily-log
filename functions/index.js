@@ -32,6 +32,7 @@ const crypto = require('crypto');
 
 admin.initializeApp();
 const avisos = require('./avisos');
+const { nuevosHorarios } = require('./horario');
 setGlobalOptions({ region: 'us-central1', maxInstances: 5 });
 
 const rtdb = () => admin.database();
@@ -316,9 +317,14 @@ exports.guardarUsuario = onCall(async req => {
       sede: role === 'empleado' ? String(d.sede || '') : '',
     };
     let id = uid;
+    const ficha = uid ? (await rtdb().ref(`users/${uid}`).once('value')).val() : null;
+    if (uid && !ficha) throw new HttpsError('not-found', 'No existe ese usuario.');
+    // Horario propio (solo si el admin lo tocó): ver functions/horario.js
+    if (d.horario && role === 'empleado') {
+      try { datos.horarios = nuevosHorarios(ficha && ficha.horarios, d.horario, avisos.ahoraSV().fecha); }
+      catch (e) { throw new HttpsError('invalid-argument', e.message); }
+    }
     if (uid) {
-      const existe = (await rtdb().ref(`users/${uid}`).once('value')).exists();
-      if (!existe) throw new HttpsError('not-found', 'No existe ese usuario.');
       await rtdb().ref(`users/${uid}`).update(datos);
     } else {
       const ref = rtdb().ref('users').push();
@@ -353,8 +359,8 @@ exports.migrarPines = onCall(async req => {
 
 // ── Avisos al celular ─────────────────────────────
 // Recordatorios de marcar entrada y salida (5 min antes y 5 min después de la hora oficial):
-// lunes a sábado, cada 5 min temprano (5–7 a.m.) y por la tarde (1–9 p.m.)
-exports.recordatorioMarcaje = onSchedule({ schedule: '*/5 5-7,13-21 * * 1-6', timeZone: 'America/El_Salvador' }, async () => {
+// lunes a sábado, cada 5 min de 4 a.m. a 10 p.m. (hay quien tiene otro horario; si a nadie le toca, no hace nada)
+exports.recordatorioMarcaje = onSchedule({ schedule: '*/5 4-21 * * 1-6', timeZone: 'America/El_Salvador' }, async () => {
   const r = await avisos.revisarMarcajes();
   if (r.revisados) console.log('Recordatorio de marcaje', r);
 });

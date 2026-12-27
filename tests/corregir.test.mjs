@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-let src = readFileSync(new URL('../js/corregir.js', import.meta.url), 'utf8').replace('./utils.js?v=2', new URL('../js/utils.js', import.meta.url).href);
+let src = readFileSync(new URL('../js/corregir.js', import.meta.url), 'utf8').replace('./utils.js?v=3', new URL('../js/utils.js', import.meta.url).href);
 const { corregir, valores, moverHora, paraBorrar, largo, hora } = await import('data:text/javascript,' + encodeURIComponent(src));
 const R = { tipoDia: 'normal', fecha: '2026-12-22', horaEntrada: '07:00', horaSalida: '19:00', he: true, minHE: 120, heInicio: '17:00', heFin: '19:00', heJustif: 'x', estadoHE: 'aprobado', minHEAprobado: 90, heAjustada: true, viatico: true, estadoViatico: 'aprobado', actividades: 'Cortes' };
 const con = (x, a, r = R) => corregir(r, { ...valores(r), ...x }, a);

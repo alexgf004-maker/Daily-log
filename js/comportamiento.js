@@ -45,10 +45,10 @@ const LEY={tarde:'Llegó tarde', temp:'Salió antes', ok:'A tiempo', sin:'Sin ma
 const leyenda=(l,ent)=>`<div class="gz-ley">${l.map(x=>`<span><i class="${x}"></i>${x==='ok'&&!ent?'A su hora':x==='just'?'Justificado':LEY[x]}</span>`).join('')}</div>`;
 
 const gente=(D,uid)=>`<div class="gz-gente"><button class="${uid?'':'on'}" aria-pressed="${!uid}" onclick="agVer(null)"><span class="gz-ani gr">${svg('todos')}</span>Todos</button>${[...D.personas].sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(p=>`<button class="${p.uid===uid?'on':''}" aria-pressed="${p.uid===uid}" onclick="agVer('${p.uid}')"><span class="gz-ani${p.dl.length?'':' nada'}" style="--p:${p.dl.length?p.tarde/p.dl.length*100:0}%"><span>${esc(iniciales(p.nombre))}</span></span>${esc(nombreCorto(p.nombre)).replace(' ','<br>')}</button>`).join('')}</div>`;
-// k: {ent, tarde, minTarde, temp, minTemp}; prom: minutos de diferencia con la hora, en promedio
-function totales(k,prom){
+// k: {ent, tarde, minTarde, temp, minTemp}; prom: minutos de diferencia con la hora, en promedio; hora: la de entrada (minutos)
+function totales(k,prom,hora=420){
   const m=prom==null?0:Math.round(prom), c=(cl,ic,t,v,s)=>`<div class="${cl}"><span>${svg(ic)}${t}</span><b>${v}</b><small>${s}</small></div>`;
-  return `<div class="gz-tot">${c('v','ok','Entradas a tiempo',k.ent?Math.round((k.ent-k.tarde)/k.ent*100)+'%':'—',k.ent?`${k.ent-k.tarde} de ${k.ent}`:'Sin entradas')}${c('z','hora','Llegada promedio',prom==null?'—':reloj(420+m),prom==null?'Sin entradas':m?`${dur(Math.abs(m))} ${m<0?'antes':'tarde'}`:'En punto')}${c('r','tarde','Llegadas tarde',k.tarde,k.tarde?`${dur(k.minTarde)} en total`:'Ninguna')}${c('a','sale','Salidas antes',k.temp,k.temp?`${dur(k.minTemp)} en total`:'Ninguna')}</div>`;
+  return `<div class="gz-tot">${c('v','ok','Entradas a tiempo',k.ent?Math.round((k.ent-k.tarde)/k.ent*100)+'%':'—',k.ent?`${k.ent-k.tarde} de ${k.ent}`:'Sin entradas')}${c('z','hora','Llegada promedio',prom==null?'—':reloj(hora+m),prom==null?'Sin entradas':m?`${dur(Math.abs(m))} ${m<0?'antes':'tarde'}`:'En punto')}${c('r','tarde','Llegadas tarde',k.tarde,k.tarde?`${dur(k.minTarde)} en total`:'Ninguna')}${c('a','sale','Salidas antes',k.temp,k.temp?`${dur(k.minTemp)} en total`:'Ninguna')}</div>`;
 }
 // El mes de una persona en una barra: lo que falló primero, y los números adentro
 function barra(o,mal,ent){
@@ -75,7 +75,7 @@ function grupo(D,foco){
 function horas(p,fs,ent){
   const k=ent?'dE':'dS', ck=ent?'ce':'cs', marca=ent?'entrada':'salida', mal=ent?'tarde':'temp', X=fs.map(f=>({f,x:p.dias[f],v:p.dias[f]?.[k],m:p.dias[f]?.d[marca]})), con=X.filter(o=>o.v!=null), M=X.filter(o=>o.x?.[ck]===mal);
   const lim=Math.min(ent?60:120,Math.max(30,Math.ceil(Math.max(0,...con.map(o=>Math.abs(o.v)))/30)*30)), alto=v=>v?Math.max(7,Math.min(1,Math.abs(v)/lim)*50):0, sab=con.some(o=>dow(o.f)===6), hay=new Set();
-  const eje=ent?[reloj(420+lim),'7:00',reloj(420-lim)]:[`+${dur(lim)}`,'Su hora',`−${dur(lim)}`];
+  const eje=ent&&!p.mixto?[lim,0,-lim].map(x=>reloj((p.ref??420)+x)):[`+${dur(lim)}`,'Su hora',`−${dur(lim)}`];
   const col=X.map((o,i)=>{ const malo=o.x?.[ck]===mal, just=!malo&&o.v!=null&&(ent?o.v>0:o.v<0)&&!!o.m?.justificado, cl=!o.x?'':o.v==null?(o.x[ck]==='ok'?'sin':o.x[ck]):malo?mal:just?'just':'ok'; if(cl) hay.add(cl==='just'?'just':cl);
     const dif=o.v==null?(LEY[cl]||''):!Math.round(o.v)?'En punto':`${dur(Math.abs(o.v))} ${ent?o.v>0?'tarde':'antes':o.v<0?'antes de su hora':'después de su hora'}`;
     return `<div style="--i:${i}"${cl?tip(`${DL[dow(o.f)]} ${num(o.f)}`,o.m?.horaStr?`${ent?'Entró':'Salió'} a las ${hora(o.m.horaStr)}`:'',dif,just?'Justificado':''):''}><u>${cl?`<i class="${cl} ${o.v==null||!Math.round(o.v)?'raya':o.v>0?'sube':'baja'}"${o.v!=null&&Math.round(o.v)?` style="height:${alto(o.v)}%"`:''}></i>`:''}</u><em>${lunes(fs,i)}</em></div>`; }).join('');
@@ -86,7 +86,7 @@ function horas(p,fs,ent){
 function persona(D,p){
   const fs=Object.keys(p.dias).sort(), falta=[p.noMarco?`No marcó ${p.noMarco} ${pl(p.noMarco,'día','días')}`:'', p.olvidoMarca?`${p.noMarco?'olvidó':'Olvidó'} la entrada o la salida ${p.olvidoMarca} ${pl(p.olvidoMarca,'vez','veces')}`:''].filter(Boolean).join(' y ');
   return `<section class="ag-per gz-per"><div><h2>${esc(p.nombre)}</h2><p>${!fs.length?'Todavía no tiene marcas este mes':falta||'No le falta ninguna marca'}.</p></div><button onclick="abrirAsistEmp('${p.uid}')">Ver sus marcas${svg('ir')}</button></section>
-    ${totales({ent:p.dl.length,tarde:p.tarde,minTarde:p.minT,temp:p.temp,minTemp:p.minS},p.pl)}
+    ${totales({ent:p.dl.length,tarde:p.tarde,minTarde:p.minT,temp:p.temp,minTemp:p.minS},p.pl,p.ref)}
     ${fs.length?`<div class="gz-2 igual">${horas(p,fs,true)}<div class="gz-2 una">${horas(p,fs,false)}${p.tarde>1?semana(p.sem,true,true):''}</div></div>`:''}`;
 }
 export function vistaComportamiento(D,{uid,foco,entra}){

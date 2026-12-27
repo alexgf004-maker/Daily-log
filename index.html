@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="INNOVA">
 <meta name="description" content="Registro de Planilla — INNOVA Servicios técnicos y comerciales">
-<meta name="version-app" content="2026-12-27.4"><!-- al publicar: la misma que version.json (js/version.js) -->
+<meta name="version-app" content="2026-12-27.5"><!-- al publicar: la misma que version.json (js/version.js) -->
 <title>Registro de Planilla — INNOVA</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -62,7 +62,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=100" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=101" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -86,7 +86,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=100&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=101&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -934,11 +934,11 @@ import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com
 import { getAuth, signInWithCustomToken, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
 import { getMessaging, getToken, deleteToken, isSupported } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
-import { today, ago, fmt, fmtLong, mesCerrado, horarioBase, toMins, fromMins, calcularHE, calcSemSanta, primerLunesAgosto, asuetosFijos } from "./js/utils.js?v=2";
+import { today, ago, fmt, fmtLong, mesCerrado, horarioBase, toMins, fromMins, calcularHE, calcSemSanta, primerLunesAgosto, asuetosFijos } from "./js/utils.js?v=3";
 import { pinDebil, largoMinimo } from "./js/pin.js?v=2";
 import { reintentarVerificacion, insistir, conLimite } from "./js/verificacion.js?v=1";
 import { guardarSesion, borrarSesion, leerSesion, sinMarca, tieneMarca, loPusoElNavegador, recordarEnNavegador, unirUsuario } from "./js/acceso.js?v=1";
-import { SEDES, NOMBRE_SEDES, sedeEfectiva, horarioOficial, marcarAsistencia, obtenerMarcajeDia, marcasDia, marcasMes, ESTADO_LABELS, chipEstado, fmtMin, mensajeMarcaje, prefetchUbicacion, alUbicar, ubicarSede, justificarMarcaje, fechaSV, marcaNoCuadra } from "./js/marcaje.js?v=5";
+import { SEDES, NOMBRE_SEDES, sedeEfectiva, horarioOficial, marcarAsistencia, obtenerMarcajeDia, marcasDia, marcasMes, ESTADO_LABELS, chipEstado, fmtMin, mensajeMarcaje, prefetchUbicacion, alUbicar, ubicarSede, justificarMarcaje, fechaSV, marcaNoCuadra } from "./js/marcaje.js?v=6";
 import { obtenerSabadosLaborales, guardarSabadoLaboral, quitarSabadoLaboral, empleadoTrabajaSabado, resumenMesTodos, resumenMesEmpleado, regsDelMes, solicitudFuera, asistenciaDia, diasHabilesAnteriores, diasHabilesEmpleado, altaDe } from "./js/asistencia.js?v=4";
 import { calcularDescuentos } from "./js/calculadora.js?v=2";
 import { crearEspejo, FIN } from "./js/espejo.js?v=1";
@@ -951,8 +951,9 @@ import { adornoNV, escenaMarcajeNV, pintarGuirnaldaNV, etiquetaRegaloNV } from "
 import { escenaVentanaNV } from "./js/navidad-guardado.js?v=2";
 import { adornoSantaNV, escenaSantaNV } from "./js/navidad-casa-marcaje.js?v=3";
 import { escenaMascotaCasaNV } from "./js/navidad-casa-mascota.js?v=1";
-import { vistaComportamiento } from "./js/comportamiento.js?v=2";
-import { corregir, valores, moverHora, esNormal, paraBorrar, hora as horaTx, largo as largoTx } from "./js/corregir.js?v=1";
+import { vistaComportamiento } from "./js/comportamiento.js?v=3";
+import { corregir, valores, moverHora, esNormal, paraBorrar, hora as horaTx, largo as largoTx } from "./js/corregir.js?v=2";
+import { DIAS_H, NORMAL_H, ultimoHorario } from "./js/horario.js?v=1";
 import { configurarAvisos, estadoAvisos, activarAvisos, refrescarAvisos, quitarAvisosDeEsteTelefono, apagarAvisos, probarAviso, esIOS } from "./js/avisos.js";
 import { iniciarMusica, subirMusica, activarMusica, quitarMusica, esperarMusica, MAX_BYTES as MUSICA_MAX } from "./js/musica.js";
 import { obtenerCampanias, obtenerVehiculos, sembrarCatalogos, guardarCampania, eliminarCampania, guardarVehiculo, eliminarVehiculo, obtenerProgramacion, guardarProgramacion, obtenerFechasProgramadas, detectarConflictos, grupoDeEmpleado, ESTADOS_VEHICULO, CAMPANIAS_SEED } from "./js/programacion.js";
@@ -1058,8 +1059,11 @@ async function leerMarcas(uid,desde,hasta=desde){
   if(marcasVivas.activo){ await marcasVivas.cubrir(desde,hasta,[uid]); return marcasVivas.de(uid); }
   return (await get(consultaFB(ref(db,`marcajes/${uid}`),orderByKey(),startAt(desde),endAt(hasta)))).val()||{};
 }
-const marcasDelDia=async(uid,fecha)=>marcasDia(await leerMarcas(uid,fecha),fecha);
-const marcasDelMes=async(uid,mes)=>marcasMes(await leerMarcas(uid,mes+'-01',mes+'-31'),mes);
+// Horario propio de alguien (js/horario.js), o undefined si va con el de todos. La oficina lo saca de la lista de usuarios
+const horariosDe=uid=>uid===me?.id?me.horarios:_usersCache?.find(u=>u.id===uid)?.horarios;
+const conHorarios=async uid=>{ if(uid!==me?.id&&!_usersCache) await getUsers().catch(()=>{}); return horariosDe(uid); };
+const marcasDelDia=async(uid,fecha)=>{ const [t,h]=await Promise.all([leerMarcas(uid,fecha),conHorarios(uid)]); return marcasDia(t,fecha,h); };
+const marcasDelMes=async(uid,mes)=>{ const [t,h]=await Promise.all([leerMarcas(uid,mes+'-01',mes+'-31'),conHorarios(uid)]); return marcasMes(t,mes,h); };
 
 let me=null, editUID=null, rejKey=null, tipoDia='normal';
 const AUS_TIPO_LABEL={incapacidad:'Incapacidad',vacaciones:'Vacaciones',permiso:'Permiso',bienestar:'Día de bienestar',injustificado:'Permiso injustificado'};
@@ -1784,6 +1788,7 @@ function modalsHTML(){
         </select>
         <div class="sx-hint">Sin sede asignada, el empleado no verá el marcaje.</div>
       </div>
+      <div id="secHorario"></div>
       <div class="he-acts">
         <button type="button" class="he-b2" onclick="closeModal('moUsr')">Cancelar</button>
         <button type="button" class="he-b1 b" onclick="saveUser()">Guardar</button>
@@ -2067,9 +2072,15 @@ const avisoPinCambiado=()=>avisoSesionCerrada('Tu PIN cambió','Entra otra vez c
 let dejarMiSesion=null;
 function vigilarMiSesion(){
   dejarMiSesion?.(); const uid=me.id;
-  dejarMiSesion=onValue(ref(db,`sesiones/${uid}`),async sn=>{
+  const s=onValue(ref(db,`sesiones/${uid}`),async sn=>{
     if(await sesionPorPinViejo(sn.val())&&me?.id===uid){ window.doLogout(); avisoPinCambiado(); }
   },()=>{});
+  // Y su horario: si la oficina se lo cambia con la app abierta, la tarjeta de marcaje y las horas extra ya salen con el nuevo
+  const h=onValue(ref(db,`users/${uid}/horarios`),sn=>{
+    if(me?.id!==uid||JSON.stringify(sn.val()||null)===JSON.stringify(me.horarios||null)) return;
+    me.horarios=sn.val()||undefined; if(me.role==='empleado'){ renderMarcajeCard(); calcHE(); }
+  },()=>{});
+  dejarMiSesion=()=>{ s(); h(); };
 }
 const telefonoDeAvisos=()=>{ try{ return localStorage.getItem('innova_avisos_id')||''; }catch(_){ return ''; } };
 window.cerrarSesionTodos=async()=>{
@@ -3276,7 +3287,7 @@ async function renderMarcajeCard(msgHtml, recien){
 
   let marc;
   try{
-    marc=await obtenerMarcajeDia(db,{ref,get},me.id,hoy);
+    marc=await obtenerMarcajeDia(db,{ref,get},me.id,hoy,me.horarios);
   }catch(e){
     cont.innerHTML=noCargo('No se pudo cargar tu marcaje. Revisa tu conexión.','recargarMarcaje()');
     return;
@@ -3350,7 +3361,7 @@ async function renderMarcajeCard(msgHtml, recien){
   const nv=nvPreTema()&&!!entrada;
   const nvLuz=nv&&chipEstado(entrada).color!=='br'&&!(salida&&chipEstado(salida).color==='br');
   cont.innerHTML=`
-    <div class="mk3${nv?' nvp-con-guir':''}" data-dia="${hoy}" data-ent="${entrada?.ts||''}" data-sal="${salida?1:''}" data-fin="${horarioOficial(hoy)?hoy+'T'+horarioOficial(hoy).salida:''}">${nv?`<canvas class="nvp-guir${recien?' esperando':''}" data-luz="${nvLuz?1:0}" aria-hidden="true"></canvas>`:''}
+    <div class="mk3${nv?' nvp-con-guir':''}" data-dia="${hoy}" data-ent="${entrada?.ts||''}" data-sal="${salida?1:''}" data-fin="${horarioOficial(hoy)?hoy+'T'+horarioOficial(hoy,me.horarios).salida:''}">${nv?`<canvas class="nvp-guir${recien?' esperando':''}" data-luz="${nvLuz?1:0}" aria-hidden="true"></canvas>`:''}
       <div class="mk3-hd">
         <span class="mk3-k">Mi marcaje</span>
         <span class="mk3-sede">${sedeTitulo}</span>
@@ -3534,7 +3545,7 @@ window.onFechaChange = async function(){
     const firstBtn=document.querySelector('#tipoDiaGrid .tipo-btn'); if(firstBtn) firstBtn.classList.add('active');
     show('camposNormal');hide('camposEspecial');
   }
-  const base=horarioBase(f.value);
+  const base=horarioBase(f.value,me.horarios);
   const d=new Date(f.value+'T12:00:00'), dow=d.getDay();
   const entrada=$('empEntrada'), salida=$('empSalida');
   if(entrada&&salida){
@@ -3557,7 +3568,7 @@ window.calcHE = async function(){
   const asueto=await esAsueto(fecha);
   const r = asueto
     ? { he:true, minHE: toMins(salida)-toMins(entrada), heIni:entrada, heFin:salida, esFinde:true }
-    : calcularHE(fecha, entrada, salida);
+    : calcularHE(fecha, entrada, salida, me.horarios);
 
   const d = new Date(fecha+'T12:00:00');
   const dow = d.getDay();
@@ -3570,7 +3581,7 @@ window.calcHE = async function(){
       ? `Día de asueto (${asueto.nombre}): toda la jornada cuenta como horas extra`
       : r.esFinde
         ? `${diasNombre[dow]}: la jornada completa cuenta como horas extra`
-        : `Fuera del horario base (${horarioBase(fecha)?.ini}–${horarioBase(fecha)?.fin})`;
+        : `Fuera ${me.horarios?'de tu horario':'del horario base'} (${horarioBase(fecha,me.horarios)?.ini}–${horarioBase(fecha,me.horarios)?.fin})`;
     resEl.innerHTML=etiquetaEstado('mal',`${fmtMin(r.minHE)} extra`);
     resEl.title=motivo;
     const lbl=document.querySelector('#heBox .fl'); if(lbl) lbl.textContent=`Justificación de horas extra · ${motivo}`;
@@ -3926,7 +3937,7 @@ window.guardarReg=async()=>{
     const asuetoDia=await esAsueto(fecha);
     const r = asuetoDia
       ? { he:true, minHE:toMins(salida)-toMins(entrada), heIni:entrada, heFin:salida }
-      : calcularHE(fecha,entrada,salida);
+      : calcularHE(fecha,entrada,salida,me.horarios);
     if(r.he&&!$('heJust').value.trim()){ show('heBox'); return mal(['he','Escribe por qué hiciste horas extra']); }
     datos={...datos, actividades:acts, viatico:viat, horaEntrada:entrada, horaSalida:salida,
       he:r.he, minHE:r.minHE, heInicio:r.heIni, heFin:r.heFin,
@@ -6136,7 +6147,7 @@ function notaCorreccion(r){
     (c.cambios||[]).map(x=>`<span>${escHtml(x.q)}: antes ${escHtml(x.a)}, ahora ${escHtml(x.n)}</span>`).join('')}<small>${c.motivo?`«${escHtml(c.motivo)}» · `:''}${escHtml(c.nombre||'')}, ${escHtml(fechaCortaFx(fechaDe(c.en)))} ${escHtml(horaCortaProg(c.en))}</small></div></div>`).join('');
 }
 const fechaDe=t=>{ const d=new Date(t); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-const corCuenta=()=>corregir(corEstado.r,corEstado.n,corEstado.asueto);
+const corCuenta=()=>corregir(corEstado.r,corEstado.n,corEstado.asueto,horariosDe(corEstado.uid));
 function corPintar(){
   const {r,n,abre}=corEstado, v=valores(r), c=corCuenta(), hay=k=>c.lista.find(x=>x.q===k);
   const era=(x,y)=>`<s>${escHtml(x)}</s>${escHtml(y)}`;
@@ -6205,7 +6216,7 @@ window.corGuardar=async()=>{
     const [snap,asu]=await Promise.all([conTiempo(get(ref(db,`registros/${uid}/${key}`)),12000),esAsueto(n.fecha)]);
     if(corEstado!==e) return;
     if(!snap.exists()) return errorGeneral(raiz,'Ese registro ya no existe: alguien lo borró.');
-    const r=snap.val(), c=corregir(r,n,!!asu);
+    const r=snap.val(), c=corregir(r,n,!!asu,horariosDe(uid));
     if(!c.campos){ e.r=r; return openDet(uid,key,true); }
     if(c.upd.fecha&&(await regsDe(uid,n.fecha)).some(x=>x.key!==key&&ocupaDia(x,n.fecha))) return corFalta('fecha',['corFecha','Ya tiene un registro ese día']);
     if([r.fecha,n.fecha].some(mesCerrado)&&!await preguntar({ico:'candado',titulo:'¿Corregir de todas formas?',texto:'Ese día es de un mes que ya se cerró. Si ya entregaste el Excel, tendrás que sacarlo otra vez.',si:'Corregir de todas formas'})) return;
@@ -6312,7 +6323,7 @@ window.abrirUsrSheet=(uid)=>{
   const acc=(ico,tono,titulo,sub,fn)=>`<button class="us-ac ${tono}" onclick="${fn}"><span class="us-aic ${tono}">${US_ICO[ico]}</span><span class="us-actx"><b>${titulo}</b><span>${sub}</span></span><span class="chev"></span></button>`;
   let cuerpo='';
   if(isAdmin()){
-    cuerpo+=`<div class="us-k">Datos</div>`+acc('ed','b','Editar datos','Nombre, cargo, usuario y PIN',`usrAccion('openModalUser','${u.id}')`);
+    cuerpo+=`<div class="us-k">Datos</div>`+acc('ed','b','Editar datos','Nombre, cargo, usuario, PIN y horario',`usrAccion('openModalUser','${u.id}')`);
     cuerpo+=`<div class="us-k">Trabajo</div>`;
     if(u.role==='empleado') cuerpo+=acc('pin','g','Sede',`${i.sedeLabel} · cambiar o asignar temporal`,`usrAccion('openSedeTemp','${u.id}','${nom}')`);
     cuerpo+=acc('cal','a','Extensión de días',i.extActiva?`Activa: ${i.ext.dias} días hasta ${fmt(i.ext.hasta)}`:'Para registrar días más atrás',`usrAccion('openExtension','${u.id}','${nom}')`);
@@ -6464,7 +6475,7 @@ async function renderDashAsist(){
     if(!emps.length){ cardAsist.style.display='none'; return; }
     cardAsist.style.display='';
 
-    const marcajesDia=Object.fromEntries(emps.map(u=>[u.id,marcasDia(marcasVivas.de(u.id),fecha)]));
+    const marcajesDia=Object.fromEntries(emps.map(u=>[u.id,marcasDia(marcasVivas.de(u.id),fecha,u.horarios)]));
     const res=asistenciaDia(emps, marcajesDia, fecha, sabados, asuetos);
 
     const dow=new Date(fecha+'T12:00:00').getDay();
@@ -6564,7 +6575,7 @@ async function renderAlertaAyer(){
     // Registros y marcas de los días a revisar (los lunes pueden ser 2: viernes y sábado)
     const [todos]=await Promise.all([getRegistrosAll(fechas[0],fechas[fechas.length-1]), marcasVivas.cubrir(fechas[0],fechas[fechas.length-1])]);
     for(const fecha of fechas){
-      const marcajesDia=Object.fromEntries(emps.map(u=>[u.id,marcasDia(marcasVivas.de(u.id),fecha)]));
+      const marcajesDia=Object.fromEntries(emps.map(u=>[u.id,marcasDia(marcasVivas.de(u.id),fecha,u.horarios)]));
       const res=asistenciaDia(emps, marcajesDia, fecha, sabados, asuetos);
       const etiqueta=fmt(fecha);
       tarde.push(...res.tarde.map(x=>({...x,fecha:etiqueta})));
@@ -6828,11 +6839,11 @@ function agDatos(C=asistCache){
   const vacio=()=>({ok:0,tarde:0,temp:0,sin:0,aus:0,asu:0});
   const personas=filas.map(f=>{
     const dias={}, dl=[], ds=[], psem={}, cE=vacio(), cS=vacio();
-    let tarde=0, temp=0, minT=0, minS=0;
+    let tarde=0, temp=0, minT=0, minS=0; const suHorario=horariosDe(f.uid), entradas=[];   // entradas: su hora de entrar, de lunes a viernes
     f.detalle.forEach(d=>{
       if(d.tipo==='hoy') return;   // hoy sin marcar todavía no cuenta
       fechas.add(d.fecha);
-      const c=agClase(d), h=horarioOficial(d.fecha);
+      const c=agClase(d), h=horarioOficial(d.fecha,suHorario);
       const it={d,c,dE:null,dS:null};
       const aus=c==='falta'||c==='aus'||c==='asu';
       // clase solo de la entrada y solo de la salida (para el ranking y el día por día)
@@ -6848,7 +6859,7 @@ function agDatos(C=asistCache){
       const sm=sem[dow]||(sem[dow]={n:0,t:0,ns:0,s:0});
       const pm=psem[dow]||(psem[dow]={n:0,t:0,ns:0,s:0});
       if(d.entrada?.horaStr){
-        const dif=agMin(d.entrada.horaStr)-agMin(h.entrada); it.dE=dif; lleg.push(dif); dl.push(dif); k.ent++; sm.n++; pm.n++;
+        const dif=agMin(d.entrada.horaStr)-agMin(h.entrada); it.dE=dif; lleg.push(dif); dl.push(dif); k.ent++; sm.n++; pm.n++; if(dow!==6) entradas.push(agMin(h.entrada));
         if(it.ce==='tarde'){ const m=d.entrada.minDiff||Math.max(0,dif); k.tarde++; tarde++; sm.t++; pm.t++; k.minTarde+=m; minT+=m; }
       }
       if(d.salida?.horaStr){
@@ -6856,7 +6867,7 @@ function agDatos(C=asistCache){
         if(it.cs==='temp'){ const m=d.salida.minDiff||Math.max(0,-dif); k.temp++; temp++; sm.s++; pm.s++; k.minTemp+=m; minS+=m; }
       }
     });
-    return {uid:f.uid, nombre:f.nombre, sede:SEDES[f.sedeFija]?.corto||'', dias, dl, ds, pl:prom(dl), ps:prom(ds), tarde, temp, minT, minS, noMarco:f.noMarco, olvidoMarca:f.olvidoMarca||0, sem:psem, cE, cS};
+    return {uid:f.uid, nombre:f.nombre, sede:SEDES[f.sedeFija]?.corto||'', dias, dl, ds, ref:prom(entradas)??420, mixto:new Set(entradas).size>1, pl:prom(dl), ps:prom(ds), tarde, temp, minT, minS, noMarco:f.noMarco, olvidoMarca:f.olvidoMarca||0, sem:psem, cE, cS};
   });
   return {fechas:[...fechas].sort(), porDiaE, porDiaS, sem, lleg, k, personas, prom};
 }
@@ -6889,7 +6900,7 @@ function pintarAsistGraf(){
 function agFrase(p){
   const pl=p.pl, nE=p.dl.length;
   return [
-    pl===null?'No tiene entradas marcadas este mes.':`Llega en promedio a las <b>${agHora(420+pl)}</b> (${agDifTxt(pl,'antes de la hora','tarde')}).`,
+    pl===null?'No tiene entradas marcadas este mes.':`Llega en promedio a las <b>${agHora(p.ref+pl)}</b> (${agDifTxt(pl,'antes de la hora','tarde')}).`,
     nE?`Llegó tarde <b>${p.tarde} de ${nE}</b> días${p.minT?` (${hmAsist(p.minT)} en total)`:''}.`:'',
     p.ds.length?(p.temp?`Salió antes de su hora <b>${p.temp}</b> ${p.temp===1?'vez':'veces'}${p.minS?` (${hmAsist(p.minS)})`:''}.`:'Nunca salió antes de su hora.'):'',
     p.noMarco?`No marcó <b>${p.noMarco}</b> ${p.noMarco===1?'día':'días'}.`:'',
@@ -7133,7 +7144,7 @@ window.exportarAsistencia=async()=>{
   await conEspera(`Excel de ${nomMes}`,async esp=>{
     const arm=armadorExcel(); esp.alCancelar=arm.parar;
     // ── Gráficas: las del grupo y las de cada persona ──
-    const G=await import('./js/asistencia-graficas.js?v=1'); await G.letrasListas();
+    const G=await import('./js/asistencia-graficas.js?v=2'); await G.letrasListas();
     const como={hora:agHora,dif:agDifTxt,hm:hmAsist};
     const orden=[...D.personas].sort((a,b)=>a.nombre.localeCompare(b.nombre));
     const delGrupo=D.fechas.length&&(D.lleg.length||D.k.sal||D.k.falta)?G.delGrupo(D,como):[], total=delGrupo.length+orden.length;
@@ -7157,7 +7168,7 @@ window.exportarAsistencia=async()=>{
     ].filter(Boolean).join('\n');
     const mapa=D.personas.map(p=>({nombre:p.nombre, dias:D.fechas.map(fe=>p.dias[fe]?{c:p.dias[fe].c,nota:nota(p.dias[fe])}:null), tot:[p.tarde,p.temp,p.noMarco,p.olvidoMarca]}));
     const porUid=Object.fromEntries(D.personas.map(p=>[p.uid,p]));
-    const resumen=filas.map(f=>{ const p=porUid[f.uid]; return [f.nombre,f.diasTarde,f.minTarde,f.salidasTemp,f.minTemp,f.noMarco,f.olvidoMarca||0,p?.dl.length?Math.round((p.dl.length-p.tarde)/p.dl.length*100)/100:null,p&&p.pl!==null?agHora(420+p.pl):'—']; });
+    const resumen=filas.map(f=>{ const p=porUid[f.uid]; return [f.nombre,f.diasTarde,f.minTarde,f.salidasTemp,f.minTemp,f.noMarco,f.olvidoMarca||0,p?.dl.length?Math.round((p.dl.length-p.tarde)/p.dl.length*100)/100:null,p&&p.pl!==null?agHora(p.ref+p.pl):'—']; });
     const detalle=filas.flatMap(f=>f.detalle.filter(d=>d.tipo!=='hoy').map(d=>{
       if(d.tipo==='no_marco') return [f.nombre,d.fecha,'—','','','—','','','No marcó'];
       if(d.tipo==='justificado') return [f.nombre,d.fecha,'—','','','—','','',d.tipoDia||'Justificado'];
@@ -8954,6 +8965,7 @@ window.onRolChange=async(rol)=>{
     else sec.style.display='none';
   }
   if(secSede){ secSede.style.display=(rol==='empleado')?'block':'none'; }
+  $('secHorario').style.display=rol==='empleado'?'':'none';
 };
 
 async function cargarListaEmpleadosAsig(seleccionados=[]){
@@ -8973,6 +8985,7 @@ window.openModalUser=async(uid)=>{
   $('secEmpleadosAsig').style.display='none';
   if($('uSede')) $('uSede').value='';
   if($('secSede')) $('secSede').style.display='block';
+  $('secHorario').style.display=''; hzIniciar();
   if(uid){
     const s=await get(ref(db,`users/${uid}`));
     if(s.exists()){
@@ -8985,14 +8998,63 @@ window.openModalUser=async(uid)=>{
       if(u.role==='asistente'){
         $('secEmpleadosAsig').style.display='block';
         if($('secSede')) $('secSede').style.display='none';
+        $('secHorario').style.display='none';
         await cargarListaEmpleadosAsig(u.empleadosAsig||[]);
       }
       if($('uSede')) $('uSede').value=u.sede||'';
+      hzIniciar(u.horarios);
     }
   }
   pedirLargoPin($('uRol').value);
   $('moUsr').classList.add('open');
 };
+
+// ── Horario propio de una persona (opción B: la semana en barras) ──
+// Se guarda en users/{uid}/horarios desde una fecha (js/horario.js); los días anteriores se quedan con el que tenían.
+let hz=null;
+const HZ_DIA={d1:['Lun','lunes'],d2:['Mar','martes'],d3:['Mié','miércoles'],d4:['Jue','jueves'],d5:['Vie','viernes']};
+const hzFoto=()=>JSON.stringify(hz.propio?DIAS_H.map(k=>hz.dias[k]):0);
+function hzIniciar(horarios){
+  const u=ultimoHorario(horarios);
+  hz={propio:u.propio,dias:{...u.dias},abre:'',antes:u.desde,desde:u.desde>today()?u.desde:today()}; hz.foto=hzFoto(); hzPintar();
+}
+const hzCorta=t=>{ const [h,m]=t.split(':'); return `${h%12||12}:${m}`; };
+function hzPintar(){
+  const caja=$('secHorario'), foco=caja.contains(document.activeElement)&&document.activeElement.getAttribute('aria-label'), cambio=hzFoto()!==hz.foto;
+  const op=(p,ic,t,s)=>`<button type="button" class="sx-op${hz.propio===p?' on':''}" aria-pressed="${hz.propio===p}" onclick="hzTipo(${p})"><i>${ic}</i><b>${t}</b><small>${s}</small></button>`;
+  let h=`<div class="he-k2">Horario</div><div class="sx-ops c2">${op(false,corIc('horario'),'Normal','7:00 a 5:00 · viernes a 4:00')}${op(true,US_ICO.ed,'Propio','Tú pones las horas')}</div>`;
+  if(hz.propio){
+    const M=DIAS_H.flatMap(k=>[hz.dias[k],NORMAL_H[k]].flatMap(t=>t.split('-').map(toMins))), a=Math.min(300,...M), b=Math.max(1140,...M), x=m=>((m-a)/(b-a)*100).toFixed(2);
+    const largo=t=>{ const [i,f]=t.split('-').map(toMins); return `left:${x(i)}%;width:${Math.max(0,x(f)-x(i))}%`; };
+    const reloj=(k,i,rot)=>{ const t=hz.dias[k].split('-')[i]; return `<div><div class="he-k2">${rot}</div><div class="cor-st" id="${i?'hzSal':'hzEnt'}"><button type="button" onclick="hzMover(${i},-1)" aria-label="${rot}: menos">−</button><label><b>${horaTx(t)}</b><input type="time" value="${t}" aria-label="Hora de ${rot.toLowerCase()} del ${HZ_DIA[k][1]}" onclick="abrirCalendario(this)" onchange="hzPon(${i},this.value)"></label><button type="button" onclick="hzMover(${i},1)" aria-label="${rot}: más">+</button></div></div>`; };
+    h+=`<div class="hz">${DIAS_H.map(k=>{ const [i,f]=hz.dias[k].split('-'), on=hz.abre===k;
+      return `<button type="button" class="hz-f${on?' on':''}" aria-expanded="${on}" aria-label="${HZ_DIA[k][1]}: de ${horaTx(i)} a ${horaTx(f)}" onclick="hzAbrir('${k}')"><b>${HZ_DIA[k][0]}</b><span class="hz-p"><i style="${largo(NORMAL_H[k])}"></i><u class="${toMins(f)-toMins(i)<(b-a)*.35?'corta':''}" style="${largo(hz.dias[k])}"><span>${hzCorta(i)} – ${hzCorta(f)}</span></u></span></button>${on?`<div class="hz-ed"><div class="cor-2">${reloj(k,0,'Entrada')}${reloj(k,1,'Salida')}</div>${k!=='d5'&&['d1','d2','d3','d4'].some(o=>hz.dias[o]!==hz.dias[k])?`<button type="button" class="hz-ig" onclick="hzIgual()">Poner igual de lunes a jueves</button>`:''}</div>`:''}`; }).join('')}
+      <div class="hz-l"><span><i></i>Horario normal</span><span><i class="z"></i>El suyo</span></div></div>
+      ${hz.abre||cambio?'':'<div class="sx-hint">Toca un día para cambiarlo.</div>'}`;
+  }
+  if(cambio){
+    const hoy=today(), man=sxFechaDe('1'), otra=hz.desde!==hoy&&hz.desde!==man, b=(f,t)=>`<button type="button" class="${hz.desde===f?'on':''}" aria-pressed="${hz.desde===f}" onclick="hzDesde('${f}')">${t}</button>`;
+    h+=`<div class="he-k2">¿Desde cuándo?</div><div class="he-chips" id="hzDesde">${b(hoy,'Hoy')}${b(man,'Mañana')}<span class="hz-otra"><button type="button" tabindex="-1" class="${otra?'on':''}">${otra?fechaCortaFx(hz.desde):'Otra fecha'}</button><input type="date" min="${hoy.slice(0,8)}01" value="${hz.desde}" aria-label="Otra fecha" onclick="abrirCalendario(this)" onchange="hzDesde(this.value)"></span></div>
+      <div class="sx-hint">${hz.desde<hoy?'Las marcas desde ese día se evalúan con este horario. Los registros que ya guardó no cambian: si hace falta, corrígelos en Registros.':`Los días anteriores se quedan con el horario ${hz.antes?'que tenían':'normal'}.`}</div>`;
+  } else if(hz.propio) h+=`<div class="sx-hint">${hz.antes>today()?'Empieza':'Lo tiene desde'} el ${fechaCortaFx(hz.antes)}.</div>`;
+  caja.innerHTML=h;
+  if(foco) [...caja.querySelectorAll('[aria-label]')].find(e=>e.getAttribute('aria-label')===foco)?.focus({preventScroll:true});
+}
+window.hzTipo=p=>{ hz.propio=p; hz.abre=p?'d1':''; hzPintar(); if(p) $('secHorario').querySelector('.hz').scrollIntoView({behavior:'smooth',block:'nearest'}); };
+window.hzAbrir=k=>{ hz.abre=hz.abre===k?'':k; hzPintar(); if(hz.abre) $('secHorario').querySelector('.hz-ed').scrollIntoView({behavior:'smooth',block:'nearest'}); };
+window.hzPon=(i,v)=>{ if(v){ const t=hz.dias[hz.abre].split('-'); t[i]=v; hz.dias[hz.abre]=t.join('-'); } hzPintar(); };
+window.hzMover=(i,d)=>hzPon(i,moverHora(hz.dias[hz.abre].split('-')[i],d,30));
+window.hzIgual=()=>{ ['d1','d2','d3','d4'].forEach(k=>{ hz.dias[k]=hz.dias[hz.abre]; }); hzPintar(); };
+window.hzDesde=f=>{ if(f) hz.desde=f; hzPintar(); };
+// Lo que se manda al guardar: null si no se tocó; {falta} si algo no cuadra
+function hzPedido(){
+  if(!hz||hzFoto()===hz.foto) return null;
+  if(!hz.propio) return {desde:hz.desde,normal:true};
+  const mal=DIAS_H.find(k=>{ const [i,f]=hz.dias[k].split('-'); return f<=i; });
+  if(mal){ hz.abre=mal; hzPintar(); return {falta:['hzSal','La salida debe ser después de la entrada']}; }
+  if(hz.desde<today().slice(0,8)+'01') return {falta:['hzDesde','Solo puede empezar desde este mes']};
+  return {desde:hz.desde,dias:hz.dias};
+}
 
 // Un solo guardado a la vez: un doble toque creaba el mismo usuario dos veces
 let guardandoUsr=false;
@@ -9012,6 +9074,8 @@ async function guardarUsuarioForm(){
   if(!pin){ if(!editUID) faltan.push(['uPin',`Escribe un PIN de ${minimo} a 8 números`]); }
   else if(!/^\d{4,8}$/.test(pin)||pin.length<minimo) faltan.push(['uPin',textoLargoPin(pin,minimo)]);
   else if(facil) faltan.push(['uPin',`Muy fácil: ${facil}`]);
+  const horario=rol==='empleado'?hzPedido():null;
+  if(horario?.falta) faltan.push(horario.falta);
   if(faltan.length) return errorCampos(...faltan);
   const users=await getUsers();
   if(users.find(u=>u.username===usr&&u.id!==editUID)) return errorCampos(['uUsr','Ya hay alguien con ese usuario']);
@@ -9026,7 +9090,7 @@ async function guardarUsuarioForm(){
   const btn=document.querySelector('#moUsr [onclick="saveUser()"]');
   if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
   try{
-    await llamar('guardarUsuario',{uid:editUID||null,nombre:nom,nombreCorto:nomCorto,cargo,username:usr,role:rol,empleadosAsig:rol==='asistente'?empleadosAsig:[],sede,pin});
+    await llamar('guardarUsuario',{uid:editUID||null,nombre:nom,nombreCorto:nomCorto,cargo,username:usr,role:rol,empleadosAsig:rol==='asistente'?empleadosAsig:[],sede,pin,...(horario?{horario}:{})});
   }catch(e){
     const t=e.message, id=/PIN/.test(t)?'uPin':/usuario (ya existe|debe tener)/.test(t)?'uUsr':'';
     if(id) errorCampos([id,t]); else errorGeneral($('moUsr'),t);

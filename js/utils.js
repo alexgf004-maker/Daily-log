@@ -1,3 +1,4 @@
+import { horasPropias } from './horario.js?v=1';
 // ── UTILIDADES PURAS ───────────────────────────────────
 // Funciones sin dependencia de estado compartido (me, db, etc).
 // Extraídas del index.html para reducir su tamaño.
@@ -19,10 +20,12 @@ export function mesCerrado(fecha){
   return false;
 }
 
-export function horarioBase(fecha){
+// horarios: los propios de esa persona, si tiene (js/horario.js); sin ellos, el de todos
+export function horarioBase(fecha, horarios){
   const d = new Date(fecha+'T12:00:00');
   const dow = d.getDay(); // 0=Dom,1=Lun,...,5=Vie,6=Sab
   if(dow===0 || dow===6) return null; // Sábado y Domingo: todo HE
+  const suyo = horasPropias(horarios, fecha); if(suyo) return suyo;
   if(dow===5) return {ini:'07:00',fin:'16:00'}; // Viernes
   return {ini:'07:00',fin:'17:00'}; // Lun-Jue
 }
@@ -31,9 +34,9 @@ export function toMins(t){ const[h,m]=t.split(':').map(Number); return h*60+m; }
 export function fromMins(m){ return `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`; }
 
 // Calcula HE dado fecha, entrada, salida
-export function calcularHE(fecha, entrada, salida){
+export function calcularHE(fecha, entrada, salida, horarios){
   if(!fecha||!entrada||!salida) return {he:false, minHE:0, heIni:'', heFin:'', esFinde:false};
-  const base = horarioBase(fecha);
+  const base = horarioBase(fecha, horarios);
   const d = new Date(fecha+'T12:00:00');
   const dow = d.getDay();
   const esFinde = (dow===0||dow===6);

@@ -38,13 +38,7 @@ function fmtMin(m) {
   const h = Math.floor(m / 60), r = m % 60;
   return r ? `${h} h ${r} min` : `${h} h`;
 }
-// Igual que horarioOficial() de js/marcaje.js
-function horarioOficial(fecha) {
-  const dow = new Date(fecha + 'T12:00:00').getDay();
-  if (dow === 0) return null;
-  if (dow === 6) return { entrada: '06:00', salida: '14:00' };
-  return dow === 5 ? { entrada: '07:00', salida: '16:00' } : { entrada: '07:00', salida: '17:00' };
-}
+const { horarioOficial } = require('./horario');
 const aMin = h => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
 const hora12 = h => { let [a, b] = h.split(':').map(Number); const ap = a >= 12 ? 'p.m.' : 'a.m.'; a = a % 12 || 12; return `${a}:${String(b).padStart(2, '0')} ${ap}`; };
 const activo = u => u && (u.activo === true || u.activo === 'true');
@@ -79,7 +73,7 @@ async function enviarA(uid, { titulo, cuerpo, url = './', tag = 'innova', fijo, 
 }
 
 // ── 1) Recordatorios de marcar entrada y salida ───
-// Se corre cada 5 min temprano y por la tarde (lun–sáb). Para cada marca hay dos avisos:
+// Se corre cada 5 min (lun–sáb), con la hora de cada quien: algunos tienen horario propio (users/{uid}/horarios). Para cada marca hay dos avisos:
 // 5 min antes de la hora oficial y, si sigue sin marcar, 5 min después. Cada uno una sola
 // vez al día (avisos_enviados/{fecha}/{uid}/{entrada_antes|entrada_despues|salida_antes|salida_despues}).
 //   Entrada: a quien trabaja ese día y no ha marcado (ver debeMarcarEntrada).
@@ -130,27 +124,34 @@ const TEXTOS = {
   salida_despues: h => ({ titulo: '¿Ya saliste? Marca tu salida', cuerpo: `Tu salida era a las ${hora12(h)} y todavía no la has marcado.` }),
 };
 
-async function revisarMarcajes(cuando = new Date()) {
-  const { fecha, minutos } = ahoraSV(cuando);
-  const h = horarioOficial(fecha);
+// Qué aviso toca a esta hora según el horario de esa persona ({h, tipo, cual, clave}), o null
+function avisoQueToca(fecha, minutos, horarios) {
+  const h = horarioOficial(fecha, horarios);
   let tipo = null, cual = null;
   if (h) for (const t of ['entrada', 'salida']) {
     const m = aMin(h[t]);
     if (minutos >= m + MIN_AVISO_SALIDA && minutos < m + VENTANA[t]) { tipo = t; cual = 'despues'; }
     else if (minutos >= m - MIN_AVISO_SALIDA && minutos < m + MIN_AVISO_SALIDA) { tipo = t; cual = 'antes'; }
   }
-  if (!tipo) return { fecha, aviso: null, avisados: 0, revisados: 0 };
-  const clave = `${tipo}_${cual}`;
-  if (tipo === 'entrada' && await esAsueto(fecha)) return { fecha, aviso: clave, asueto: true, avisados: 0, revisados: 0 };
-  const [users, ya, sabados] = await Promise.all([
-    rtdb().ref('users').once('value').then(s => s.val() || {}),
-    rtdb().ref(`avisos_enviados/${fecha}`).once('value').then(s => s.val() || {}),
-    tipo === 'entrada' ? rtdb().ref('config/sabadosLaborales').once('value').then(s => s.val() || {}) : {},
-  ]);
+  return tipo && { h, tipo, cual, clave: `${tipo}_${cual}` };
+}
+
+async function revisarMarcajes(cuando = new Date()) {
+  const { fecha, minutos } = ahoraSV(cuando);
+  const users = (await rtdb().ref('users').once('value')).val() || {};
   // Empleados y también la admin si tiene sede para marcar (la asistente no marca)
-  const empleados = Object.entries(users).filter(([, u]) => activo(u) && (u.role === 'empleado' || (u.role === 'admin' && tieneSede(u, fecha))));
+  let tocan = Object.entries(users).filter(([, u]) => activo(u) && (u.role === 'empleado' || (u.role === 'admin' && tieneSede(u, fecha))))
+    .map(([uid, u]) => ({ uid, u, a: avisoQueToca(fecha, minutos, u.horarios) })).filter(x => x.a);
+  if (!tocan.length) return { fecha, aviso: null, avisados: 0, revisados: 0 };
+  const aviso = [...new Set(tocan.map(x => x.a.clave))].join(', '), hayEntradas = tocan.some(x => x.a.tipo === 'entrada'), asueto = hayEntradas && await esAsueto(fecha);
+  if (asueto) tocan = tocan.filter(x => x.a.tipo !== 'entrada');   // en asueto no se recuerda la entrada
+  if (!tocan.length) return { fecha, aviso, asueto: true, avisados: 0, revisados: 0 };
+  const [ya, sabados] = await Promise.all([
+    rtdb().ref(`avisos_enviados/${fecha}`).once('value').then(s => s.val() || {}),
+    hayEntradas ? rtdb().ref('config/sabadosLaborales').once('value').then(s => s.val() || {}) : {},
+  ]);
   let avisados = 0, revisados = 0;
-  await Promise.all(empleados.map(async ([uid, u]) => {
+  await Promise.all(tocan.map(async ({ uid, u, a: { h, tipo, cual, clave } }) => {
     if (ya[uid]?.[clave]) return;
     const m = (await rtdb().ref(`marcajes/${uid}/${fecha}`).once('value')).val() || {};
     if (tipo === 'entrada' ? (m.entrada || !(await debeMarcarEntrada(uid, u, fecha, sabados))) : (!m.entrada || m.salida)) return;
@@ -166,7 +167,7 @@ async function revisarMarcajes(cuando = new Date()) {
   // Limpieza: solo se guardan los avisos de los últimos días
   const viejos = Object.keys((await rtdb().ref('avisos_enviados').orderByKey().endAt(sumarDias(fecha, -7)).once('value')).val() || {});
   if (viejos.length) await rtdb().ref().update(Object.fromEntries(viejos.map(k => [`avisos_enviados/${k}`, null])));
-  return { fecha, aviso: clave, avisados, revisados };
+  return { fecha, aviso, avisados, revisados };
 }
 
 // ── 2) Aprobaciones y rechazos ────────────────────
