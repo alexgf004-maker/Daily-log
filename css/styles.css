@@ -2133,9 +2133,9 @@ button.cor-f{cursor:pointer}
 .nv-ic.b{background:#2563eb}.nv-tx em.b{color:#1d4ed8}.nv-it:disabled{cursor:default;opacity:1;color:inherit}
 @media(max-width:359px){.cor-2{grid-template-columns:1fr}.cor-ba div span{display:none}.he-acts.cor-ba{gap:4px;padding:8px 8px 8px 13px}.cor-ba div b{font-size:13px;white-space:nowrap}.cor-ba button{padding:0 14px}.cor-ba .cor-no{font-size:12.5px;padding:0 5px}}
 @media(prefers-reduced-motion:reduce){.cor-ab.entra{animation:none}}
-/* Lapicito de cada día en Registros › persona: va suelto debajo de la fecha, así nunca agranda el cuadro */
-.rg-it-d{position:relative}
-.rg-cor{position:absolute;top:33px;left:50%;width:30px;height:22px;margin-left:-15px;padding:0;border:none;border-radius:8px;background:none;color:#2563eb;display:grid;place-items:center;cursor:pointer}
-.rg-cor:after{content:"";position:absolute;inset:-4px -8px -6px}
-.rg-cor svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.rg-cor:active{background:#eff6ff}@media(hover:hover){.rg-cor:hover{background:#eff6ff}}
+/* Registros › persona: el admin toca el día completo para corregirlo. La flechita va en la orilla, suelta: no agranda el cuadro ni tapa texto */
+.rg-it.toca{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .15s}
+.rg-it.toca:active{background-color:#eff6ff}@media(hover:hover){.rg-it.toca:hover{background-color:#f8fafc}}
+.rg-cor{position:absolute;right:0;top:50%;width:16px;height:32px;margin-top:-16px;padding:0;border:none;background:none;cursor:pointer}
+.rg-cor:after{content:"";position:absolute;left:1px;top:12px;width:7px;height:7px;border:solid #94a3b8;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.rg-cor:focus-visible{outline:2px solid #2563eb;outline-offset:-2px;border-radius:6px}
