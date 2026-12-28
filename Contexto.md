@@ -1418,7 +1418,10 @@ Elegida entre tres opciones (B, «La tarjeta»). Sustituye a todas las ventanita
   corregir un registro y «Otra fecha» del horario propio): `data-pon="función" data-valor="fecha" data-tras="selector"` y
   `onclick="tocarFecha(this)"`. Como esas pantallas se vuelven a dibujar solas (entra una marca, alguien cambia la
   programación), al final de cada dibujo va `seguirFecha()`: el calendario sigue abierto donde iba. En la app ya no se abre
-  ningún calendario del teléfono; las **horas** (entrada, salida) sí usan el reloj del teléfono.
+  ningún calendario ni reloj del teléfono.
+- **Horas** (ruedas, opción A elegida por David): Nuevo registro (`<input type="time" data-hora="Salida">`), corregir un
+  registro y horario propio (`onclick="tocarHora(this)"`). La hora se aplica sola al detenerse la rueda; «Listo» la cierra.
+  Abrir y cerrar sin mover no cambia nada. Si se toca «Guardar» con la rueda girando, queda la que se ve en ese momento.
 - **Personal libre** (opción A): hoja con buscador y renglones `filaPersona` (los mismos de la lista de empleados). El
   recorrido no cambió: tocar a la persona y después el grupo, o «+ Persona» para agregar directo.
 - **Sin emojis en la interfaz**: `icoTx('pin'|'nota'|…)` pone el ícono de línea. Quedan solo en los mensajes de temporada y

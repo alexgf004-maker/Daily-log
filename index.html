@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="INNOVA">
 <meta name="description" content="Registro de Planilla — INNOVA Servicios técnicos y comerciales">
-<meta name="version-app" content="2026-12-28.2"><!-- al publicar: la misma que version.json (js/version.js) -->
+<meta name="version-app" content="2026-12-28.3"><!-- al publicar: la misma que version.json (js/version.js) -->
 <title>Registro de Planilla — INNOVA</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -62,7 +62,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=103" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=104" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -86,7 +86,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=103&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=104&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -213,7 +213,7 @@
   // activo. Al abrir se escribe aquí mismo, en el <head>, para que cargue antes de pintar (sin parpadeo);
   // si el tema cambia con la app abierta (fecha, "Ver ahora", "Tema para todos"), aplicarTema llama a
   // cargarCss. Subir TEMAS_V al cambiar cualquiera de esos archivos.
-  var TEMAS_V='100';
+  var TEMAS_V='101';
   T.cssDe=function(tema){ return tema&&tema.css?tema.css+'?v='+TEMAS_V:null; };
   if(t&&t.css) document.write('<link rel="stylesheet" data-tema-css="'+t.id+'" href="'+T.cssDe(t)+'">');
   T.cargarCss=function(tema){
@@ -953,7 +953,7 @@ import { adornoSantaNV, escenaSantaNV } from "./js/navidad-casa-marcaje.js?v=3";
 import { escenaMascotaCasaNV } from "./js/navidad-casa-mascota.js?v=1";
 import { vistaComportamiento } from "./js/comportamiento.js?v=3";
 import { corregir, valores, moverHora, esNormal, paraBorrar, hora as horaTx, largo as largoTx } from "./js/corregir.js?v=2";
-import { vestirCampos, ponerAsuetos, filaPersona, sinTildes, tocarFecha, seguirFecha } from "./js/campos.js?v=2";
+import { vestirCampos, ponerAsuetos, filaPersona, sinTildes, tocarFecha, tocarHora, seguirFecha } from "./js/campos.js?v=3";
 import { DIAS_H, NORMAL_H, ultimoHorario } from "./js/horario.js?v=1";
 import { configurarAvisos, estadoAvisos, activarAvisos, refrescarAvisos, quitarAvisosDeEsteTelefono, apagarAvisos, probarAviso, esIOS } from "./js/avisos.js";
 import { iniciarMusica, subirMusica, activarMusica, quitarMusica, esperarMusica, MAX_BYTES as MUSICA_MAX } from "./js/musica.js";
@@ -1203,9 +1203,9 @@ function renderEmployee(nombre){
           <div class="fx-card">
             <div class="fx-hd"><span class="fx-k">Horario</span><span id="heResumen" style="display:none"></span></div>
             <div class="fx-hrs">
-              <label class="fx-hr" id="fxHrEnt"><small>Entrada</small><input type="time" id="empEntrada" onchange="calcHE()"></label>
+              <div class="fx-hr" id="fxHrEnt"><small>Entrada</small><input type="time" data-hora="Entrada" data-inicio="07:00" id="empEntrada" onchange="calcHE()"></div>
               <div class="fx-dur" id="fxDur">→</div>
-              <label class="fx-hr" id="fxHrSal"><small>Salida</small><input type="time" id="empSalida" onchange="calcHE()"></label>
+              <div class="fx-hr" id="fxHrSal"><small>Salida</small><input type="time" data-hora="Salida" data-inicio="17:00" id="empSalida" onchange="calcHE()"></div>
             </div>
             <div id="heBox" style="display:none" class="fx-just">
               <label class="fl" for="heJust">Justificación de horas extra</label>
@@ -3620,13 +3620,6 @@ window.registrarDia=(f)=>{
   window.scrollTo({top:0,behavior:'smooth'});
 };
 window.elegirFecha=(v)=>{ const f=$('empFecha'); if(!f) return; f.value=v; window.onFechaChange(); };
-// Los campos de fecha van transparentes encima de su botón ("Otra" y la fecha de Programar): en el
-// celular, al tocarlos se abre su calendario (iPhone solo lo abre así, tocando el campo mismo). En la
-// compu, donde el clic no abre el calendario solo, se pide con showPicker.
-window.abrirCalendario=(f)=>{
-  if(!(window.matchMedia&&matchMedia('(pointer:fine)').matches)) return;
-  try{ f.showPicker&&f.showPicker(); }catch(e){}
-};
 window.setViatico=(v)=>{
   const tv=$('togV'); if(tv) tv.classList.toggle('on',!!v);
   const c=$('fxViat'); if(c){ c.classList.toggle('on',!!v); c.setAttribute('aria-pressed',v?'true':'false'); }
@@ -5740,7 +5733,7 @@ function partesCampo(c){
   if(dia) return [dia.querySelector('.fx-chip.on')||dia.firstElementChild,dia];
   if(paso) return [paso.querySelector('.he-val'),paso];
   if(lg) return [c,lg];
-  if(c._campo) return [c._campo,c._campo];   // fecha o lista de js/campos.js: lo que se ve es su botón
+  if(c._campo) return [c._campo,c._campo.closest('.fx-hrs')||c._campo];   // fecha o lista de js/campos.js: lo que se ve es su botón
   const caja=c.closest('.sx-mini,.pf-inp,.cp-otra,.fx-hr')||c;
   return [caja,c.closest('.fx-hrs')||caja];
 }
@@ -5868,7 +5861,7 @@ async function getAsuetosBD(){
 }
 
 const juntarAsuetos=(y,custom)=>[...asuetosFijos(y),...custom.filter(a=>a.fecha&&a.fecha.startsWith(String(y)))].sort((a,b)=>a.fecha.localeCompare(b.fecha));
-window.tocarFecha=tocarFecha;
+window.tocarFecha=tocarFecha; window.tocarHora=tocarHora;
 ponerAsuetos(y=>juntarAsuetos(y,_asuetosBD).map(a=>a.fecha));   // sombreados en el calendario de js/campos.js
 async function getAllAsuetos(y){ return juntarAsuetos(y,await getAsuetosBD()); }
 
@@ -6085,7 +6078,7 @@ function corPintar(){
   const {r,n,abre}=corEstado, v=valores(r), c=corCuenta(), hay=k=>c.lista.find(x=>x.q===k);
   const era=(x,y)=>`<s>${escHtml(x)}</s>${escHtml(y)}`;
   const fila=(k,rotulo,valor,cambio,toca=true)=>`<${toca?'button type="button"':'div'} class="cor-f${cambio?' x':''}" ${toca?`onclick="corAbrir('${k}')" aria-expanded="${abre===k}"`:''}><i>${corIc(k)}</i><span><small>${rotulo}</small><b data-cor="${k}">${valor}</b></span>${toca?corIc('lapiz'):''}</${toca?'button':'div'}>`;
-  const reloj=(k,rot)=>`<div><div class="he-k2">${rot}</div><div class="cor-st" id="${k==='horaEntrada'?'corEnt':'corSal'}"><button type="button" onclick="corMover('${k}',-1)" aria-label="${rot}: menos">−</button><label><b>${n[k]?horaTx(n[k]):'--:--'}</b><input type="time" value="${escHtml(n[k])}" aria-label="Hora de ${rot.toLowerCase()}" onclick="abrirCalendario(this)" onchange="corPon('${k}',this.value)"></label><button type="button" onclick="corMover('${k}',1)" aria-label="${rot}: más">+</button></div></div>`;
+  const reloj=(k,rot)=>`<div><div class="he-k2">${rot}</div><div class="cor-st" id="${k==='horaEntrada'?'corEnt':'corSal'}"><button type="button" onclick="corMover('${k}',-1)" aria-label="${rot}: menos">−</button><button type="button" class="cor-dm" data-pon="${k==='horaEntrada'?'corEntPon':'corSalPon'}" data-valor="${escHtml(n[k]||'')}" data-inicio="${k==='horaEntrada'?'07:00':'17:00'}" data-rotulo="${rot}" data-tras=".cor-2" aria-expanded="false" aria-label="${rot}: ${n[k]?horaTx(n[k]):'sin hora'}" onclick="tocarHora(this)"><b>${n[k]?horaTx(n[k]):'--:--'}</b></button><button type="button" onclick="corMover('${k}',1)" aria-label="${rot}: más">+</button></div></div>`;
   const fF=f=>sxFechaLarga(f);
   let h='';
   if(!esNormal(r)){
@@ -6129,6 +6122,7 @@ window.corPon=async(k,v)=>{
   if(k==='fecha'){ const a=!!await esAsueto(v).catch(()=>null); if(corEstado===e&&e.n.fecha===v&&a!==e.asueto){ e.asueto=a; corPintar(); } }
 };
 window.corFechaPon=f=>corPon('fecha',f);
+window.corEntPon=t=>corPon('horaEntrada',t); window.corSalPon=t=>corPon('horaSalida',t);
 window.corDia=d=>{ const x=new Date(corEstado.n.fecha+'T12:00:00'); x.setDate(x.getDate()+d); corPon('fecha',fechaDe(x)); };
 window.corMover=(k,d)=>{ const n=corEstado.n; corPon(k,n[k]?moverHora(n[k],d):k==='horaEntrada'?'07:00':'17:00'); };
 // Al escribir no se vuelve a dibujar todo: se perdería el teclado
@@ -8957,7 +8951,7 @@ function hzPintar(){
   if(hz.propio){
     const M=DIAS_H.flatMap(k=>[hz.dias[k],NORMAL_H[k]].flatMap(t=>t.split('-').map(toMins))), a=Math.min(300,...M), b=Math.max(1140,...M), x=m=>((m-a)/(b-a)*100).toFixed(2);
     const largo=t=>{ const [i,f]=t.split('-').map(toMins); return `left:${x(i)}%;width:${Math.max(0,x(f)-x(i))}%`; };
-    const reloj=(k,i,rot)=>{ const t=hz.dias[k].split('-')[i]; return `<div><div class="he-k2">${rot}</div><div class="cor-st" id="${i?'hzSal':'hzEnt'}"><button type="button" onclick="hzMover(${i},-1)" aria-label="${rot}: menos">−</button><label><b>${horaTx(t)}</b><input type="time" value="${t}" aria-label="Hora de ${rot.toLowerCase()} del ${HZ_DIA[k][1]}" onclick="abrirCalendario(this)" onchange="hzPon(${i},this.value)"></label><button type="button" onclick="hzMover(${i},1)" aria-label="${rot}: más">+</button></div></div>`; };
+    const reloj=(k,i,rot)=>{ const t=hz.dias[k].split('-')[i]; return `<div><div class="he-k2">${rot}</div><div class="cor-st" id="${i?'hzSal':'hzEnt'}"><button type="button" onclick="hzMover(${i},-1)" aria-label="${rot}: menos">−</button><button type="button" class="cor-dm" data-pon="${i?'hzSalPon':'hzEntPon'}" data-valor="${t}" data-de="${k}" data-rotulo="${rot}" data-tras=".cor-2" aria-expanded="false" aria-label="${rot} del ${HZ_DIA[k][1]}: ${horaTx(t)}" onclick="tocarHora(this)"><b>${horaTx(t)}</b></button><button type="button" onclick="hzMover(${i},1)" aria-label="${rot}: más">+</button></div></div>`; };
     h+=`<div class="hz">${DIAS_H.map(k=>{ const [i,f]=hz.dias[k].split('-'), on=hz.abre===k;
       return `<button type="button" class="hz-f${on?' on':''}" aria-expanded="${on}" aria-label="${HZ_DIA[k][1]}: de ${horaTx(i)} a ${horaTx(f)}" onclick="hzAbrir('${k}')"><b>${HZ_DIA[k][0]}</b><span class="hz-p"><i style="${largo(NORMAL_H[k])}"></i><u class="${toMins(f)-toMins(i)<(b-a)*.35?'corta':''}" style="${largo(hz.dias[k])}"><span>${hzCorta(i)} – ${hzCorta(f)}</span></u></span></button>${on?`<div class="hz-ed"><div class="cor-2">${reloj(k,0,'Entrada')}${reloj(k,1,'Salida')}</div>${k!=='d5'&&['d1','d2','d3','d4'].some(o=>hz.dias[o]!==hz.dias[k])?`<button type="button" class="hz-ig" onclick="hzIgual()">Poner igual de lunes a jueves</button>`:''}</div>`:''}`; }).join('')}
       <div class="hz-l"><span><i></i>Horario normal</span><span><i class="z"></i>El suyo</span></div></div>
@@ -8975,6 +8969,7 @@ function hzPintar(){
 window.hzTipo=p=>{ hz.propio=p; hz.abre=p?'d1':''; hzPintar(); if(p) $('secHorario').querySelector('.hz').scrollIntoView({behavior:'smooth',block:'nearest'}); };
 window.hzAbrir=k=>{ hz.abre=hz.abre===k?'':k; hzPintar(); if(hz.abre) $('secHorario').querySelector('.hz-ed').scrollIntoView({behavior:'smooth',block:'nearest'}); };
 window.hzPon=(i,v)=>{ if(v){ const t=hz.dias[hz.abre].split('-'); t[i]=v; hz.dias[hz.abre]=t.join('-'); } hzPintar(); };
+window.hzEntPon=t=>hzPon(0,t); window.hzSalPon=t=>hzPon(1,t);
 window.hzMover=(i,d)=>hzPon(i,moverHora(hz.dias[hz.abre].split('-')[i],d,30));
 window.hzIgual=()=>{ ['d1','d2','d3','d4'].forEach(k=>{ hz.dias[k]=hz.dias[hz.abre]; }); hzPintar(); };
 window.hzDesde=f=>{ if(f) hz.desde=f; hzPintar(); };
