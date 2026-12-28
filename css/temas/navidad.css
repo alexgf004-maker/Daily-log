@@ -348,7 +348,7 @@ html.nav-casa :is(#employeeScreen,#adminScreen) .fx-save::after{content:"";posit
 html.nav-casa .mk3-btn{background:linear-gradient(180deg,#2a8a5c,#17553a);box-shadow:inset 0 0 0 1.5px rgba(242,196,90,.55),0 8px 16px -8px rgba(23,85,58,.8)}
 html.nav-casa .fx-chip.on{background:#fff3f1;color:#9a0f22;border-color:#c81f35;box-shadow:0 0 0 3px rgba(200,31,53,.12)}
 html.nav-casa .tipo-btn.active{color:#17553a;box-shadow:inset 0 -3px 0 #c81f35,0 2px 8px -4px rgba(0,0,0,.25)}
-html.nav-casa :is(#employeeScreen,#adminScreen) :is(.fx-ta,.fx-fecha-sobre,label.fx-hr){background:#fffaf1;border-color:#ecd9b8;outline:1.5px dashed rgba(200,31,53,.28);outline-offset:-5px}
+html.nav-casa :is(#employeeScreen,#adminScreen) :is(.fx-ta,div.fx-hr){background:#fffaf1;border-color:#ecd9b8;outline:1.5px dashed rgba(200,31,53,.28);outline-offset:-5px}
 html.nav-casa :is(#employeeScreen,#adminScreen) :is(.fx-k,.mk3 .mk3-k){color:#9a1a22}
 html.nav-casa .dtile{box-shadow:inset 0 0 0 1.5px rgba(242,196,90,.35),0 12px 22px -12px rgba(0,0,0,.55)}
 html.nav-casa .dtile::after{content:"";position:absolute;right:10px;bottom:8px;width:46px;height:46px;background-position:center;background-size:contain;background-repeat:no-repeat}
@@ -1342,7 +1342,7 @@ html.nav-ano :is(#employeeScreen,#adminScreen) .mk3-btn::after{animation-duratio
 /* lo elegido lleva su estrellita; los campos, borde punteado de mecha */
 html.nav-ano :is(#employeeScreen,#adminScreen) .fx-chip{position:relative;overflow:visible}
 html.nav-ano :is(#employeeScreen,#adminScreen) .fx-chip.on::after{content:"";position:absolute;right:-5px;top:-6px;width:14px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 14 14%22%3E%3Cpath d=%22M7 0l1.4 5.6L14 7l-5.6 1.4L7 14l-1.4-5.6L0 7l5.6-1.4z%22 fill=%22%23ffb02e%22 stroke=%22%23fff%22 stroke-width=%22.8%22/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 1px 2px rgba(194,65,12,.4))}
-html.nav-ano :is(#employeeScreen,#adminScreen) :is(.fx-ta,.fx-fecha-sobre,label.fx-hr){background:#fffdf9;border-color:#f1d9c4;outline:1.5px dashed rgba(220,74,38,.22);outline-offset:-5px}
+html.nav-ano :is(#employeeScreen,#adminScreen) :is(.fx-ta,div.fx-hr){background:#fffdf9;border-color:#f1d9c4;outline:1.5px dashed rgba(220,74,38,.22);outline-offset:-5px}
 html.nav-ano :is(#employeeScreen,#adminScreen) .fx-sw i{background:#fff url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 6.2l1.7 3.6 3.9.5-2.9 2.7.8 3.9L12 15l-3.5 1.9.8-3.9-2.9-2.7 3.9-.5z%22 fill=%22%23e6dccf%22/%3E%3C/svg%3E") center/20px no-repeat}
 html.nav-ano :is(#employeeScreen,#adminScreen) :is(.fx-viat.on .fx-sw i,.fx-sw.on i){background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 6.2l1.7 3.6 3.9.5-2.9 2.7.8 3.9L12 15l-3.5 1.9.8-3.9-2.9-2.7 3.9-.5z%22 fill=%22%23ffb02e%22/%3E%3C/svg%3E")}
 /* cuadros del panel: confeti y su dibujo (a tiempo: cohete · tarde: reloj · sin marcar: estrellita · por aprobar: brindis) */
@@ -1376,7 +1376,7 @@ html.nav-ano .rm-hd.cm-hd.urgente{background:radial-gradient(1px 1px at 8% 22%,#
 :where(.nav-ano) :is(.fx-chip,.hl-m,.ai-bo,.ai-bo-tot,.ai-bo-row,.cl-mon,.cl-card,.cl-in,.cl-vacio,.pf-inp,.av-ayuda,.rg-search,.as-sab,.as-emp,.as-dsel,.as-drow,.ag-chip,.ag-card,.pd-gp,.pd-rw,.pg-c,.pg-c-b,.pg-g,.pg-zona,.panel-buscar,.hist-nav,.rg-mnav,.vacio){border-color:#eedfcc}
 :where(.nav-ano) .pg-dot{background:#e6d6c2}
 :where(.nav-ano) :is(.rg-mnav.claro,.ai-bo-row.total,.us-t.g,.btn.btn-gh){border-color:#eedfcc}
-:where(.nav-ano) :is(.us-lst,.us-prueba,.panel-nodisp,.pg-zona:not(:focus),.cf:not(.on),.cf-cal,.cf-gente,.cf-lista,.cf-lupa:not(:focus-within)){border-color:#eedfcc}
+:where(.nav-ano) :is(.us-lst,.us-prueba,.panel-nodisp,.pg-zona:not(:focus),.cf:not(.on),.cf-cal,.cf-reloj,.cf-gente,.cf-lista,.cf-lupa:not(:focus-within)){border-color:#eedfcc}
 :where(.nav-ano) :is(.badge.bn,.us-t.g){background:#f3e8db}
 /* PC: la barra lateral del admin es el cielo de la terraza: estrellas y, al pie (detrás del usuario), la ciudad con
    sus ventanas encendidas */

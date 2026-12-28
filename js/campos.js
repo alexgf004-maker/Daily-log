@@ -1,8 +1,10 @@
-// Fechas y listas con el estilo de la app, en vez del calendario y la lista de cada teléfono. El calendario o la lista se
+// Fechas, horas y listas con el estilo de la app, en vez del calendario, el reloj y la lista de cada teléfono. El calendario o la lista se
 // abre ahí mismo, debajo del campo (opción A, dic 2026).
 //   <input type="date" data-cal>            campo «Viernes 15 de enero» + calendario
 //       data-min="hoy" | "#otroCampo"       los días anteriores salen apagados · data-dia="6": solo ese día de la semana
 //   <select data-lista="sede">              tarjetas · data-lista="personas": con buscador (data-sub en cada <option>)
+//   <input type="time" data-hora="Salida" data-inicio="17:00">   ruedas de hora, minutos y a.m./p.m. (opción A)
+//   <button data-pon="hzSalPon" data-valor="17:00" data-tras=".cor-2" onclick="tocarHora(this)">   lo mismo en un botón propio
 // El <input>/<select> de siempre sigue ahí, escondido, y es el que guarda el valor: el código lo lee, le pone .value y
 // escucha sus «input» y «change» igual que antes. vestirCampos(raíz) se llama después de pintar la pantalla.
 //   <button data-pon="progCambiarFecha" data-valor="2027-01-15" data-tras=".rg-mnav" onclick="tocarFecha(this)">
@@ -27,6 +29,10 @@ export function fechaTexto(f,corto,hoy=today()){
   const d=new Date(f+'T12:00:00'), dia=DIAS[d.getDay()], mes=MESES[d.getMonth()], lejos=Math.abs(d-new Date(hoy+'T12:00:00'))>300*864e5;
   return corto?`${dia.slice(0,3)} ${d.getDate()} ${mes.slice(0,3)}${lejos?' '+d.getFullYear():''}`:`${dia} ${d.getDate()} de ${mes}${lejos?' '+d.getFullYear():''}`;
 }
+// '17:05' → «5:05 p.m.» · a las ruedas y de vuelta: {h:5,m:5,p:1}
+export const horaTexto=t=>{ if(!/^\d\d:\d\d/.test(t||'')) return ''; const {h,m,p}=aRuedas(t); return `${h}:${dos(m)} ${p?'p.m.':'a.m.'}`; };
+export const aRuedas=t=>{ const [x,m]=t.split(':').map(Number); return {h:x%12||12,m,p:x>=12?1:0}; };
+export const deRuedas=({h,m,p})=>`${dos(h%12+(p?12:0))}:${dos(m)}`;
 // Los días de un mes para la cuadrícula, que empieza en lunes: {huecos, dias:[{f,n,no}]}
 export function diasDelMes(mes,{min='',max='',dia=''}={}){
   const [y,m]=mes.split('-').map(Number), n=new Date(y,m,0).getDate(), huecos=(new Date(y,m-1,1,12).getDay()+6)%7;
@@ -36,25 +42,25 @@ const otroMes=(mes,d)=>{ const [y,m]=mes.split('-').map(Number), x=new Date(y,m-
 
 let abierto=null, asuetos=()=>[];
 export const ponerAsuetos=fn=>{ asuetos=fn; };   // fn(año) → ['2027-01-01',…]: van sombreados en el calendario
-export function cerrarCampo(){ if(!abierto) return; const {campo,caja}=abierto; abierto=null; caja.remove(); if(!campo.dataset.pon) campo.classList.remove('on'); campo.setAttribute('aria-expanded','false'); }
+export function cerrarCampo(){ if(!abierto) return; const {campo,caja}=abierto; abierto=null; clearTimeout(caja._t); caja.remove(); if(!campo.dataset.pon) campo.classList.remove('on'); campo.setAttribute('aria-expanded','false'); }
 const avisar=el=>['input','change'].forEach(t=>el.dispatchEvent(new Event(t,{bubbles:true})));
 
-export function vestirCampos(raiz=document){ raiz.querySelectorAll('[data-cal],[data-lista]').forEach(el=>{ if(!el._campo) vestir(el); }); }
+export function vestirCampos(raiz=document){ raiz.querySelectorAll('[data-cal],[data-lista],[data-hora]').forEach(el=>{ if(!el._campo) vestir(el); }); }
 
 function vestir(el){
-  const cal=el.matches('[data-cal]'), tipo=cal?'cal':el.dataset.lista, fila=el.closest('.pf-row,.cp-otra'), campo=fila||document.createElement('button'), texto=document.createElement(fila?'span':'b');
-  const rotulo=el.getAttribute('aria-label')||el.closest('.fg,div')?.querySelector('label')?.textContent||'';
+  const cal=el.matches('[data-cal]'), hora=el.matches('[data-hora]'), tipo=cal?'cal':hora?'hora':el.dataset.lista, fila=el.closest('.pf-row,.cp-otra,.fx-hr'), campo=fila||document.createElement('button'), texto=document.createElement(fila?'span':'b');
+  const rotulo=el.dataset.hora||el.getAttribute('aria-label')||el.closest('.fg,div')?.querySelector('label')?.textContent||'';
   el.classList.add('cf-nativo'); el._campo=campo;
-  if(fila){ campo.setAttribute('role','button'); campo.tabIndex=0; texto.className='cf-tx'; el.after(texto); campo.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); campo.click(); } }); }
+  if(fila){ campo.setAttribute('role','button'); campo.tabIndex=0; texto.className=hora?'cf-hora':'cf-tx'; el.after(texto); campo.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); campo.click(); } }); }
   else { campo.type='button'; campo.className='cf'; campo.innerHTML=`<i>${ICO[tipo]}</i><span class="chev"></span>`; campo.querySelector('i').after(texto); el.after(campo); }
   campo.setAttribute('aria-expanded','false');
-  const pintar=()=>{ const v=el.value, corto=!!el.closest('.sx-row,.cp-otra'), t=cal?fechaTexto(v,corto):el.selectedOptions[0]?.textContent||'';
-    texto.textContent=t||(cal?(corto?'Elegir':'Elegir fecha'):'Elegir'); campo.classList.toggle('vacio',!v&&(cal||!t||tipo==='personas')); if(rotulo) campo.setAttribute('aria-label',`${rotulo}: ${texto.textContent}`); };
+  const pintar=()=>{ const v=el.value, corto=!!el.closest('.sx-row,.cp-otra'), t=cal?fechaTexto(v,corto):hora?horaTexto(v)||'--:--':el.selectedOptions[0]?.textContent||'';
+    texto.textContent=t||(cal?(corto?'Elegir':'Elegir fecha'):'Elegir'); campo.classList.toggle('vacio',!v&&(cal||hora||!t||tipo==='personas')); if(rotulo) campo.setAttribute('aria-label',`${rotulo}: ${texto.textContent}`); };
   // Quien le ponga un valor desde el código (un atajo, abrir la ventana…) también cambia lo que se ve
   const de=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value');
   Object.defineProperty(el,'value',{configurable:true,get(){ return de.get.call(this); },set(v){ de.set.call(this,v); if(abierto?.el===el&&!abierto.dentro) cerrarCampo(); pintar(); }});
-  if(!cal) new MutationObserver(()=>{ if(abierto?.el===el) cerrarCampo(); pintar(); }).observe(el,{childList:true});
-  campo.addEventListener('click',e=>{ if(e.target.closest('.cf-caja')) return; e.preventDefault(); const ya=abierto?.el===el; cerrarCampo(); if(!ya) abrir(el,campo,cal,tipo); });
+  if(tipo!=='cal'&&!hora) new MutationObserver(()=>{ if(abierto?.el===el) cerrarCampo(); pintar(); }).observe(el,{childList:true});
+  campo.addEventListener('click',e=>{ if(e.target.closest('.cf-caja')) return; e.preventDefault(); const ya=abierto?.el===el; cerrarCampo(); if(!ya) (hora?abrirHora:abrir)(el,campo,cal,tipo); });
   pintar();
 }
 
@@ -69,6 +75,51 @@ function abrir(el,campo,cal,tipo){
   if(cal) calendario(el,caja,elegir); else lista(el,caja,elegir,tipo);
   const pie=caja.closest('.modal')?.querySelector('.he-acts'); requestAnimationFrame(()=>{ if(caja.isConnected) (pie&&caja.getBoundingClientRect().height>innerHeight*.5?campo:caja).scrollIntoView({block:'nearest',behavior:'smooth'}); });
 }
+
+// ── Horas: las ruedas ──
+// Cada vuelta se aplica sola al detenerse (nadie pierde la hora por no tocar «Listo») y, si se toca otra cosa antes, en ese
+// momento. Solo cuenta lo que movió la persona: abrir y cerrar no pone nada.
+const ALTO=40, VUELTAS={h:7,m:5,p:1}, SERIE={h:[12,1,2,3,4,5,6,7,8,9,10,11],m:Array.from({length:60},(_,i)=>i),p:[0,1]};
+const NOMBRE={h:'Hora',m:'Minutos',p:'a.m. o p.m.'}, letra={h:String,m:dos,p:x=>x?'p.m.':'a.m.'};
+function abrirHora(el,campo){
+  const caja=document.createElement('div'); (campo.closest('.fx-hrs')||campo).after(caja); if(caja.nextElementSibling?.matches('.ca-msj')) caja.nextElementSibling.after(caja);
+  abierto={el,campo,caja}; campo.classList.add('on'); campo.setAttribute('aria-expanded','true');
+  reloj(caja,el,el.dataset.hora,v=>{ abierto.dentro=true; el.value=v; abierto.dentro=false; avisar(el); },()=>campo.focus({preventScroll:true}));
+}
+export function tocarHora(boton){
+  const pon=boton.dataset.pon, ya=abierto?.pon===pon&&abierto.caja.isConnected; cerrarCampo(); if(ya) return;
+  const caja=document.createElement('div'); ponerCaja(boton,caja); const el=deBoton(boton);
+  abierto={el,campo:boton,caja,pon,hora:true};
+  reloj(caja,el,boton.dataset.rotulo,v=>{ el.value=v; window[pon](v); },()=>document.querySelector(`[data-pon="${pon}"]`)?.focus({preventScroll:true}));
+}
+function reloj(caja,el,rotulo,poner,volver){
+  caja.className='cf-caja cf-reloj';
+  caja.innerHTML=`<div class="cf-rh"><span>${esc(rotulo)}</span><button type="button">Listo</button></div><div class="cf-ruedas">${['h','m','p'].map(k=>`<div class="cf-rueda" data-k="${k}" role="spinbutton" tabindex="0" aria-label="${esc(rotulo)}: ${NOMBRE[k]}">${Array.from({length:VUELTAS[k]},()=>SERIE[k].map(x=>`<span>${letra[k](x)}</span>`).join('')).join('')}</div>`).join('<b aria-hidden="true">:</b>').replace(/<b aria-hidden="true">:<\/b>(?=<div class="cf-rueda" data-k="p")/,'')}</div>`;
+  const R=[...caja.querySelectorAll('.cf-rueda')]; let movio=false, tocando=false; const meta={};
+  const lugar=r=>meta[r.dataset.k]??Math.max(0,Math.min(r.children.length-1,Math.round(r.scrollTop/ALTO))), valor=r=>SERIE[r.dataset.k][lugar(r)%SERIE[r.dataset.k].length];
+  const marcar=r=>{ const i=Math.max(0,Math.min(r.children.length-1,Math.round(r.scrollTop/ALTO))), x=r.children[i]; if(r._m!==x){ r._m?.classList.remove('m'); x.classList.add('m'); r._m=x; r.setAttribute('aria-valuenow',SERIE[r.dataset.k][i%SERIE[r.dataset.k].length]); r.setAttribute('aria-valuetext',x.textContent); } };
+  // Deja cada rueda en la vuelta de en medio: así siempre hay para arriba y para abajo
+  const centrar=(r,v)=>{ const s=SERIE[r.dataset.k], i=(VUELTAS[r.dataset.k]>>1)*s.length+s.indexOf(v); if(Math.abs(r.scrollTop-i*ALTO)>1) r.scrollTop=i*ALTO; marcar(r); };
+  const leer=()=>deRuedas(Object.fromEntries(R.map(r=>[r.dataset.k,valor(r)])));
+  const asentar=()=>{ clearTimeout(caja._t); caja._t=0; if(!movio||!caja.isConnected) return; const v=leer(); movio=false; Object.keys(meta).forEach(k=>delete meta[k]); caja._poner(v); const foco=caja.contains(document.activeElement)&&document.activeElement; if(v!==el.value) poner(v); if(foco&&caja.isConnected&&document.activeElement!==foco) foco.focus({preventScroll:true}); };   // la pantalla se dibuja otra vez y el teclado se quedaba sin rueda
+  const luego=()=>{ clearTimeout(caja._t); caja._t=setTimeout(()=>{ if(!tocando) asentar(); },140); };
+  caja._poner=t=>{ const v=aRuedas(t); R.forEach(r=>centrar(r,v[r.dataset.k])); };
+  caja._asentar=()=>{ if(movio) asentar(); };
+  const ir=(r,i)=>{ i=Math.max(0,Math.min(r.children.length-1,i)); movio=true; meta[r.dataset.k]=i; r.scrollTo({top:i*ALTO,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); luego(); };
+  R.forEach(r=>{
+    const mano=()=>{ movio=true; delete meta[r.dataset.k]; };
+    r.addEventListener('scroll',()=>{ marcar(r); if(movio) luego(); },{passive:true});
+    r.addEventListener('touchstart',()=>{ tocando=true; },{passive:true}); r.addEventListener('touchmove',mano,{passive:true}); r.addEventListener('wheel',mano,{passive:true});
+    ['touchend','touchcancel'].forEach(t=>r.addEventListener(t,()=>{ tocando=false; if(movio) luego(); },{passive:true}));
+    r.addEventListener('click',e=>{ const i=[...r.children].indexOf(e.target); if(i>=0) ir(r,i); });
+    r.addEventListener('keydown',e=>{ const d={ArrowDown:1,ArrowUp:-1,PageDown:5,PageUp:-5}[e.key]; if(d){ e.preventDefault(); ir(r,lugar(r)+d); } });
+  });
+  caja.querySelector('button').addEventListener('click',()=>{ movio=true; asentar(); cerrarCampo(); volver(); });
+  caja._poner(el.value||el.dataset.inicio||'07:00');
+  requestAnimationFrame(()=>{ if(caja.isConnected) caja.scrollIntoView({block:'nearest',behavior:'smooth'}); });
+}
+// Se tocó otra cosa («Guardar») con la rueda todavía acomodándose: primero queda la hora que se ve
+if(typeof document!=='undefined') document.addEventListener('click',e=>{ const x=abierto?.caja; if(x?._asentar&&!x.contains(e.target)) x._asentar(); },true);
 
 // Un botón propio (Programación, «Otra», «Por día»…): no lleva campo escondido, el valor va en data-valor
 const deBoton=b=>({value:b.dataset.valor||'',dataset:b.dataset});
@@ -88,8 +139,10 @@ export function tocarFecha(boton){
 export function seguirFecha(){
   if(!abierto?.pon) return;
   const b=document.querySelector(`[data-pon="${abierto.pon}"]`), {el,caja}=abierto;
-  if(!b||(b.dataset.valor||'')!==el.value) return cerrarCampo();
+  if(!b||(b.dataset.de||'')!==(el.dataset.de||'')) return cerrarCampo();
+  const otro=(b.dataset.valor||'')!==el.value; if(otro&&!abierto.hora) return cerrarCampo();
   if(b!==abierto.campo||!caja.isConnected){ caja.classList.add('quieta'); abierto.campo=b; el.dataset=b.dataset; ponerCaja(b,caja); }
+  if(abierto.hora){ el.value=b.dataset.valor||''; caja._poner(el.value||el.dataset.inicio||'07:00'); }   // al moverla de lugar, las ruedas vuelven a cero
 }
 
 function calendario(el,caja,elegir){
