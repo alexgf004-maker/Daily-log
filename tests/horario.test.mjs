@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { horasPropias, ultimoHorario, NORMAL_H } from '../js/horario.js';
 import { calcularHE, horarioBase } from '../js/utils.js';
-import { horarioOficial, completarMarca, marcasMes } from '../js/marcaje.js';
+import { horarioOficial, horarioDeSiempre, ponerSalidasGenerales, completarMarca, marcasMes } from '../js/marcaje.js';
 const srv = createRequire(import.meta.url)('../functions/horario.js');
 
 const DIAS = { d1: '06:00-16:00', d2: '06:00-16:00', d3: '06:00-16:00', d4: '06:00-16:00', d5: '06:00-15:00' };
@@ -47,4 +47,19 @@ test('lo que se guarda: no toca lo anterior y rechaza lo que no cuadra', () => {
   assert.deepEqual(g(H, { desde: '2027-01-11', normal: true }), { ...H, '2027-01-11': { normal: true } });
   assert.deepEqual(g(H, { desde: '2026-12-26', normal: true }), { '2026-12-26': { normal: true } }); assert.equal(g(null, { desde: LUN, normal: true }), null);
   for (const [p, t] of [[{ dias: DIAS }, /fecha/], [{ desde: '2026-11-30', dias: DIAS }, /este mes/], [{ desde: '2028-01-01', dias: DIAS }, /lejos/], [{ desde: LUN, dias: { ...DIAS, d3: '' } }, /Faltan/], [{ desde: LUN, dias: { ...DIAS, d3: '16:00-06:00' } }, /después/], [{ desde: LUN, dias: { ...DIAS, d3: '25:00-26:00' } }, /Faltan/]]) assert.throws(() => g(null, p), t);
+});
+test('salida temprana para todos: vale para días pasados, se puede quitar y no da horas extra', () => {
+  const m = (horaStr, estado, minDiff = 0) => ({ ts: 1, horaStr, estado, minDiff }), v = (x, t, f, h) => { const r = completarMarca(x, t, f, h); return [r.estado, r.minDiff]; };
+  const G = { '2026-12-21': { hora: '16:00' }, '2026-12-23': { hora: '14:00' }, '2026-12-25': { hora: '16:30' }, '2026-12-27': { hora: '12:00' } }, a4 = m('16:01', 'salida_temprana', 59);
+  assert.deepEqual(v(a4, 'salida', '2026-12-21'), ['salida_temprana', 59]); ponerSalidasGenerales(G);
+  try {
+    assert.deepEqual(v(a4, 'salida', '2026-12-21'), ['a_tiempo', 0]); assert.deepEqual(v(m('15:40', 'salida_temprana', 80), 'salida', '2026-12-21'), ['salida_temprana', 20]);
+    assert.deepEqual(v(m('14:05', 'salida_temprana', 175), 'salida', '2026-12-23'), ['a_tiempo', 0]); assert.deepEqual(v(a4, 'salida', '2026-12-22'), ['salida_temprana', 59], 'otro día no cambia');
+    assert.deepEqual(v(m('07:10', 'tarde', 10), 'entrada', '2026-12-23'), ['tarde', 10], 'la entrada no cambia'); assert.deepEqual(v(m('14:05', 'normal'), 'salida', '2026-12-23'), ['normal', 0]);
+    assert.equal(horarioOficial('2026-12-25').salida, '16:00', 'nunca la atrasa'); assert.equal(horarioOficial('2026-12-27'), null); assert.equal(horarioDeSiempre('2026-12-23').salida, '17:00');
+    const H15 = { '2026-12-01': { ...DIAS, d1: '06:00-15:00' } }; assert.equal(horarioOficial('2026-12-21', H15).salida, '15:00', 'quien ya sale antes, igual');
+    assert.equal(calcularHE('2026-12-23', '07:00', '17:00').minHE, 0); assert.equal(calcularHE('2026-12-23', '07:00', '18:00').minHE, 60);
+    for (const h of [undefined, H, H15]) for (let d = 14; d < 32; d++) { const f = `2026-12-${d}`; assert.deepEqual(srv.horarioOficial(f, h, G[f]?.hora), horarioOficial(f, h), f); }
+  } finally { ponerSalidasGenerales(null); }
+  assert.deepEqual(v(a4, 'salida', '2026-12-21'), ['salida_temprana', 59]);
 });

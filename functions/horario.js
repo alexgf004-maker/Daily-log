@@ -10,7 +10,12 @@ function horasPropias(horarios, fecha, dow) {
   const [entrada, salida] = t.split('-');
   return { entrada, salida };
 }
-function horarioOficial(fecha, horarios) {
+// general: hora a la que ese día salieron todos (config/salidasGenerales/{fecha}/hora), si la oficina puso una
+function horarioOficial(fecha, horarios, general) {
+  const h = horarioDeSiempre(fecha, horarios);
+  return h && general && general < h.salida && general > h.entrada ? { ...h, salida: general } : h;
+}
+function horarioDeSiempre(fecha, horarios) {
   const dow = new Date(fecha + 'T12:00:00').getDay();
   if (dow === 0) return null;
   if (dow === 6) return { entrada: '06:00', salida: '14:00' };

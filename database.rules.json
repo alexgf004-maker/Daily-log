@@ -94,6 +94,12 @@
         ".read": true,
         ".write": "auth != null && (root.child('users/'+auth.uid+'/activo').val() === true || root.child('users/'+auth.uid+'/activo').val() === 'true') && (root.child('sesiones/'+auth.uid+'/desde').val() === null || auth.token.auth_time >= root.child('sesiones/'+auth.uid+'/desde').val() || auth.token.auth_time === root.child('sesiones/'+auth.uid+'/salvo').val()) && root.child('users/'+auth.uid+'/role').val() === 'admin'"
       },
+      "salidasGenerales": {
+        "$fecha": {
+          ".write": "auth != null && (root.child('users/'+auth.uid+'/activo').val() === true || root.child('users/'+auth.uid+'/activo').val() === 'true') && (root.child('sesiones/'+auth.uid+'/desde').val() === null || auth.token.auth_time >= root.child('sesiones/'+auth.uid+'/desde').val() || auth.token.auth_time === root.child('sesiones/'+auth.uid+'/salvo').val()) && root.child('users/'+auth.uid+'/role').val() === 'admin'",
+          ".validate": "$fecha.matches(/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/) && newData.child('hora').isString() && newData.child('hora').val().matches(/^([01][0-9]|2[0-3]):[0-5][0-9]$/)"
+        }
+      },
       "musica": {
         ".read": true,
         ".write": "auth != null && (root.child('users/'+auth.uid+'/activo').val() === true || root.child('users/'+auth.uid+'/activo').val() === 'true') && (root.child('sesiones/'+auth.uid+'/desde').val() === null || auth.token.auth_time >= root.child('sesiones/'+auth.uid+'/desde').val() || auth.token.auth_time === root.child('sesiones/'+auth.uid+'/salvo').val()) && root.child('users/'+auth.uid+'/role').val() === 'admin'"

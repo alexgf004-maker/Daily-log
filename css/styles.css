@@ -2216,3 +2216,5 @@ button.cor-f{cursor:pointer}
 .cf-rueda span.m{font-weight:800;font-size:23px;color:var(--text)}
 .cf-rueda:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 @media(max-width:359px){.cf-hora{font-size:15.5px;letter-spacing:-.2px}}
+#salLista .pd-gp{max-height:270px;overflow-y:auto}
+.as-sab+.as-sab{margin-top:8px}

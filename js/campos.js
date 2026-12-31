@@ -15,6 +15,7 @@ import { today } from './utils.js?v=3';
 const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'], MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICO={cal:svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 2.8V7M16 2.8V7M3.5 10.5h17"/>'),
+  hora:svg('<circle cx="12" cy="12" r="8.7"/><path d="M12 7.2V12l3.2 2"/>'),
   sede:svg('<path d="M12 21.5s6.8-6.2 6.8-11.6a6.8 6.8 0 1 0-13.6 0c0 5.4 6.8 11.6 6.8 11.6z"/><circle cx="12" cy="9.8" r="2.4"/>'),
   personas:svg('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>'),
   lupa:svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'), ok:svg('<polyline points="5 12.5 10 17 19 7"/>')};
@@ -54,7 +55,7 @@ function vestir(el){
   if(fila){ campo.setAttribute('role','button'); campo.tabIndex=0; texto.className=hora?'cf-hora':'cf-tx'; el.after(texto); campo.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); campo.click(); } }); }
   else { campo.type='button'; campo.className='cf'; campo.innerHTML=`<i>${ICO[tipo]}</i><span class="chev"></span>`; campo.querySelector('i').after(texto); el.after(campo); }
   campo.setAttribute('aria-expanded','false');
-  const pintar=()=>{ const v=el.value, corto=!!el.closest('.sx-row,.cp-otra'), t=cal?fechaTexto(v,corto):hora?horaTexto(v)||'--:--':el.selectedOptions[0]?.textContent||'';
+  const pintar=()=>{ const v=el.value, corto=!!el.closest('.sx-row,.cp-otra'), t=cal?fechaTexto(v,corto):hora?horaTexto(v)||(fila?'--:--':'Elegir hora'):el.selectedOptions[0]?.textContent||'';
     texto.textContent=t||(cal?(corto?'Elegir':'Elegir fecha'):'Elegir'); campo.classList.toggle('vacio',!v&&(cal||hora||!t||tipo==='personas')); if(rotulo) campo.setAttribute('aria-label',`${rotulo}: ${texto.textContent}`); };
   // Quien le ponga un valor desde el código (un atajo, abrir la ventana…) también cambia lo que se ve
   const de=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value');
@@ -82,7 +83,7 @@ function abrir(el,campo,cal,tipo){
 const ALTO=40, VUELTAS={h:7,m:5,p:1}, SERIE={h:[12,1,2,3,4,5,6,7,8,9,10,11],m:Array.from({length:60},(_,i)=>i),p:[0,1]};
 const NOMBRE={h:'Hora',m:'Minutos',p:'a.m. o p.m.'}, letra={h:String,m:dos,p:x=>x?'p.m.':'a.m.'};
 function abrirHora(el,campo){
-  const caja=document.createElement('div'); (campo.closest('.fx-hrs')||campo).after(caja); if(caja.nextElementSibling?.matches('.ca-msj')) caja.nextElementSibling.after(caja);
+  const caja=document.createElement('div'); (campo.closest('.fx-hrs,.sx-row')||campo).after(caja); if(caja.nextElementSibling?.matches('.ca-msj')) caja.nextElementSibling.after(caja);
   abierto={el,campo,caja}; campo.classList.add('on'); campo.setAttribute('aria-expanded','true');
   reloj(caja,el,el.dataset.hora,v=>{ abierto.dentro=true; el.value=v; abierto.dentro=false; avisar(el); },()=>campo.focus({preventScroll:true}));
 }
