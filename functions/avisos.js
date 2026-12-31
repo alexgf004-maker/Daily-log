@@ -125,8 +125,8 @@ const TEXTOS = {
 };
 
 // Qué aviso toca a esta hora según el horario de esa persona ({h, tipo, cual, clave}), o null
-function avisoQueToca(fecha, minutos, horarios) {
-  const h = horarioOficial(fecha, horarios);
+function avisoQueToca(fecha, minutos, horarios, general) {
+  const h = horarioOficial(fecha, horarios, general);
   let tipo = null, cual = null;
   if (h) for (const t of ['entrada', 'salida']) {
     const m = aMin(h[t]);
@@ -138,10 +138,10 @@ function avisoQueToca(fecha, minutos, horarios) {
 
 async function revisarMarcajes(cuando = new Date()) {
   const { fecha, minutos } = ahoraSV(cuando);
-  const users = (await rtdb().ref('users').once('value')).val() || {};
+  const [users, general] = await Promise.all(['users', `config/salidasGenerales/${fecha}/hora`].map(r => rtdb().ref(r).once('value').then(s => s.val())));
   // Empleados y también la admin si tiene sede para marcar (la asistente no marca)
-  let tocan = Object.entries(users).filter(([, u]) => activo(u) && (u.role === 'empleado' || (u.role === 'admin' && tieneSede(u, fecha))))
-    .map(([uid, u]) => ({ uid, u, a: avisoQueToca(fecha, minutos, u.horarios) })).filter(x => x.a);
+  let tocan = Object.entries(users || {}).filter(([, u]) => activo(u) && (u.role === 'empleado' || (u.role === 'admin' && tieneSede(u, fecha))))
+    .map(([uid, u]) => ({ uid, u, a: avisoQueToca(fecha, minutos, u.horarios, general) })).filter(x => x.a);
   if (!tocan.length) return { fecha, aviso: null, avisados: 0, revisados: 0 };
   const aviso = [...new Set(tocan.map(x => x.a.clave))].join(', '), hayEntradas = tocan.some(x => x.a.tipo === 'entrada'), asueto = hayEntradas && await esAsueto(fecha);
   if (asueto) tocan = tocan.filter(x => x.a.tipo !== 'entrada');   // en asueto no se recuerda la entrada

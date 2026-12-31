@@ -50,7 +50,16 @@ export function ubicarSede(user, hoy, lat, lng){
 }
 
 // ── Horario oficial de entrada/salida por día ──
+// Días en que la oficina dejó salir antes a todos (config/salidasGenerales: {fecha: {hora}}). Solo cambia la hora de salida con
+// que se comparan las marcas; las horas extra (horarioBase) siguen contra el horario de siempre.
+let _salidas={};
+export const ponerSalidasGenerales=m=>{ _salidas=m||{}; };
+export const salidaGeneral=fecha=>_salidas[fecha]?.hora||'';
 export function horarioOficial(fecha, horarios){
+  const h=horarioDeSiempre(fecha, horarios), antes=salidaGeneral(fecha);
+  return h&&antes&&antes<h.salida&&antes>h.entrada?{...h,salida:antes}:h;
+}
+export function horarioDeSiempre(fecha, horarios){
   const d=new Date(fecha+'T12:00:00');
   const dow=d.getDay();
   if(dow===0) return null; // domingo: sin horario oficial de marcaje
@@ -72,8 +81,7 @@ function horaAminutos(horaStr){
   return h*60+m;
 }
 
-function calcularEstado(tipo, horaStr, fecha, horarios){
-  const horario=horarioOficial(fecha, horarios);
+function calcularEstado(tipo, horaStr, fecha, horarios, horario=horarioOficial(fecha, horarios)){
   if(!horario) return {estado:'normal', minDiff:0};
   const min=horaAminutos(horaStr);
   if(tipo==='entrada'){
@@ -91,10 +99,11 @@ function calcularEstado(tipo, horaStr, fecha, horarios){
 // Al marcar se guarda primero la hora del servidor (ts) y enseguida el resultado (hora, tarde o a tiempo). Si la
 // señal se corta entre los dos pasos, la marca queda sin resultado: antes salía como «— A tiempo» y no contaba.
 // Se completa al leerla, con la misma regla.
-// A quien tiene (o tuvo) horario propio se le vuelve a sacar: la marca pudo guardarse antes de que la oficina se lo pusiera.
+// A quien tiene (o tuvo) horario propio, y las salidas de un día en que todos salieron antes, se les vuelve a sacar: la
+// marca pudo guardarse antes de que la oficina lo pusiera.
 export function completarMarca(m, tipo, fecha, horarios){
   if(!m||m.ts==null) return m;
-  if(m.estado) return horarios&&m.horaStr&&m.estado!=='normal'?{ ...m, ...calcularEstado(tipo, m.horaStr, fecha, horarios) }:m;
+  if(m.estado) return (horarios||tipo==='salida'&&salidaGeneral(fecha))&&m.horaStr&&m.estado!=='normal'?{ ...m, ...calcularEstado(tipo, m.horaStr, fecha, horarios) }:m;
   const horaStr=horaSV(m.ts);
   return { ...m, horaStr, ...(fechaSV(m.ts)===fecha?calcularEstado(tipo, horaStr, fecha, horarios):{estado:'normal',minDiff:0}) };
 }
@@ -275,7 +284,8 @@ export async function marcarAsistencia(db, fns, user, tipo, hoy, {asueto=false, 
   const horaStr=horaSV(datos.ts);
   const {estado,minDiff}=esAsueto?{estado:'normal',minDiff:0}:calcularEstado(tipo,horaStr,hoy,horarios);
 
-  await update(ref(db,`${path}/${tipo}`),{ estado, horaStr, minDiff });
+  // Se guarda contra el horario de siempre: si la oficina quita después la salida temprana de ese día, la marca vuelve sola a como era
+  await update(ref(db,`${path}/${tipo}`),{ horaStr, ...(esAsueto?{estado,minDiff}:calcularEstado(tipo,horaStr,hoy,horarios,horarioDeSiempre(hoy,horarios))) });
   detenerSeguimiento(); // ya marcó: no hace falta seguir usando el GPS
 
   return { estado, horaStr, minDiff, sede:dentro.nombre, tipo };

@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="INNOVA">
 <meta name="description" content="Registro de Planilla — INNOVA Servicios técnicos y comerciales">
-<meta name="version-app" content="2026-12-28.3"><!-- al publicar: la misma que version.json (js/version.js) -->
+<meta name="version-app" content="2026-12-31.1"><!-- al publicar: la misma que version.json (js/version.js) -->
 <title>Registro de Planilla — INNOVA</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -62,7 +62,7 @@
 </script>
 <!-- Si el diseño principal no llega (señal débil), que nunca se vean todas las pantallas encimadas -->
 <style>.screen{display:none;flex-direction:column;min-height:100vh}.screen.active{display:flex}</style>
-<link rel="stylesheet" href="css/styles.css?v=104" id="cssBase">
+<link rel="stylesheet" href="css/styles.css?v=105" id="cssBase">
 <script>
 // ── Diseño principal sin señal ──
 // Si css/styles.css no se descarga (se cortó la conexión), la app salía sin tamaños ni colores: todas las
@@ -86,7 +86,7 @@
     if(intentos>=MAX){ if(document.body) aviso(); else document.addEventListener('DOMContentLoaded',aviso); return; }
     intentos++;
     var viejo=document.getElementById('cssBase'), l=document.createElement('link');
-    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=104&r='+Date.now();
+    l.rel='stylesheet'; l.id='cssBase'; l.href='css/styles.css?v=105&r='+Date.now();
     l.onload=function(){ setTimeout(reintentar,0); }; l.onerror=function(){ setTimeout(reintentar,800); };
     if(viejo&&viejo.parentNode) viejo.parentNode.replaceChild(l,viejo); else document.head.appendChild(l);
   }
@@ -938,7 +938,7 @@ import { today, ago, fmt, fmtLong, mesCerrado, horarioBase, toMins, fromMins, ca
 import { pinDebil, largoMinimo } from "./js/pin.js?v=2";
 import { reintentarVerificacion, insistir, conLimite } from "./js/verificacion.js?v=1";
 import { guardarSesion, borrarSesion, leerSesion, sinMarca, tieneMarca, loPusoElNavegador, recordarEnNavegador, unirUsuario } from "./js/acceso.js?v=1";
-import { SEDES, NOMBRE_SEDES, sedeEfectiva, horarioOficial, marcarAsistencia, obtenerMarcajeDia, marcasDia, marcasMes, ESTADO_LABELS, chipEstado, fmtMin, mensajeMarcaje, prefetchUbicacion, alUbicar, ubicarSede, justificarMarcaje, fechaSV, marcaNoCuadra } from "./js/marcaje.js?v=6";
+import { SEDES, NOMBRE_SEDES, sedeEfectiva, horarioOficial, horarioDeSiempre, ponerSalidasGenerales, salidaGeneral, marcarAsistencia, marcasDia, marcasMes, ESTADO_LABELS, chipEstado, fmtMin, mensajeMarcaje, prefetchUbicacion, alUbicar, ubicarSede, justificarMarcaje, fechaSV, marcaNoCuadra } from "./js/marcaje.js?v=7";
 import { obtenerSabadosLaborales, guardarSabadoLaboral, quitarSabadoLaboral, empleadoTrabajaSabado, resumenMesTodos, resumenMesEmpleado, regsDelMes, solicitudFuera, asistenciaDia, diasHabilesAnteriores, diasHabilesEmpleado, altaDe } from "./js/asistencia.js?v=4";
 import { calcularDescuentos } from "./js/calculadora.js?v=2";
 import { crearEspejo, FIN } from "./js/espejo.js?v=1";
@@ -953,7 +953,7 @@ import { adornoSantaNV, escenaSantaNV } from "./js/navidad-casa-marcaje.js?v=3";
 import { escenaMascotaCasaNV } from "./js/navidad-casa-mascota.js?v=1";
 import { vistaComportamiento } from "./js/comportamiento.js?v=3";
 import { corregir, valores, moverHora, esNormal, paraBorrar, hora as horaTx, largo as largoTx } from "./js/corregir.js?v=2";
-import { vestirCampos, ponerAsuetos, filaPersona, sinTildes, tocarFecha, tocarHora, seguirFecha } from "./js/campos.js?v=3";
+import { vestirCampos, ponerAsuetos, filaPersona, sinTildes, tocarFecha, tocarHora, seguirFecha, fechaTexto, horaTexto } from "./js/campos.js?v=4";
 import { DIAS_H, NORMAL_H, ultimoHorario } from "./js/horario.js?v=1";
 import { configurarAvisos, estadoAvisos, activarAvisos, refrescarAvisos, quitarAvisosDeEsteTelefono, apagarAvisos, probarAviso, esIOS } from "./js/avisos.js";
 import { iniciarMusica, subirMusica, activarMusica, quitarMusica, esperarMusica, MAX_BYTES as MUSICA_MAX } from "./js/musica.js";
@@ -1063,8 +1063,26 @@ async function leerMarcas(uid,desde,hasta=desde){
 // Horario propio de alguien (js/horario.js), o undefined si va con el de todos. La oficina lo saca de la lista de usuarios
 const horariosDe=uid=>uid===me?.id?me.horarios:_usersCache?.find(u=>u.id===uid)?.horarios;
 const conHorarios=async uid=>{ if(uid!==me?.id&&!_usersCache) await getUsers().catch(()=>{}); return horariosDe(uid); };
-const marcasDelDia=async(uid,fecha)=>{ const [t,h]=await Promise.all([leerMarcas(uid,fecha),conHorarios(uid)]); return marcasDia(t,fecha,h); };
-const marcasDelMes=async(uid,mes)=>{ const [t,h]=await Promise.all([leerMarcas(uid,mes+'-01',mes+'-31'),conHorarios(uid)]); return marcasMes(t,mes,h); };
+// Días en que todos salieron antes (config/salidasGenerales; los pone el admin en Asistencia). Se escuchan mientras la sesión
+// está abierta, y se esperan (máximo 4 s) antes de decir si una salida fue temprana. Si cambian, se vuelve a pintar lo que se ve
+let _salidasG=null, salidasTodas={};
+function salidasListas(){
+  if(!_salidasG){
+    const yo=_salidasG={}, t0=Date.now(); let primera=true;
+    yo.p=new Promise(si=>onValue(ref(db,'config/salidasGenerales'),s=>{
+      const n=s.val()||{}, horas=x=>Object.keys(x).sort().map(f=>f+x[f].hora).join(), cambio=horas(n)!==horas(salidasTodas), tarde=!primera||Date.now()-t0>4000; primera=false;
+      salidasTodas=n; ponerSalidasGenerales(n); si(); if(cambio&&tarde&&me) repintarSalidas();
+    },()=>{ if(_salidasG===yo) _salidasG=null; si(); }));
+  }
+  return conLimite(_salidasG.p,4000);
+}
+function repintarSalidas(){
+  const abierta=id=>{ const e=$(id); return !!e&&e.style.display!=='none'; };
+  if(me.role==='empleado'){ renderMarcajeCard(); if(!formTocado) window.onFechaChange(); if(abierta(VISTAS_EMP.h)) loadHist(); return; }
+  salPintarLista(); if(abierta('adAsist')) cargarAsistencia(); else refrescarVista();
+}
+const marcasDelDia=async(uid,fecha)=>{ const [t,h]=await Promise.all([leerMarcas(uid,fecha),conHorarios(uid),salidasListas()]); return marcasDia(t,fecha,h); };
+const marcasDelMes=async(uid,mes)=>{ const [t,h]=await Promise.all([leerMarcas(uid,mes+'-01',mes+'-31'),conHorarios(uid),salidasListas()]); return marcasMes(t,mes,h); };
 
 let me=null, editUID=null, rejKey=null, tipoDia='normal';
 const AUS_TIPO_LABEL={incapacidad:'Incapacidad',vacaciones:'Vacaciones',permiso:'Permiso',bienestar:'Día de bienestar',injustificado:'Permiso injustificado'};
@@ -1444,7 +1462,7 @@ function renderAdmin(){
           </div>
           <div class="pd-seg as-seg" id="asistSeg"><button data-m="lista" onclick="asistVista('lista')">Por colaborador</button><button data-m="dia" onclick="asistVista('dia')">Por día</button><button data-m="graf" onclick="asistVista('graf')">Comportamiento</button></div>
           <div id="asistStats"></div>
-          ${me?.role==='admin'?`<button class="as-sab" onclick="openSabadoLaboral()"><span>Sábados laborales del mes: <b id="asistSabTxt">—</b></span><b class="go">Configurar ›</b></button>`:''}
+          ${me?.role==='admin'?`<button class="as-sab" onclick="openSabadoLaboral()"><span>Sábados laborales del mes: <b id="asistSabTxt">—</b></span><b class="go">Configurar ›</b></button><button class="as-sab" onclick="openSalidas()"><span>Días que todos salieron antes: <b id="asistSalTxt">—</b></span><b class="go">Configurar ›</b></button>`:''}
           <div id="asistList"><div class="spin"></div><p class="spin-tx">Con poca señal tarda un poco más…</p></div>
           <div id="asistGraf" style="display:none"></div>
           <div id="asistDia" style="display:none"></div>
@@ -1873,6 +1891,23 @@ function modalsHTML(){
         <button type="button" class="he-b1 b" onclick="guardarSabado()">Guardar sábado</button>
       </div>
       <button type="button" class="sx-quitar" id="sabadoBtnQuitar" onclick="quitarSabado()" style="display:none">Quitar este sábado laboral</button>
+    </div>
+  </div>
+  <div class="mo sx-mo" id="moSalidas">
+    <div class="modal ds sx">
+      <div class="ds-grab"></div>
+      <div class="he-k">ASISTENCIA</div>
+      <div class="ds-t">Salida temprana para todos</div>
+      <div class="ds-s" style="margin-top:-6px">Pon el día y a qué hora salieron. Nadie saldrá con «salió antes» por irse a esa hora. Las horas extra no cambian.</div>
+      <div class="sx-row">
+        <div><div class="he-k2">Día</div><input type="date" data-cal id="salFecha" aria-label="Día"></div>
+        <div><div class="he-k2">Hora de salida</div><input type="time" data-hora="Hora de salida" data-inicio="16:00" id="salHora"></div>
+      </div>
+      <div class="he-acts">
+        <button type="button" class="he-b2" onclick="closeModal('moSalidas')">Cerrar</button>
+        <button type="button" class="he-b1 b" onclick="guardarSalida()">Guardar día</button>
+      </div>
+      <div id="salLista"></div>
     </div>
   </div>
   <div class="mo" id="moCopiarProg">
@@ -3285,7 +3320,8 @@ async function renderMarcajeCard(msgHtml, recien){
 
   let marc;
   try{
-    marc=await obtenerMarcajeDia(db,{ref,get},me.id,hoy,me.horarios);
+    const [t]=await Promise.all([get(ref(db,`marcajes/${me.id}/${hoy}`)),salidasListas()]);
+    marc=marcasDia({[hoy]:t.val()},hoy,me.horarios);
   }catch(e){
     cont.innerHTML=noCargo('No se pudo cargar tu marcaje. Revisa tu conexión.','recargarMarcaje()');
     return;
@@ -3544,7 +3580,7 @@ window.onFechaChange = async function(){
   const entrada=$('empEntrada'), salida=$('empSalida');
   if(entrada&&salida){
     if(dow===0||dow===6){ entrada.value='06:00'; salida.value='14:00'; }
-    else{ entrada.value=base?.ini||'07:00'; salida.value=base?.fin||(dow===5?'16:00':'17:00'); }
+    else{ entrada.value=base?.ini||'07:00'; const fin=base?.fin||(dow===5?'16:00':'17:00'), g=salidaGeneral(f.value); salida.value=g&&g<fin?g:fin; }
   }
   calcHE();
   prellenarActividades(f.value);
@@ -6394,7 +6430,7 @@ async function renderDashAsist(){
   try{
     // Todo a la vez: con poca señal, pedir una cosa después de la otra suma las esperas
     const [users,sabados,asuetos,todosRegs]=await Promise.all([getUsers(), obtenerSabadosLaborales(db,{ref,get},fecha.slice(0,7)),
-      getAllAsuetos(parseInt(fecha.slice(0,4))), getRegistrosAll(fecha), marcasVivas.cubrir(fecha), dashPendP]);
+      getAllAsuetos(parseInt(fecha.slice(0,4))), getRegistrosAll(fecha), marcasVivas.cubrir(fecha), dashPendP, salidasListas()]);
     if((dashAsistFechaSel||td)!==fecha) return;   // ya se pidió otro día
     let emps=users.filter(u=>u.role==='empleado'&&(u.activo===true||u.activo==='true')&&sedeEfectiva(u,td));
     if(!isAdmin()&&me.empleadosAsig&&me.empleadosAsig.length>0){
@@ -6501,7 +6537,7 @@ async function renderAlertaAyer(){
     // Acumular incidencias de todos los días hábiles anteriores
     let tarde=[], salidaTemprana=[], noMarco=[], noEntrada=[], noSalida=[];
     // Registros y marcas de los días a revisar (los lunes pueden ser 2: viernes y sábado)
-    const [todos]=await Promise.all([getRegistrosAll(fechas[0],fechas[fechas.length-1]), marcasVivas.cubrir(fechas[0],fechas[fechas.length-1])]);
+    const [todos]=await Promise.all([getRegistrosAll(fechas[0],fechas[fechas.length-1]), marcasVivas.cubrir(fechas[0],fechas[fechas.length-1]), salidasListas()]);
     for(const fecha of fechas){
       const marcajesDia=Object.fromEntries(emps.map(u=>[u.id,marcasDia(marcasVivas.de(u.id),fecha,u.horarios)]));
       const res=asistenciaDia(emps, marcajesDia, fecha, sabados, asuetos);
@@ -6630,6 +6666,7 @@ window.cargarAsistencia=async()=>{
       <div class="rg-st b"><div class="v">${tot.n}</div><div class="l">No marcaron</div></div>
       <div class="rg-st b"><div class="v">${tot.o}</div><div class="l">Marcas olvidadas</div></div>
     </div>`;
+    const nSal=Object.keys(salidasTodas).filter(f=>f.startsWith(mes)).length, salTxt=$('asistSalTxt'); if(salTxt) salTxt.textContent=nSal||'ninguno';
     const sabTxt=$('asistSabTxt');
     if(sabTxt){ const fs=Object.keys(sabados||{}).sort(); sabTxt.textContent=fs.length?fs.map(f=>'sáb '+parseInt(f.slice(8))).join(', '):'ninguno'; }
 
@@ -6665,7 +6702,7 @@ function aplicarAsistModo(pintar=true){
   const g=asistModo==='graf', dia=asistModo==='dia', lista=asistModo==='lista';
   document.querySelectorAll('#asistSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===asistModo));
   ['asistStats','asistList'].forEach(id=>{ const e=$(id); if(e) e.style.display=lista?'':'none'; });
-  const sab=document.querySelector('#asistListaVista .as-sab'); if(sab) sab.style.display=lista?'':'none';
+  document.querySelectorAll('#asistListaVista .as-sab').forEach(b=>{ b.style.display=lista?'':'none'; });
   $('asistGraf').style.display=g?'':'none';
   $('asistDia').style.display=dia?'':'none';
   if(g&&pintar) pintarAsistGraf();
@@ -6724,7 +6761,7 @@ function pintarAsistDia(){
   cont.innerHTML=`
     <div class="as-dnav">
       <button onclick="asistDiaIr(-1)" ${idx<=0?'disabled':''} aria-label="Día anterior">‹</button>
-      <button type="button" class="as-dsel" data-pon="asistDiaElegir" data-valor="${fe}" data-min="${fechas[0]}" data-max="${fechas[fechas.length-1]}" data-tras=".as-dnav" aria-expanded="false" onclick="tocarFecha(this)"><b>${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]} ${d.getDate()} de ${MESES_FX[d.getMonth()]}</b><span>${vinieron} de ${filas.length} marcaron</span><i class="chev"></i></button>
+      <button type="button" class="as-dsel" data-pon="asistDiaElegir" data-valor="${fe}" data-min="${fechas[0]}" data-max="${fechas[fechas.length-1]}" data-tras=".as-dnav" aria-expanded="false" onclick="tocarFecha(this)"><b>${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]} ${d.getDate()} de ${MESES_FX[d.getMonth()]}</b><span>${vinieron} de ${filas.length} ${salidaGeneral(fe)?`· salida ${horaTexto(salidaGeneral(fe))}`:'marcaron'}</span><i class="chev"></i></button>
       <button onclick="asistDiaIr(1)" ${idx>=fechas.length-1?'disabled':''} aria-label="Día siguiente">›</button>
     </div>
     <div class="as-dtira">${fechas.map(x=>`<button class="${x===fe?'on':''}${conMarca.has(x)?'':' vacio'}" onclick="asistDiaElegir('${x}')"><small>${DIAS_CORTOS[new Date(x+'T12:00:00').getDay()]}</small>${parseInt(x.slice(8))}</button>`).join('')}</div>
@@ -7028,6 +7065,30 @@ window.quitarSabado=async()=>{
   if(!await enviarCambio(quitarSabadoLaboral(db,{ref,set},fecha))) return;
   closeModal('moSabado');
   if($('asistMes')?.value) cargarAsistencia();
+};
+
+// ── Salida temprana para todos ──
+window.openSalidas=()=>{ quitarErrores($('moSalidas')); $('salFecha').value=''; $('salHora').value=''; salPintarLista(); $('moSalidas').classList.add('open'); };
+function salPintarLista(){
+  const l=$('salLista'); if(!l) return;
+  const fs=Object.keys(salidasTodas).filter(f=>f>=ago(62)).sort().reverse();
+  l.innerHTML=fs.length?`<div class="he-k2">Días guardados</div><div class="pd-gp">${fs.map(f=>`<div class="pd-rw">
+    <div class="pd-d"><b>${+f.slice(8)}</b><span>${MESES_FX[+f.slice(5,7)-1]}</span></div>
+    <div class="pd-x asu-x"><b>Salida ${horaTexto(salidasTodas[f].hora)}</b><div>${fechaTexto(f).split(' ')[0]}</div></div>
+    <button type="button" class="pd-anu" aria-label="Quitar el ${fechaTexto(f)}" onclick="quitarSalida('${escJs(f)}')">Quitar</button></div>`).join('')}</div>`:'';
+}
+window.guardarSalida=async()=>{
+  const f=$('salFecha').value, hora=$('salHora').value, h=f&&horarioDeSiempre(f);
+  const mal=[]; if(!f) mal.push(['salFecha','Elige el día']); else if(!h) mal.push(['salFecha','Es domingo']);
+  if(!hora) mal.push(['salHora','Elige la hora']); else if(h&&hora>=h.salida) mal.push(['salHora',`Ese día ya se sale a las ${horaTexto(h.salida)}`]); else if(h&&hora<=h.entrada) mal.push(['salHora','Es antes de la entrada']);
+  if(mal.length) return errorCampos(...mal);
+  if(!await enviarCambio(set(ref(db,`config/salidasGenerales/${f}`),{hora,por:me.id,nombre:me.nombre||'',en:{'.sv':'timestamp'}}).then(()=>true))) return;
+  $('salFecha').value='';   // la hora se queda: casi siempre son varios días iguales
+  showToastEmp(`${fechaTexto(f)}: salida ${horaTexto(hora)}`);
+};
+window.quitarSalida=async f=>{
+  if(!await preguntar({ico:'calendario',tono:'r',titulo:'¿Quitar esta salida temprana?',texto:`El ${fechaTexto(f).toLowerCase()} se vuelve a comparar con la hora de salida normal.`,si:'Quitar'})) return;
+  await enviarCambio(set(ref(db,`config/salidasGenerales/${f}`),null));
 };
 
 // ── Exportar asistencia a Excel ──

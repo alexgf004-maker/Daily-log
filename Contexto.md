@@ -181,6 +181,10 @@ pero cualquier split debe hacerse con extremo cuidado y en rama aparte.
   `justificado: {por, nombre, nota, ts}` — ver sección 5, "Justificar tardanzas".
 - `config/`: configuración varia (incluye `config/vehiculos`, `config/campanias`,
   `config/sabadosLaborales`, `config/musica` y `config/musicaDatos`).
+- `config/salidasGenerales/{fecha}`: `{hora, por, nombre, en}`. Día en que **todos** salieron antes (Asistencia › «Días que
+  todos salieron antes», solo admin). `horarioOficial` (app y servidor) baja la hora de salida de ese día a esa, sin tocar
+  ninguna marca: vale también para días pasados y, si se quita, todo vuelve a como estaba. La marca se guarda siempre contra
+  el horario de siempre (`horarioDeSiempre`). Las **horas extra no cambian** (así se decidió): siguen contra `horarioBase`.
 - `config/cierreSesion`: marca (ms) del último "Cerrar sesión a todos" del admin. Al entrar, cada teléfono
   guarda la marca vigente en `localStorage.innova_sesion_cierre`; si en la base aparece otra distinta, la
   sesión se cierra (al abrir la app o al instante con la app abierta) con el aviso "La app se actualizó".
